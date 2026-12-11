@@ -30,7 +30,11 @@ const streamCleanupSenders = new WeakSet<WebContents>();
 
 export function registerRecordingChannels(): void {
   handleChannel<
-    [string, SelectedArea | null | undefined, { rendererCapture?: boolean } | undefined],
+    [
+      string,
+      SelectedArea | null | undefined,
+      { rendererCapture?: boolean; rendererCaptureStartTime?: number } | undefined,
+    ],
     void
   >(CH.recording.START, (sourceId, cropArea, options) =>
     startRecording(sourceId, cropArea ?? null, options),

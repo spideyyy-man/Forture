@@ -185,6 +185,10 @@ function createScreenforgeMock(backend: CaptureBackend) {
     pauseRecording: vi.fn(),
     resumeRecording: vi.fn(),
     discardRecording: vi.fn().mockResolvedValue(undefined),
+    beginRecordingStream: vi.fn().mockResolvedValue('session-id'),
+    appendRecordingStream: vi.fn().mockResolvedValue(undefined),
+    finishRecordingStream: vi.fn().mockResolvedValue('/tmp/portal-capture.webm'),
+    abortRecordingStream: vi.fn().mockResolvedValue(undefined),
     saveRecording: vi.fn().mockResolvedValue('/tmp/portal-capture.webm'),
     saveAudioCapture: vi.fn().mockResolvedValue('/tmp/audio.webm'),
     saveCameraCapture: vi.fn().mockResolvedValue('/tmp/camera.webm'),
@@ -522,16 +526,22 @@ describe('FloatingToolbar recording widget', () => {
       });
       expect(FakeMediaRecorder.instances).toHaveLength(1);
       expect(FakeMediaRecorder.instances[0].state).toBe('recording');
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null, {
-        rendererCapture: true,
-      });
+      expect(screenforge.startRecording).toHaveBeenCalledWith(
+        'screen:0',
+        null,
+        expect.objectContaining({
+          rendererCapture: true,
+          rendererCaptureStartTime: expect.any(Number),
+        }),
+      );
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
 
       await waitFor(() => expect(screenforge.recordingFinished).toHaveBeenCalled());
-      // The recorded webm was uploaded, then finalized with its pixel size.
-      expect(screenforge.saveRecording).toHaveBeenCalledTimes(1);
-      expect(screenforge.saveRecording.mock.calls[0][0]).toBeInstanceOf(ArrayBuffer);
+      // MediaRecorder chunks are streamed to the main process and finalized there.
+      expect(screenforge.beginRecordingStream).toHaveBeenCalledTimes(1);
+      expect(screenforge.finishRecordingStream).toHaveBeenCalledTimes(1);
+      expect(screenforge.saveRecording).not.toHaveBeenCalled();
       expect(screenforge.stopRecording).toHaveBeenCalledWith({
         webmPath: '/tmp/portal-capture.webm',
         width: 1280,
@@ -902,9 +912,14 @@ describe('FloatingToolbar recording widget', () => {
       await finishCountdown();
       await waitForRecordingState();
       expect(getDisplayMedia).toHaveBeenCalledTimes(1);
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', area, {
-        rendererCapture: true,
-      });
+      expect(screenforge.startRecording).toHaveBeenCalledWith(
+        'screen:0',
+        area,
+        expect.objectContaining({
+          rendererCapture: true,
+          rendererCaptureStartTime: expect.any(Number),
+        }),
+      );
     });
 
     it('lets go of the picked screen when its share ends while the area is drawn', async () => {

@@ -20,7 +20,11 @@ import type {
 
 export const recordingBridge = {
   startRecording: createInvokeBridge<
-    [string, SelectedArea | null | undefined, { rendererCapture?: boolean }?],
+    [
+      string,
+      SelectedArea | null | undefined,
+      { rendererCapture?: boolean; rendererCaptureStartTime?: number }?,
+    ],
     void
   >(CH.recording.START),
   stopRecording: createInvokeBridge<

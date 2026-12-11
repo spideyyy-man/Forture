@@ -907,7 +907,7 @@ export interface ScreenforgeAPI {
   startRecording: (
     sourceId: string,
     cropArea?: SelectedArea | null,
-    options?: { rendererCapture?: boolean },
+    options?: { rendererCapture?: boolean; rendererCaptureStartTime?: number },
   ) => Promise<void>;
   getCaptureBackend: () => Promise<CaptureBackend>;
   stopRecording: (rendererCapture?: {

@@ -21,13 +21,6 @@ describe('getSystemAudioSupport', () => {
     });
   });
 
-  it('is unsupported on Linux X11 (x11grab has no audio input)', () => {
-    expect(getSystemAudioSupport({ platform: 'linux', captureBackend: 'ffmpeg-x11' })).toEqual({
-      supported: false,
-      reason: 'linux-not-supported',
-    });
-  });
-
   it('supports Linux X11 when a PulseAudio/PipeWire monitor source is available', () => {
     expect(
       getSystemAudioSupport({
@@ -38,21 +31,26 @@ describe('getSystemAudioSupport', () => {
     ).toEqual({ supported: true });
   });
 
-  it('remains unsupported on Linux X11 when no monitor source is available', () => {
+  it('supports Linux Wayland when a PulseAudio/PipeWire monitor source is available', () => {
     expect(
       getSystemAudioSupport({
         platform: 'linux',
-        captureBackend: 'ffmpeg-x11',
-        linuxSystemAudioAvailable: false,
+        captureBackend: 'wayland-portal',
+        linuxSystemAudioAvailable: true,
       }),
-    ).toEqual({ supported: false, reason: 'linux-not-supported' });
+    ).toEqual({ supported: true });
   });
 
-  it('is unsupported on Linux Wayland (the portal stream is recorded without audio)', () => {
-    expect(getSystemAudioSupport({ platform: 'linux', captureBackend: 'wayland-portal' })).toEqual({
-      supported: false,
-      reason: 'linux-not-supported',
-    });
+  it('keeps Linux video-only when the default monitor source is unavailable', () => {
+    for (const captureBackend of ['ffmpeg-x11', 'wayland-portal'] as const) {
+      expect(
+        getSystemAudioSupport({
+          platform: 'linux',
+          captureBackend,
+          linuxSystemAudioAvailable: false,
+        }),
+      ).toEqual({ supported: false, reason: 'linux-not-supported' });
+    }
   });
 
   it('is unsupported when screen capture itself is unavailable', () => {

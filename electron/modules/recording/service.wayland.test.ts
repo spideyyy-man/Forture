@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { EventEmitter } from 'node:events';
+import fsSync from 'node:fs';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const electronMock = vi.hoisted(() => {
@@ -35,11 +36,16 @@ const ffmpegRunnerMock = vi.hoisted(() => ({
   runFFmpeg: vi.fn(),
 }));
 
+const linuxAudioMock = vi.hoisted(() => ({
+  getLinuxSystemAudioMonitorSource: vi.fn().mockResolvedValue(null),
+}));
 const loggerMock = vi.hoisted(() => ({
   info: vi.fn(),
   warn: vi.fn(),
   error: vi.fn(),
 }));
+
+vi.mock('./linux-audio', () => linuxAudioMock);
 
 vi.mock('electron', () => ({
   app: electronMock.app,
@@ -140,6 +146,47 @@ const PROBE_STDERR_3S_NO_AUDIO = [
   '  Stream #0:0: Video: h264 (High), yuv420p, 1280x720, 60 fps',
 ].join('\n');
 
+const PROBE_STDERR_3S_WITH_AUDIO = [
+  'Input #0, mov,mp4,m4a,3gp,3g2,mj2, from output.mp4:',
+  '  Duration: 00:00:03.00, start: 0.000000, bitrate: 20000 kb/s',
+  '  Stream #0:0: Video: h264 (High), yuv420p, 1280x720, 60 fps',
+  '  Stream #0:1: Audio: aac, 48000 Hz, stereo',
+].join('\n');
+
+function fakeAudioProcess(outPath: string) {
+  const proc = new EventEmitter() as EventEmitter & {
+    stderr: EventEmitter;
+    stdin: { write: (value: string) => boolean };
+    exitCode: number | null;
+    signalCode: NodeJS.Signals | null;
+    kill: (signal?: NodeJS.Signals) => boolean;
+  };
+  proc.stderr = new EventEmitter();
+  proc.exitCode = null;
+  proc.signalCode = null;
+  proc.stdin = {
+    write: (value: string) => {
+      if (value.includes('q')) {
+        fsSync.writeFileSync(outPath, Buffer.alloc(128));
+        process.nextTick(() => {
+          proc.exitCode = 0;
+          proc.emit('close', 0, null);
+        });
+      }
+      return true;
+    },
+  };
+  proc.kill = (signal?: NodeJS.Signals) => {
+    proc.signalCode = signal ?? 'SIGTERM';
+    process.nextTick(() => proc.emit('close', null, proc.signalCode));
+    return true;
+  };
+  process.nextTick(() => {
+    proc.stderr.emit('data', Buffer.from('Output #0, wav, to system-audio.wav:\n'));
+  });
+  return proc;
+}
+
 const originalPlatform = process.platform;
 const savedEnv: Record<string, string | undefined> = {};
 const SESSION_ENV_KEYS = ['XDG_SESSION_TYPE', 'WAYLAND_DISPLAY', 'DISPLAY'];
@@ -167,6 +214,7 @@ describe('recording service on Linux', () => {
 
     childProcessMock.spawn.mockImplementation(() => fakeProbeProcess(PROBE_STDERR_3S_NO_AUDIO));
     ffmpegRunnerMock.runFFmpeg.mockReturnValue({ promise: Promise.resolve() });
+    linuxAudioMock.getLinuxSystemAudioMonitorSource.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -183,6 +231,16 @@ describe('recording service on Linux', () => {
     setPlatform(originalPlatform);
   });
 
+  describe('mergeAudio synchronization', () => {
+    it('bounds merged audio to the source video duration on Linux', async () => {
+      const { mergeAudio } = await loadService();
+      await mergeAudio('/tmp/video.mp4', '/tmp/microphone.webm');
+      const args = ffmpegRunnerMock.runFFmpeg.mock.calls[0][0] as string[];
+      expect(args).toContain('-t');
+      expect(args).toContain('3.000');
+      expect(args).not.toContain('-shortest');
+    });
+  });
   describe('getCaptureBackend', () => {
     it('selects the Wayland portal backend in Wayland sessions', async () => {
       process.env.XDG_SESSION_TYPE = 'wayland';
@@ -264,6 +322,61 @@ describe('recording service on Linux', () => {
         shareMock.live = false;
         shareMock.share = null;
         shareMock.pointer = null;
+      });
+
+      it('captures PipeWire/PulseAudio system audio and muxes it into the Wayland video', async () => {
+        linuxAudioMock.getLinuxSystemAudioMonitorSource.mockResolvedValue(
+          'alsa_output.default.monitor',
+        );
+        childProcessMock.spawn.mockImplementation((_bin, args) => {
+          if (args.includes('pulse')) {
+            return fakeAudioProcess(args[args.length - 1] as string);
+          }
+          const inputIndex = args.indexOf('-i');
+          const inputPath = inputIndex >= 0 ? String(args[inputIndex + 1]) : '';
+          return fakeProbeProcess(
+            inputPath.includes('screenforge-merged-')
+              ? PROBE_STDERR_3S_WITH_AUDIO
+              : PROBE_STDERR_3S_NO_AUDIO,
+          );
+        });
+
+        const { startRecording, stopRecording } = await loadService();
+        await startRecording('screen:wayland', null);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        const result = await stopRecording();
+
+        const audioSpawn = childProcessMock.spawn.mock.calls.find(([, args]) =>
+          (args as string[]).includes('pulse'),
+        );
+        expect(audioSpawn).toBeDefined();
+        const audioPath = (audioSpawn?.[1] as string[]).at(-1) as string;
+        expect(ffmpegRunnerMock.runFFmpeg).toHaveBeenCalledTimes(2);
+        const trimArgs = ffmpegRunnerMock.runFFmpeg.mock.calls[0][0] as string[];
+        expect(trimArgs).toContain('-filter_complex');
+        expect(trimArgs[trimArgs.indexOf('-filter_complex') + 1]).toContain('atrim=start=');
+        expect(result.hasEmbeddedAudio).toBe(true);
+        expect(result.filePath).toMatch(/screenforge-merged-.*\.mp4$/);
+        expect(fsSync.existsSync(audioPath)).toBe(false);
+      });
+
+      it('removes a running system-audio capture when the recording is discarded', async () => {
+        linuxAudioMock.getLinuxSystemAudioMonitorSource.mockResolvedValue(
+          'alsa_output.default.monitor',
+        );
+        childProcessMock.spawn.mockImplementation((_bin, args) =>
+          args.includes('pulse')
+            ? fakeAudioProcess(args[args.length - 1] as string)
+            : fakeProbeProcess(PROBE_STDERR_3S_NO_AUDIO),
+        );
+        const { startRecording, discardRecording } = await loadService();
+        await startRecording('screen:wayland', null);
+        const audioSpawn = childProcessMock.spawn.mock.calls.find(([, args]) =>
+          (args as string[]).includes('pulse'),
+        );
+        const audioPath = (audioSpawn?.[1] as string[]).at(-1) as string;
+        await discardRecording();
+        expect(fsSync.existsSync(audioPath)).toBe(false);
       });
 
       it('starts from where the pointer was, even if it never moves', async () => {
@@ -477,6 +590,21 @@ describe('recording service on Linux', () => {
       await startRecording('screen:wayland', null, { rendererCapture: true });
       await expect(stopRecording()).rejects.toThrow(/did not produce any video data/);
       expect(isRecordingBusy()).toBe(false);
+    });
+
+    it('uses the renderer capture start timestamp as the video clock anchor', async () => {
+      const { startRecording, stopRecording } = await loadService();
+      const rendererStartTime = Date.now() - 100;
+      await startRecording('screen:wayland', null, {
+        rendererCapture: true,
+        rendererCaptureStartTime: rendererStartTime,
+      });
+      const result = await stopRecording({
+        webmPath: '/tmp/portal-capture.webm',
+        width: 1280,
+        height: 720,
+      });
+      expect(result.startTime).toBe(rendererStartTime);
     });
 
     it('supports pause/resume bookkeeping without signaling any process', async () => {

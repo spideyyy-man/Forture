@@ -1151,8 +1151,11 @@ export const FloatingToolbar = () => {
             captureSourceRef.current = { kind: tab, displaySurface: 'monitor' };
             await window.screenforge.startRecording(sourceId, cropArea);
           } else {
-            await startWaylandRecorder();
-            await window.screenforge.startRecording(sourceId, cropArea, { rendererCapture: true });
+            const rendererCaptureStartTime = await startWaylandRecorder();
+            await window.screenforge.startRecording(sourceId, cropArea, {
+              rendererCapture: true,
+              rendererCaptureStartTime,
+            });
           }
         } catch (err) {
           discardWaylandPortalCapture();
@@ -1899,7 +1902,7 @@ export const FloatingToolbar = () => {
   }
 
   /** Records the stream picked in the share dialog, once the countdown is over. */
-  async function startWaylandRecorder(): Promise<void> {
+  async function startWaylandRecorder(): Promise<number> {
     const stream = screenStreamRef.current;
     if (!stream) {
       throw new Error('Nothing was picked to record.');
@@ -1939,6 +1942,7 @@ export const FloatingToolbar = () => {
     };
     screenRecorderRef.current = recorder;
     recorder.start(1000);
+    return Date.now();
   }
 
   async function stopWaylandPortalCapture(): Promise<{

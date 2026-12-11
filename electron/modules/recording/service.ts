@@ -78,6 +78,11 @@ import {
 import { getSystemAudioSupport } from './system-audio';
 import { getLinuxSystemAudioMonitorSource } from './linux-audio';
 import {
+  buildActiveAudioWindow,
+  buildWaylandSystemAudioCaptureArgs,
+  buildWaylandSystemAudioTrimArgs,
+} from './wayland-audio';
+import {
   normalizeKeyboardModifiers,
   normalizeKeyLabel,
   normalizeKeyCategory,
@@ -154,6 +159,10 @@ let rendererCaptureActive = false;
 // (wayland-capture.ts), with the pointer kept out of the picture.
 let shareCaptureActive = false;
 let shareCapturePath: string | null = null;
+let waylandSystemAudioProc: ChildProcess | null = null;
+let waylandSystemAudioPath: string | null = null;
+let waylandSystemAudioStartTime: number | null = null;
+let waylandSystemAudioClosed = false;
 
 let toolbarWindowTitleForCapture: string | undefined;
 let activeWindowRecording = false;
@@ -310,7 +319,8 @@ export function isRecordingBusy(): boolean {
     ffmpegProc !== null ||
     ffmpegCaptureSpawn !== null ||
     rendererCaptureActive ||
-    shareCaptureActive
+    shareCaptureActive ||
+    waylandSystemAudioProc !== null
   );
 }
 
@@ -334,7 +344,8 @@ export function getCaptureBackend(): CaptureBackend {
 export async function getSystemAudioSupportForCapture(): Promise<SystemAudioSupport> {
   const captureBackend = getCaptureBackend();
   const linuxSystemAudioAvailable =
-    process.platform === 'linux' && captureBackend === 'ffmpeg-x11'
+    process.platform === 'linux' &&
+    (captureBackend === 'ffmpeg-x11' || captureBackend === 'wayland-portal')
       ? Boolean(await getLinuxSystemAudioMonitorSource())
       : false;
   return getSystemAudioSupport({
@@ -551,6 +562,160 @@ function resolveDarwinCaptureInput(display: Electron.Display): string {
 
 function createTempPath(prefix: string, extension: string): string {
   return path.join(app.getPath('temp'), `${prefix}-${randomUUID()}.${extension}`);
+}
+
+type WaylandSystemAudioCapture = {
+  path: string;
+  startTime: number;
+  stopTime: number;
+};
+
+function waitForChildClose(proc: ChildProcess, timeoutMs: number): Promise<boolean> {
+  if (proc.exitCode !== null || proc.signalCode !== null) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const finish = (closed: boolean) => {
+      clearTimeout(timeout);
+      proc.removeListener('close', onClose);
+      resolve(closed);
+    };
+    const onClose = () => finish(true);
+    const timeout = setTimeout(() => finish(false), timeoutMs);
+    proc.once('close', onClose);
+  });
+}
+
+/**
+ * Wayland's ScreenCast portal supplies video only. Capture the default
+ * PipeWire/PulseAudio monitor separately; video remains available if the
+ * monitor or this FFmpeg build does not support Pulse input.
+ */
+async function startWaylandSystemAudioCapture(monitorSource: string): Promise<boolean> {
+  const outPath = createTempPath('screenforge-wayland-system-audio', 'flac');
+  try {
+    const bin = await getFFmpegPath();
+    const proc = spawn(bin, buildWaylandSystemAudioCaptureArgs(monitorSource, outPath), {
+      stdio: ['pipe', 'ignore', 'pipe'],
+    });
+    waylandSystemAudioProc = proc;
+    waylandSystemAudioPath = outPath;
+    waylandSystemAudioStartTime = null;
+    waylandSystemAudioClosed = false;
+    proc.once('close', () => {
+      if (waylandSystemAudioProc === proc) waylandSystemAudioClosed = true;
+    });
+    proc.once('error', (error) =>
+      log.warn('[recording:wayland-audio] FFmpeg process error:', error),
+    );
+    await waitForFFmpegCapturing(proc);
+    if (waylandSystemAudioClosed || proc.exitCode !== null || proc.signalCode !== null) {
+      throw new Error('The desktop-audio capture process exited during startup.');
+    }
+    waylandSystemAudioStartTime = Date.now();
+    emitRecordingActivityChanged();
+    log.info('[recording:wayland-audio] system audio capture started', {
+      monitorSource,
+      outputPath: outPath,
+      startTime: waylandSystemAudioStartTime,
+    });
+    return true;
+  } catch (error) {
+    log.warn('[recording:wayland-audio] system audio unavailable; continuing video-only', error);
+    await discardWaylandSystemAudioCapture();
+    await fs.unlink(outPath).catch(() => undefined);
+    return false;
+  }
+}
+
+async function stopWaylandSystemAudioCapture(
+  stopTime: number,
+): Promise<WaylandSystemAudioCapture | null> {
+  const proc = waylandSystemAudioProc;
+  const filePath = waylandSystemAudioPath;
+  const startTime = waylandSystemAudioStartTime;
+  const alreadyClosed = waylandSystemAudioClosed;
+  waylandSystemAudioProc = null;
+  waylandSystemAudioPath = null;
+  waylandSystemAudioStartTime = null;
+  waylandSystemAudioClosed = false;
+  emitRecordingActivityChanged();
+
+  if (!proc || !filePath || startTime === null) {
+    if (filePath) await fs.unlink(filePath).catch(() => undefined);
+    return null;
+  }
+  if (!alreadyClosed && proc.exitCode === null && proc.signalCode === null) {
+    try {
+      proc.stdin?.write('q\n');
+    } catch {
+      /* process may already be closing */
+    }
+    let closed = await waitForChildClose(proc, 2000);
+    if (!closed) {
+      proc.kill('SIGINT');
+      closed = await waitForChildClose(proc, 1500);
+    }
+    if (!closed) {
+      proc.kill('SIGKILL');
+      await waitForChildClose(proc, 1000);
+    }
+  }
+  try {
+    const stats = await fs.stat(filePath);
+    if (stats.size <= 44) throw new Error('The desktop-audio file is empty.');
+  } catch (error) {
+    log.warn('[recording:wayland-audio] no usable system-audio file was produced', error);
+    await fs.unlink(filePath).catch(() => undefined);
+    return null;
+  }
+  return { path: filePath, startTime, stopTime };
+}
+
+async function discardWaylandSystemAudioCapture(): Promise<void> {
+  const pendingPath = waylandSystemAudioPath;
+  const capture = await stopWaylandSystemAudioCapture(Date.now());
+  const filePath = capture?.path ?? pendingPath;
+  if (filePath) await fs.unlink(filePath).catch(() => undefined);
+}
+
+async function mergeWaylandSystemAudioIntoVideo(
+  videoPath: string,
+  capture: WaylandSystemAudioCapture,
+  videoStartTime: number,
+  pauseSpans: RecordingPauseSpan[],
+): Promise<string> {
+  let trimmedPath: string | null = null;
+  try {
+    const activeWindow = buildActiveAudioWindow({
+      audioStartTime: capture.startTime,
+      videoStartTime,
+      stopTime: capture.stopTime,
+      pauseSpans,
+    });
+    if (activeWindow.intervals.length === 0) {
+      log.warn('[recording:wayland-audio] no active audio interval; keeping video-only output');
+      return videoPath;
+    }
+    trimmedPath = createTempPath('screenforge-wayland-system-audio-trimmed', 'flac');
+    await runFFmpeg(
+      buildWaylandSystemAudioTrimArgs(capture.path, trimmedPath, activeWindow),
+      trimmedPath,
+    ).promise;
+    const mergedPath = await mergeAudio(videoPath, trimmedPath);
+    await fs.unlink(videoPath).catch(() => undefined);
+    log.info('[recording:wayland-audio] system audio synchronized and muxed', {
+      videoPath,
+      mergedPath,
+      activeIntervals: activeWindow.intervals.length,
+      leadingSilenceMs: activeWindow.leadingSilenceMs,
+    });
+    return mergedPath;
+  } catch (error) {
+    log.warn('[recording:wayland-audio] could not mux system audio; preserving video', error);
+    return videoPath;
+  } finally {
+    await fs.unlink(capture.path).catch(() => undefined);
+    if (trimmedPath) await fs.unlink(trimmedPath).catch(() => undefined);
+  }
 }
 
 function trySignalProcess(
@@ -1354,14 +1519,13 @@ export async function mergeAudio(videoPath: string, audioPath: string): Promise<
   const outPath = createTempPath('screenforge-merged', 'mp4');
 
   const sourceHasAudio = await hasAudioStream(videoPath);
-  const targetDurationMs =
-    process.platform === 'win32' ? await probeMediaDurationMs(videoPath) : null;
+  const targetDurationMs = await probeMediaDurationMs(videoPath);
   const args = buildMergeAudioArgs(videoPath, audioPath, outPath, sourceHasAudio, targetDurationMs);
 
   log.info('[recording] mergeAudio started', {
     sourceHasAudio,
     targetDurationMs,
-    enforceVideoDuration: process.platform === 'win32' && targetDurationMs !== null,
+    enforceVideoDuration: targetDurationMs !== null,
   });
   await runFFmpeg(args, outPath).promise;
 
@@ -1598,7 +1762,7 @@ function resolveAreaDisplay(selectedOn: SelectedArea['display']): Electron.Displ
 export async function startRecording(
   sourceId: string,
   cropArea?: SelectedArea | null,
-  options?: { rendererCapture?: boolean },
+  options?: { rendererCapture?: boolean; rendererCaptureStartTime?: number },
 ): Promise<void> {
   const startedAt = Date.now();
   log.info('[recording] start requested', {
@@ -1687,41 +1851,54 @@ export async function startRecording(
     recordingArea = display.bounds;
   }
 
-  // Wayland: a screen picked through the capture helper is recorded by it,
-  // without the system pointer, which it reports apart for the drawn cursor.
-  // Otherwise (a window, or no helper) the renderer records Chromium's share
-  // with MediaRecorder and the webm arrives via stopRecording(); global input
-  // hooks are blocked on Wayland, so those recordings have no pointer moves.
+  // Wayland: the portal supplies video; desktop audio is captured separately
+  // through the default PulseAudio/PipeWire monitor and aligned after capture.
+  // The renderer remains the fallback when the native share helper is absent.
   if (process.platform === 'linux' && isWaylandSession()) {
-    if (!options?.rendererCapture && hasWaylandShare()) {
-      const outPath = createTempPath('screenforge-wayland', 'mp4');
-      const { fps } = await startWaylandShareRecording(await getFFmpegPath(), outPath);
-      shareCapturePath = outPath;
-      shareCaptureActive = true;
-      emitRecordingActivityChanged();
-      recordingStartTime = Date.now();
-      // A pointer that holds still sends no moves: start from where it was last reported.
-      const pointer = getWaylandSharePointer();
-      if (pointer) {
-        recordPointerMove(pointer.x, pointer.y);
-      }
-      log.info('[recording:wayland] share capture started', {
-        recordingStartTime,
-        fps,
-        startupLatencyMs: Date.now() - startedAt,
-      });
-      return;
-    }
-    if (!options?.rendererCapture) {
+    if (!options?.rendererCapture && !hasWaylandShare()) {
       throw new Error(
         'Screen recording on Wayland uses the system screen-share dialog, which could not be started. Please try again.',
       );
     }
+    const audioMonitorSource = await getLinuxSystemAudioMonitorSource();
+    if (audioMonitorSource) await startWaylandSystemAudioCapture(audioMonitorSource);
+
+    if (!options?.rendererCapture) {
+      const outPath = createTempPath('screenforge-wayland', 'mp4');
+      try {
+        const { fps } = await startWaylandShareRecording(await getFFmpegPath(), outPath);
+        shareCapturePath = outPath;
+        shareCaptureActive = true;
+        emitRecordingActivityChanged();
+        recordingStartTime = Date.now();
+        const pointer = getWaylandSharePointer();
+        if (pointer) recordPointerMove(pointer.x, pointer.y);
+        log.info('[recording:wayland] share capture started', {
+          recordingStartTime,
+          fps,
+          systemAudio: waylandSystemAudioProc !== null,
+          startupLatencyMs: Date.now() - startedAt,
+        });
+      } catch (error) {
+        await discardWaylandSystemAudioCapture();
+        throw error;
+      }
+      return;
+    }
     rendererCaptureActive = true;
     emitRecordingActivityChanged();
-    recordingStartTime = Date.now();
+    const rendererStartTime = options?.rendererCaptureStartTime;
+    const now = Date.now();
+    recordingStartTime =
+      typeof rendererStartTime === 'number' &&
+      Number.isFinite(rendererStartTime) &&
+      rendererStartTime <= now &&
+      now - rendererStartTime <= 30_000
+        ? rendererStartTime
+        : now;
     log.info('[recording:wayland] renderer capture started', {
       recordingStartTime,
+      systemAudio: waylandSystemAudioProc !== null,
       startupLatencyMs: Date.now() - startedAt,
     });
     return;
@@ -1844,56 +2021,74 @@ export async function stopRecording(rendererCapture?: {
   const wallStopTimeActive = computeActiveStopTime(recordingStartTime, wallStopTime, pauseSpans);
   const wallDurationMs = computeActiveDurationMs(recordingStartTime, wallStopTime, pauseSpans);
   let filePath: string;
+  const waylandSystemAudioCapture =
+    rendererCaptureActive || shareCaptureActive
+      ? await stopWaylandSystemAudioCapture(wallStopTime)
+      : null;
   // On Wayland the screen-share picker chose the monitor, so the video isn't
   // necessarily the display the area was drawn on.
   const fromScreenSharePicker = rendererCaptureActive || shareCaptureActive;
 
-  if (shareCaptureActive) {
-    shareCaptureActive = false;
-    emitRecordingActivityChanged();
-    const result = await finishWaylandShareRecording();
-    const picked = getWaylandShare();
-    endWaylandShare();
-    filePath = shareCapturePath ?? '';
-    shareCapturePath = null;
-    if (!result.ok || result.frames === 0 || !picked) {
-      throw new Error('The screen recording could not be saved.');
+  try {
+    if (shareCaptureActive) {
+      shareCaptureActive = false;
+      emitRecordingActivityChanged();
+      const result = await finishWaylandShareRecording();
+      const picked = getWaylandShare();
+      endWaylandShare();
+      filePath = shareCapturePath ?? '';
+      shareCapturePath = null;
+      if (!result.ok || result.frames === 0 || !picked) {
+        throw new Error('The screen recording could not be saved.');
+      }
+      if (result.late > 0) {
+        log.warn('[recording:wayland] the encoder fell behind', result);
+      }
+      // The pointer moves are in desktop coordinates, the screen's own space.
+      recordingArea = { ...picked.screen };
+    } else if (rendererCaptureActive) {
+      rendererCaptureActive = false;
+      emitRecordingActivityChanged();
+      if (!rendererCapture?.webmPath) {
+        throw new Error('The screen capture stream did not produce any video data.');
+      }
+      filePath = await finalizeRendererCapture(rendererCapture.webmPath);
+      // The portal stream's pixel size is the authoritative capture area on
+      // Wayland (the user may have picked any screen or window in the picker).
+      if (
+        typeof rendererCapture.width === 'number' &&
+        typeof rendererCapture.height === 'number' &&
+        rendererCapture.width > 0 &&
+        rendererCapture.height > 0
+      ) {
+        recordingArea = {
+          x: 0,
+          y: 0,
+          width: rendererCapture.width,
+          height: rendererCapture.height,
+        };
+      }
+    } else if (captureProc) {
+      filePath = await stopNativeCapture();
+      if (process.platform === 'win32') {
+        filePath = await faststartMp4(filePath);
+      }
+    } else {
+      stopCursorTracking();
+      filePath = await stopFFmpegCapture();
     }
-    if (result.late > 0) {
-      log.warn('[recording:wayland] the encoder fell behind', result);
-    }
-    // The pointer moves are in desktop coordinates, the screen's own space.
-    recordingArea = { ...picked.screen };
-  } else if (rendererCaptureActive) {
-    rendererCaptureActive = false;
-    emitRecordingActivityChanged();
-    if (!rendererCapture?.webmPath) {
-      throw new Error('The screen capture stream did not produce any video data.');
-    }
-    filePath = await finalizeRendererCapture(rendererCapture.webmPath);
-    // The portal stream's pixel size is the authoritative capture area on
-    // Wayland (the user may have picked any screen or window in the picker).
-    if (
-      typeof rendererCapture.width === 'number' &&
-      typeof rendererCapture.height === 'number' &&
-      rendererCapture.width > 0 &&
-      rendererCapture.height > 0
-    ) {
-      recordingArea = {
-        x: 0,
-        y: 0,
-        width: rendererCapture.width,
-        height: rendererCapture.height,
-      };
-    }
-  } else if (captureProc) {
-    filePath = await stopNativeCapture();
-    if (process.platform === 'win32') {
-      filePath = await faststartMp4(filePath);
-    }
-  } else {
-    stopCursorTracking();
-    filePath = await stopFFmpegCapture();
+  } catch (error) {
+    if (waylandSystemAudioCapture)
+      await fs.unlink(waylandSystemAudioCapture.path).catch(() => undefined);
+    throw error;
+  }
+  if (waylandSystemAudioCapture) {
+    filePath = await mergeWaylandSystemAudioIntoVideo(
+      filePath,
+      waylandSystemAudioCapture,
+      recordingStartTime,
+      pauseSpans,
+    );
   }
 
   // An area recording keeps the whole display. Re-encoding it down to the area
@@ -2066,6 +2261,10 @@ export async function discardRecording(): Promise<void> {
   clearActiveCropArea();
 
   let filePaths: string[] = [];
+  const pendingSystemAudioPath = waylandSystemAudioPath;
+  const systemAudioCapture = await stopWaylandSystemAudioCapture(Date.now());
+  if (systemAudioCapture) filePaths.push(systemAudioCapture.path);
+  else if (pendingSystemAudioPath) filePaths.push(pendingSystemAudioPath);
   try {
     if (rendererCaptureActive) {
       // Wayland: the renderer discards its own MediaRecorder chunks.
@@ -2076,7 +2275,7 @@ export async function discardRecording(): Promise<void> {
       endWaylandShare();
       emitRecordingActivityChanged();
       if (shareCapturePath) {
-        filePaths = [shareCapturePath];
+        filePaths.push(shareCapturePath);
       }
       shareCapturePath = null;
     } else if (captureProc) {
