@@ -498,6 +498,11 @@ export async function captureTimeline(
       clickEvents: cursorClickEvents,
       pressEvents: cursorPressEvents,
       musicClips,
+      audioTrackVisibility: {
+        system: !useStore.getState().hiddenLayers.systemAudio,
+        microphone: !useStore.getState().hiddenLayers.microphone,
+        legacy: !useStore.getState().hiddenLayers.audio,
+      },
       signal,
     });
     void audioPromise.then(

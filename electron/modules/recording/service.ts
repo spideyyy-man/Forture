@@ -17,7 +17,7 @@ import type {
   SelectedArea,
   SystemAudioSupport,
 } from '../../../src/types/index';
-import { buildMergeAudioArgs } from '../../../src/lib/recording/audioMerge';
+import { buildExtractAudioArgs, buildMergeAudioArgs } from '../../../src/lib/recording/audioMerge';
 import { summarizeCursorEvents } from '../../../src/lib/recording/cursorTiming';
 import {
   computeActiveDurationMs,
@@ -571,7 +571,9 @@ type WaylandSystemAudioCapture = {
 };
 
 function waitForChildClose(proc: ChildProcess, timeoutMs: number): Promise<boolean> {
-  if (proc.exitCode !== null || proc.signalCode !== null) {return Promise.resolve(true);}
+  if (proc.exitCode !== null || proc.signalCode !== null) {
+    return Promise.resolve(true);
+  }
   return new Promise((resolve) => {
     const finish = (closed: boolean) => {
       clearTimeout(timeout);
@@ -601,7 +603,9 @@ async function startWaylandSystemAudioCapture(monitorSource: string): Promise<bo
     waylandSystemAudioStartTime = null;
     waylandSystemAudioClosed = false;
     proc.once('close', () => {
-      if (waylandSystemAudioProc === proc) {waylandSystemAudioClosed = true;}
+      if (waylandSystemAudioProc === proc) {
+        waylandSystemAudioClosed = true;
+      }
     });
     proc.once('error', (error) =>
       log.warn('[recording:wayland-audio] FFmpeg process error:', error),
@@ -640,7 +644,9 @@ async function stopWaylandSystemAudioCapture(
   emitRecordingActivityChanged();
 
   if (!proc || !filePath || startTime === null) {
-    if (filePath) {await fs.unlink(filePath).catch(() => undefined);}
+    if (filePath) {
+      await fs.unlink(filePath).catch(() => undefined);
+    }
     return null;
   }
   if (!alreadyClosed && proc.exitCode === null && proc.signalCode === null) {
@@ -661,7 +667,9 @@ async function stopWaylandSystemAudioCapture(
   }
   try {
     const stats = await fs.stat(filePath);
-    if (stats.size <= 44) {throw new Error('The desktop-audio file is empty.');}
+    if (stats.size <= 44) {
+      throw new Error('The desktop-audio file is empty.');
+    }
   } catch (error) {
     log.warn('[recording:wayland-audio] no usable system-audio file was produced', error);
     await fs.unlink(filePath).catch(() => undefined);
@@ -674,7 +682,9 @@ async function discardWaylandSystemAudioCapture(): Promise<void> {
   const pendingPath = waylandSystemAudioPath;
   const capture = await stopWaylandSystemAudioCapture(Date.now());
   const filePath = capture?.path ?? pendingPath;
-  if (filePath) {await fs.unlink(filePath).catch(() => undefined);}
+  if (filePath) {
+    await fs.unlink(filePath).catch(() => undefined);
+  }
 }
 
 async function mergeWaylandSystemAudioIntoVideo(
@@ -714,7 +724,9 @@ async function mergeWaylandSystemAudioIntoVideo(
     return videoPath;
   } finally {
     await fs.unlink(capture.path).catch(() => undefined);
-    if (trimmedPath) {await fs.unlink(trimmedPath).catch(() => undefined);}
+    if (trimmedPath) {
+      await fs.unlink(trimmedPath).catch(() => undefined);
+    }
   }
 }
 
@@ -1505,6 +1517,22 @@ async function faststartMp4(inputPath: string): Promise<string> {
     log.warn('[recording] faststart remux failed, using original file:', e);
     await fs.unlink(outputPath).catch(() => undefined);
     return inputPath;
+  }
+}
+
+/** Extracts the first embedded audio stream to a lossless FLAC sidecar. */
+export async function extractAudioTrack(videoPath: string): Promise<string | null> {
+  if (!(await hasAudioStream(videoPath))) {
+    return null;
+  }
+
+  const outPath = createTempPath('screenforge-system-audio', 'flac');
+  try {
+    await runFFmpeg(buildExtractAudioArgs(videoPath, outPath), outPath).promise;
+    return outPath;
+  } catch (error) {
+    await fs.unlink(outPath).catch(() => undefined);
+    throw error;
   }
 }
 

@@ -193,6 +193,7 @@ function createScreenforgeMock(backend: CaptureBackend) {
     saveAudioCapture: vi.fn().mockResolvedValue('/tmp/audio.webm'),
     saveCameraCapture: vi.fn().mockResolvedValue('/tmp/camera.webm'),
     mergeAudio: vi.fn().mockResolvedValue('/tmp/merged.mp4'),
+    extractAudioTrack: vi.fn().mockResolvedValue('/tmp/system-audio.flac'),
     recordingFinished: vi.fn(),
     recordingFailed: vi.fn(),
     recordingProcessing: vi.fn(),
@@ -412,6 +413,32 @@ describe('FloatingToolbar recording widget', () => {
         expect.objectContaining({ filePath: '/tmp/final.mp4', duration: 3 }),
       );
       expect(screenforge.recordingFailed).not.toHaveBeenCalled();
+    });
+
+    it('extracts desktop audio separately instead of merging it into the recording', async () => {
+      screenforge.stopRecording.mockResolvedValue({
+        mouseData: [],
+        startTime: 1000,
+        stopTime: 4000,
+        durationMs: 3000,
+        recordingArea: { x: 0, y: 0, width: 1280, height: 720 },
+        hasEmbeddedAudio: true,
+        filePath: '/tmp/final.mp4',
+      });
+      await clickRecordAndFinishCountdown();
+      await waitForRecordingState();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+
+      await waitFor(() => expect(screenforge.recordingFinished).toHaveBeenCalled());
+      expect(screenforge.extractAudioTrack).toHaveBeenCalledWith('/tmp/final.mp4');
+      expect(screenforge.mergeAudio).not.toHaveBeenCalled();
+      expect(screenforge.recordingFinished).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filePath: '/tmp/final.mp4',
+          systemAudioPath: '/tmp/system-audio.flac',
+        }),
+      );
     });
 
     // The stop error crosses IPC, where Electron prefixes "Error invoking remote method".

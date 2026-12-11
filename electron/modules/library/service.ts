@@ -7,7 +7,7 @@ import { normalizeSavedProject } from '../../../src/lib/effects/frame';
 const projectsDir = () => path.join(app.getPath('userData'), 'projects');
 const projectAssetsDir = () => path.join(projectsDir(), 'assets');
 
-type ManagedAssetKind = 'recording' | 'audio' | 'camera';
+type ManagedAssetKind = 'recording' | 'audio' | 'systemAudio' | 'microphone' | 'camera';
 
 function getManagedAssetStem(projectId: string, kind: ManagedAssetKind): string {
   switch (kind) {
@@ -15,6 +15,10 @@ function getManagedAssetStem(projectId: string, kind: ManagedAssetKind): string 
       return projectId;
     case 'audio':
       return `${projectId}-audio`;
+    case 'systemAudio':
+      return `${projectId}-system-audio`;
+    case 'microphone':
+      return `${projectId}-microphone`;
     case 'camera':
       return `${projectId}-camera`;
   }
@@ -24,8 +28,11 @@ function getFallbackExtension(kind: ManagedAssetKind): string {
   switch (kind) {
     case 'recording':
     case 'audio':
+    case 'microphone':
     case 'camera':
       return '.webm';
+    case 'systemAudio':
+      return '.flac';
   }
 }
 
@@ -103,9 +110,17 @@ export async function saveProject(project: SavedProject): Promise<SavedProject> 
 
   await initializeLibrary();
 
-  const [filePathPersisted, audioPathPersisted, cameraPathPersisted] = await Promise.all([
+  const [
+    filePathPersisted,
+    audioPathPersisted,
+    systemAudioPathPersisted,
+    microphonePathPersisted,
+    cameraPathPersisted,
+  ] = await Promise.all([
     persistProjectAsset(normalized.id, 'recording', normalized.result.filePath),
     persistProjectAsset(normalized.id, 'audio', normalized.result.audioPath),
+    persistProjectAsset(normalized.id, 'systemAudio', normalized.result.systemAudioPath),
+    persistProjectAsset(normalized.id, 'microphone', normalized.result.microphonePath),
     persistProjectAsset(normalized.id, 'camera', normalized.result.cameraPath),
   ]);
 
@@ -115,6 +130,8 @@ export async function saveProject(project: SavedProject): Promise<SavedProject> 
       ...normalized.result,
       filePath: filePathPersisted ?? normalized.result.filePath,
       audioPath: audioPathPersisted,
+      systemAudioPath: systemAudioPathPersisted,
+      microphonePath: microphonePathPersisted,
       cameraPath: cameraPathPersisted,
     },
   });
@@ -133,6 +150,8 @@ export async function deleteProject(id: string): Promise<void> {
     }),
     removeManagedAssetVariants(id, 'recording'),
     removeManagedAssetVariants(id, 'audio'),
+    removeManagedAssetVariants(id, 'systemAudio'),
+    removeManagedAssetVariants(id, 'microphone'),
     removeManagedAssetVariants(id, 'camera'),
   ]);
 }

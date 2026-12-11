@@ -28,15 +28,15 @@ The native helper now requests Per-Monitor-V2 DPI awareness before initializing 
 
 ## System audio
 
-| Platform             | Capture path                                                             | System audio                                                                  |
-| -------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| macOS 13+            | native ScreenCaptureKit helper (`capturesAudio`, own process excluded)   | Recorded                                                                      |
-| macOS 12 and earlier | FFmpeg AVFoundation fallback (`Capture screen N:none`)                   | Not recorded                                                                  |
-| Windows              | native helper, WASAPI loopback of the default output device              | Recorded (the helper logs and skips it if the device's mix format is unusual) |
-| Linux X11            | FFmpeg x11grab + PulseAudio/PipeWire default-sink monitor when available | Recorded when the default sink monitor exists; otherwise video-only           |
-| Linux Wayland        | Portal video + separate FFmpeg capture from the PulseAudio-compatible PipeWire monitor | Recorded when the default sink monitor exists; otherwise video-only |
+| Platform             | Capture path                                                                           | System audio                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| macOS 13+            | native ScreenCaptureKit helper (`capturesAudio`, own process excluded)                 | Recorded                                                                      |
+| macOS 12 and earlier | FFmpeg AVFoundation fallback (`Capture screen N:none`)                                 | Not recorded                                                                  |
+| Windows              | native helper, WASAPI loopback of the default output device                            | Recorded (the helper logs and skips it if the device's mix format is unusual) |
+| Linux X11            | FFmpeg x11grab + PulseAudio/PipeWire default-sink monitor when available               | Recorded when the default sink monitor exists; otherwise video-only           |
+| Linux Wayland        | Portal video + separate FFmpeg capture from the PulseAudio-compatible PipeWire monitor | Recorded when the default sink monitor exists; otherwise video-only           |
 
-`getSystemAudioSupport()` (`electron/modules/recording/system-audio.ts`) checks for the current default output monitor on both Linux X11 and Wayland before reporting support. FFmpeg captures that monitor as AAC on X11 and as a separate FLAC stream on Wayland; the Wayland stream is trimmed to the active video timeline (excluding pauses) and muxed after capture. If the monitor is missing, `pactl` is unavailable, or FFmpeg cannot open its PulseAudio-compatible input, recording safely falls back to video-only rather than capturing audio from the wrong output. The current stop pipeline still mixes embedded system audio with the separately captured microphone track, so independent source-level editing is a known product gap.
+`getSystemAudioSupport()` (`electron/modules/recording/system-audio.ts`) checks for the current default output monitor on both Linux X11 and Wayland before reporting support. FFmpeg captures that monitor as AAC on X11 and as a separate FLAC stream on Wayland; the Wayland stream is trimmed to the active video timeline (excluding pauses) and muxed after capture. If the monitor is missing, `pactl` is unavailable, or FFmpeg cannot open its PulseAudio-compatible input, recording safely falls back to video-only rather than capturing audio from the wrong output. New recordings now extract embedded desktop audio to a separate FLAC source and retain microphone audio as its own source. The editor previews these sources on separate timeline lanes with independent mute/visibility controls, and export decodes and mixes both sources. Older `audioPath` recordings keep the legacy mixed-track path. Independent gain controls and fully independent clip timing are still outstanding.
 
 Linux X11 and Wayland audio paths have unit and mocked integration coverage. Real Linux desktop testing is still required to verify FFmpeg's PulseAudio input, actual playback capture, microphone synchronization, pause/resume alignment, and long recordings.
 
@@ -81,17 +81,18 @@ Run each on a release candidate and record pass/fail with the app log (`[recordi
 
 ### System audio
 
-| #   | Setup                                                                             | Steps                                    | Expected                                                      |
-| --- | --------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------- |
-| A1  | macOS 13+                                                                         | Play music, record 10 s with the mic off | Exported video has the music                                  |
-| A2  | macOS 12 (if still supported)                                                     | Hover the mic button, open the mic menu  | Note says system audio isn't recorded on this macOS version   |
-| A3  | Windows 10 and 11, default output device = speakers, then a USB/Bluetooth headset | Play music, record 10 s                  | Music is in the recording each time                           |
-| A4  | Windows, output device switched _during_ recording                                | Switch the default device mid-recording  | Note what happens (loopback is opened on the device at start) |
-| A5  | Linux X11 with PulseAudio/PipeWire and a default sink monitor                     | Play music, record 10 s                  | Music is present; output is AAC stereo at 48 kHz              |
-| A6  | Linux Wayland with a default-sink monitor                                         | Play music, record 10 s                  | Music is present; otherwise the UI explains that this audio setup has no monitor |
-| A7  | Linux X11, mic + system audio                                                     | Speak over music for 30 s                | Both are audible and in sync after export                     |
-| A8  | Every supported OS, mic + system audio                                            | Speak over music for 10 s                | Both are audible and in sync after export                     |
-| A9  | Linux Wayland, PipeWire/PulseAudio monitor                                         | Record, pause, resume, then stop         | System audio follows active video time with no paused segment |
+| #   | Setup                                                                             | Steps                                                                   | Expected                                                                         |
+| --- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A1  | macOS 13+                                                                         | Play music, record 10 s with the mic off                                | Exported video has the music                                                     |
+| A2  | macOS 12 (if still supported)                                                     | Hover the mic button, open the mic menu                                 | Note says system audio isn't recorded on this macOS version                      |
+| A3  | Windows 10 and 11, default output device = speakers, then a USB/Bluetooth headset | Play music, record 10 s                                                 | Music is in the recording each time                                              |
+| A4  | Windows, output device switched _during_ recording                                | Switch the default device mid-recording                                 | Note what happens (loopback is opened on the device at start)                    |
+| A5  | Linux X11 with PulseAudio/PipeWire and a default sink monitor                     | Play music, record 10 s                                                 | Music is present; output is AAC stereo at 48 kHz                                 |
+| A6  | Linux Wayland with a default-sink monitor                                         | Play music, record 10 s                                                 | Music is present; otherwise the UI explains that this audio setup has no monitor |
+| A7  | Linux X11, mic + system audio                                                     | Speak over music for 30 s                                               | Both are audible and in sync after export                                        |
+| A8  | Every supported OS, mic + system audio                                            | Speak over music for 10 s                                               | Both are audible and in sync after export                                        |
+| A9  | Linux Wayland, PipeWire/PulseAudio monitor                                        | Record, pause, resume, then stop                                        | System audio follows active video time with no paused segment                    |
+| A10 | Any OS, microphone + system audio                                                 | Record both, mute only system audio, export, then repeat with mic muted | Each lane mutes independently in preview and export                              |
 
 ### Export
 

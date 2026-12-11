@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { buildMergeAudioArgs } from './audioMerge';
+import { buildExtractAudioArgs, buildMergeAudioArgs } from './audioMerge';
+
+describe('buildExtractAudioArgs', () => {
+  it('extracts the first audio stream without re-encoding the video', () => {
+    expect(buildExtractAudioArgs('/tmp/recording.mp4', '/tmp/system.flac')).toEqual([
+      '-y',
+      '-i',
+      '/tmp/recording.mp4',
+      '-map',
+      '0:a:0',
+      '-vn',
+      '-c:a',
+      'flac',
+      '/tmp/system.flac',
+    ]);
+  });
+});
 
 describe('buildMergeAudioArgs', () => {
   it('mixes source audio with mic audio when the recording already has audio', () => {

@@ -1634,23 +1634,18 @@ export const FloatingToolbar = () => {
         window.screenforge.systemWarning(t('cameraCaptureFailed'));
       }
 
-      let finalPath = filePath;
-      let timelineAudioPath = audioPath;
-      let hasEmbeddedAudio = sourceHasEmbeddedAudio;
-      if (audioPath) {
+      const finalPath = filePath;
+      let systemAudioPath: string | null = null;
+      if (sourceHasEmbeddedAudio) {
         try {
-          finalPath = await withTimeout(
-            window.screenforge.mergeAudio(filePath, audioPath),
-            'Audio merge',
+          systemAudioPath = await withTimeout(
+            window.screenforge.extractAudioTrack(filePath),
+            'System audio extraction',
             AUDIO_MERGE_TIMEOUT_MS,
           );
-          if (finalPath !== filePath) {
-            timelineAudioPath = finalPath;
-          }
-          hasEmbeddedAudio = true;
         } catch (err) {
-          console.error('[audio] merge failed, using video-only output:', err);
-          logToolbarDiagnostic('toolbar.recording.audio-merge-failed', {
+          console.error('[audio] system audio extraction failed:', err);
+          logToolbarDiagnostic('toolbar.recording.system-audio-extraction-failed', {
             message: getErrorMessage(err),
           });
         }
@@ -1659,8 +1654,9 @@ export const FloatingToolbar = () => {
       logToolbarDiagnostic('toolbar.recording.finished-emitted', {
         filePath: finalPath,
         duration,
-        audioPath: timelineAudioPath,
-        hasEmbeddedAudio,
+        audioPath,
+        systemAudioPath,
+        hasEmbeddedAudio: sourceHasEmbeddedAudio,
         cameraPath,
       });
       trackEvent('recording_completed', {
@@ -1677,8 +1673,9 @@ export const FloatingToolbar = () => {
         recordingArea,
         captureBoundsTimeline,
         areaCrop,
-        hasEmbeddedAudio,
-        audioPath: timelineAudioPath ?? undefined,
+        hasEmbeddedAudio: sourceHasEmbeddedAudio,
+        microphonePath: audioPath ?? undefined,
+        systemAudioPath: systemAudioPath ?? undefined,
         cameraPath: cameraPath ?? undefined,
         ...(captureSource && { captureSource }),
       });

@@ -60,6 +60,7 @@ export const recordingBridge = {
   finishRecordingStream: createInvokeBridge<[string], string>(CH.recording.STREAM_FINISH),
   abortRecordingStream: createInvokeBridge<[string], void>(CH.recording.STREAM_ABORT),
   mergeAudio: createInvokeBridge<[string, string], string>(CH.recording.MERGE_AUDIO),
+  extractAudioTrack: createInvokeBridge<[string], string | null>(CH.recording.EXTRACT_AUDIO),
   recordingFinished: createSendBridge<[RecordingResult]>(CH.recording.FINISHED),
   recordingFailed: createSendBridge<[string]>(CH.recording.FAILED),
   recordingProcessing: createSendBridge<[]>(CH.recording.PROCESSING),

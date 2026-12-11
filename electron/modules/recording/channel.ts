@@ -12,6 +12,7 @@ import {
   abortRecordingStream,
   abortRecordingStreamsForSender,
   mergeAudio,
+  extractAudioTrack,
   startRecording,
   stopRecording,
   discardRecording,
@@ -116,6 +117,9 @@ export function registerRecordingChannels(): void {
 
   handleChannel<[string, string], string>(CH.recording.MERGE_AUDIO, (videoPath, audioPath) =>
     mergeAudio(videoPath, audioPath),
+  );
+  handleChannel<[string], string | null>(CH.recording.EXTRACT_AUDIO, (videoPath) =>
+    extractAudioTrack(videoPath),
   );
 
   listenChannel(CH.recording.ACTIVATE_APPEND_MODE, () => activateAppendMode());

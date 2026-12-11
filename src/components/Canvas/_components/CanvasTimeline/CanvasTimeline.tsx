@@ -98,18 +98,22 @@ const LAYER_ORDER: Record<string, number> = {
   indicators: 0,
   video: 1,
   audio: 2,
-  music: 3,
-  motion: 4,
-  zoom: 5,
-  camera: 6,
-  mask: 7,
-  text: 8,
+  systemAudio: 3,
+  microphone: 4,
+  music: 5,
+  motion: 6,
+  zoom: 7,
+  camera: 8,
+  mask: 9,
+  text: 10,
 };
 const SNAP_PX = 8;
 const EDGE_EPSILON = 0.0001;
 const PLAYING_SYNC_EPSILON = 0.12;
 const PAUSED_SYNC_EPSILON = 1 / 60;
 const AUDIO_ACTION_SUFFIX = '-audio';
+const SYSTEM_AUDIO_ACTION_SUFFIX = '-system-audio';
+const MICROPHONE_ACTION_SUFFIX = '-microphone-audio';
 const PREVIEW_MIN_H = 220;
 const TIMELINE_START_LEFT = 20;
 const PLAYHEAD_SCROLL_PADDING_MIN_PX = 72;
@@ -136,8 +140,16 @@ function getNearestSnap(time: number, targets: number[], threshold: number): num
 }
 
 function getSegmentIdFromAction(action: Pick<TimelineAction, 'id' | 'effectId'>): string {
-  if (action.effectId === 'audio' && action.id.endsWith(AUDIO_ACTION_SUFFIX)) {
-    return action.id.slice(0, -AUDIO_ACTION_SUFFIX.length);
+  if (action.effectId === 'audio') {
+    for (const suffix of [
+      SYSTEM_AUDIO_ACTION_SUFFIX,
+      MICROPHONE_ACTION_SUFFIX,
+      AUDIO_ACTION_SUFFIX,
+    ]) {
+      if (action.id.endsWith(suffix)) {
+        return action.id.slice(0, -suffix.length);
+      }
+    }
   }
 
   return action.id;
@@ -229,10 +241,23 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
   const recordingIsImported = recordingResult?.isImported ?? false;
   const recordingCameraPath = recordingResult?.cameraPath ?? null;
   const audioPath = recordingResult?.audioPath ?? null;
-  // Show the audio lane for explicit mic/separate audio, or for imported videos with embedded audio.
-  const hasAudioLane = Boolean(audioPath) || (recordingIsImported && recordingHasEmbeddedAudio);
+  const recordingSystemAudioPath = recordingResult?.systemAudioPath ?? null;
+  const recordingMicrophonePath = recordingResult?.microphonePath ?? null;
+  const recordingSystemAudioSourcePath =
+    recordingSystemAudioPath ??
+    (recordingHasEmbeddedAudio && !audioPath && !recordingIsImported ? recordingFilePath : null);
+  const hasSeparateAudioSources = Boolean(
+    recordingSystemAudioSourcePath || recordingMicrophonePath,
+  );
+  // Keep the legacy lane for imported and previously saved recordings.
+  const hasAudioLane =
+    !hasSeparateAudioSources &&
+    (Boolean(audioPath) || (recordingIsImported && recordingHasEmbeddedAudio));
+  const hasSystemAudioLane = Boolean(recordingSystemAudioSourcePath);
+  const hasMicrophoneLane = Boolean(recordingMicrophonePath);
   const selectedClipId = selectedClip?.id ?? null;
   const musicAudiosRef = useRef(new Map<string, HTMLAudioElement>());
+  const recordingAudiosRef = useRef(new Map<'systemAudio' | 'microphone', HTMLAudioElement>());
   // Tracks whether the last pointerdown on any clip was a clean click (no hold / move / leave).
   const clipClickRef = useRef<{ t: number; x: number; y: number; clean: boolean } | null>(null);
 
@@ -340,6 +365,47 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
 
     return resolvedAudioPath ? createScreenforgeFileUrl(resolvedAudioPath) : null;
   }, [audioPath, recordingFilePath, recordingHasEmbeddedAudio]);
+
+  useEffect(() => {
+    const audioSources = [
+      ['systemAudio', recordingSystemAudioSourcePath],
+      ['microphone', recordingMicrophonePath],
+    ] as const;
+    const audios = recordingAudiosRef.current;
+    const activeIds = new Set(audioSources.filter(([, path]) => Boolean(path)).map(([id]) => id));
+
+    for (const [id, audio] of audios) {
+      if (!activeIds.has(id)) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audios.delete(id);
+      }
+    }
+
+    for (const [id, path] of audioSources) {
+      if (!path) {
+        continue;
+      }
+      let audio = audios.get(id);
+      if (!audio) {
+        audio = new Audio();
+        audio.preload = 'auto';
+        audios.set(id, audio);
+      }
+      const src = createScreenforgeFileUrl(path);
+      if (audio.src !== src) {
+        audio.pause();
+        audio.src = src;
+      }
+    }
+
+    return () => {
+      for (const audio of audios.values()) {
+        audio.pause();
+      }
+    };
+  }, [recordingMicrophonePath, recordingSystemAudioSourcePath]);
+
   const timelineScaleCount = useMemo(() => {
     const maxZoomEnd = zoomClips
       .filter((c) => c.start <= c.end)
@@ -461,6 +527,12 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           if (layer.id === 'audio') {
             return hasAudioLane;
           }
+          if (layer.id === 'systemAudio') {
+            return hasSystemAudioLane;
+          }
+          if (layer.id === 'microphone') {
+            return hasMicrophoneLane;
+          }
           if (layer.id === 'music') {
             return musicClips.length > 0;
           }
@@ -480,7 +552,16 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           (LAYER_ORDER[a.id] ?? Number.MAX_SAFE_INTEGER) -
           (LAYER_ORDER[b.id] ?? Number.MAX_SAFE_INTEGER),
       ),
-    [hasAudioLane, maskClips, musicClips, syncedLayers, recordingCameraPath, recordingFilePath],
+    [
+      hasAudioLane,
+      hasSystemAudioLane,
+      hasMicrophoneLane,
+      maskClips,
+      musicClips,
+      syncedLayers,
+      recordingCameraPath,
+      recordingFilePath,
+    ],
   );
 
   // Keep always-current refs in sync after every render so capture-phase
@@ -949,7 +1030,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       const audioLayerHidden = useStore.getState().hiddenLayers.audio;
 
       setIsGapPlayback(!hasVideo);
-      video.muted = !hasAudio || audioLayerHidden;
+      video.muted = hasSeparateAudioSources || !hasAudio || audioLayerHidden;
       video.playbackRate = speed;
 
       const syncEpsilon = shouldPlay ? PLAYING_SYNC_EPSILON : PAUSED_SYNC_EPSILON;
@@ -971,7 +1052,43 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         video.pause();
       }
     },
-    [orderedSegments, setIsGapPlayback, videoRef],
+    [hasSeparateAudioSources, orderedSegments, setIsGapPlayback, videoRef],
+  );
+
+  const syncRecordingAudioForTimeline = useCallback(
+    (timelineTime: number, shouldPlay: boolean) => {
+      const activeSegment = findSegmentAtTime(orderedSegments, timelineTime);
+      const hiddenLayers = useStore.getState().hiddenLayers;
+      const audios = recordingAudiosRef.current;
+      const activeAudioCount =
+        [...audios.keys()].filter((layerId) => !hiddenLayers[layerId]).length || 1;
+
+      for (const [layerId, audio] of audios) {
+        const isHidden = hiddenLayers[layerId];
+        if (!activeSegment || !isMediaTrackEnabled(activeSegment, 'audio') || isHidden) {
+          if (!audio.paused) {
+            audio.pause();
+          }
+          continue;
+        }
+
+        const speed = activeSegment.speed ?? 1;
+        const sourceTime =
+          activeSegment.sourceStart + (timelineTime - activeSegment.timelineStart) * speed;
+        if (Math.abs(audio.currentTime - sourceTime) > (shouldPlay ? 0.3 : 0.05)) {
+          // eslint-disable-next-line react-hooks/immutability -- HTMLMediaElement playback state is synchronized imperatively.
+          audio.currentTime = Math.max(0, sourceTime);
+        }
+        audio.playbackRate = speed;
+        audio.volume = 1 / activeAudioCount;
+        if (shouldPlay && audio.paused && audio.readyState >= 2) {
+          void audio.play().catch(Object);
+        } else if (!shouldPlay && !audio.paused) {
+          audio.pause();
+        }
+      }
+    },
+    [orderedSegments],
   );
 
   const getLayerActions = useCallback(
@@ -989,19 +1106,31 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         );
       }
 
-      if (id === 'audio') {
-        if (!recordingFilePath || !audioSrc || !hasAudioLane) {
+      if (id === 'audio' || id === 'systemAudio' || id === 'microphone') {
+        const hasSource =
+          id === 'audio'
+            ? Boolean(recordingFilePath && audioSrc && hasAudioLane)
+            : id === 'systemAudio'
+              ? hasSystemAudioLane
+              : hasMicrophoneLane;
+        if (!recordingFilePath || !hasSource) {
           return [];
         }
+        const suffix =
+          id === 'systemAudio'
+            ? SYSTEM_AUDIO_ACTION_SUFFIX
+            : id === 'microphone'
+              ? MICROPHONE_ACTION_SUFFIX
+              : AUDIO_ACTION_SUFFIX;
         return orderedSegments
           .filter((segment) => isMediaTrackEnabled(segment, 'audio'))
           .map((seg) => ({
-            id: `${seg.id}-audio`,
+            id: `${seg.id}${suffix}`,
             start: seg.timelineStart,
             end: seg.timelineEnd,
             effectId: 'audio',
             flexible: false,
-            movable: true,
+            movable: id === 'audio',
           }));
       }
 
@@ -1085,8 +1214,9 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       return actions;
     },
     [
-      audioPath,
       audioSrc,
+      hasSystemAudioLane,
+      hasMicrophoneLane,
       cameraClips,
       cameraEnabled,
       hasAudioLane,
@@ -1307,12 +1437,14 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           // Pause only — do NOT call with shouldPlay=true at totalDur, which would
           // invoke video.play() on an ended element and reset it to t=0.
           syncVideoForTimeline(timelineTime, false);
+          syncRecordingAudioForTimeline(timelineTime, false);
           syncMusicForTimeline(timelineTime, false);
           rafRef.current = null;
           return;
         }
 
         syncVideoForTimeline(timelineTime, true);
+        syncRecordingAudioForTimeline(timelineTime, true);
         syncMusicForTimeline(timelineTime, true);
         rafRef.current = requestAnimationFrame(tick);
       };
@@ -1324,6 +1456,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       orderedSegments,
       setCurrentTime,
       syncMusicForTimeline,
+      syncRecordingAudioForTimeline,
       syncVideoForTimeline,
       videoRef,
     ],
@@ -1382,6 +1515,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       timelineRef.current?.setTime(startTime);
       ensurePlayheadVisible(startTime, { force: true });
       syncVideoForTimeline(startTime, true);
+      syncRecordingAudioForTimeline(startTime, true);
       syncMusicForTimeline(startTime, true);
       setPlaying(true);
       startRaf(startTime);
@@ -1391,6 +1525,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       setCurrentTime,
       startRaf,
       syncMusicForTimeline,
+      syncRecordingAudioForTimeline,
       syncVideoForTimeline,
       videoRef,
     ],
@@ -1411,6 +1546,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     timelineRef.current?.setScrollLeft(0);
     timelineRef.current?.setScrollTop(0);
     syncVideoForTimeline(0, false);
+    syncRecordingAudioForTimeline(0, false);
     syncMusicForTimeline(0, false);
   });
 
@@ -1484,6 +1620,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     if (playing) {
       stopRaf();
       syncVideoForTimeline(currentTime, false);
+      syncRecordingAudioForTimeline(currentTime, false);
       syncMusicForTimeline(currentTime, false);
       videoRef.current?.pause();
       setPlaying(false);
@@ -1498,6 +1635,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     setSelectedClip,
     stopRaf,
     syncMusicForTimeline,
+    syncRecordingAudioForTimeline,
     syncVideoForTimeline,
     totalDur,
     videoRef,
@@ -1509,8 +1647,15 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     setCurrentTime(0);
     timelineRef.current?.setTime(0);
     syncVideoForTimeline(0, false);
+    syncRecordingAudioForTimeline(0, false);
     syncMusicForTimeline(0, false);
-  }, [stopRaf, setCurrentTime, syncMusicForTimeline, syncVideoForTimeline]);
+  }, [
+    stopRaf,
+    setCurrentTime,
+    syncMusicForTimeline,
+    syncRecordingAudioForTimeline,
+    syncVideoForTimeline,
+  ]);
 
   const toggleHidden = (id: string) => {
     if (id === 'camera') {
@@ -1544,6 +1689,26 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
 
   const deleteClip = useCallback(
     (action: Pick<TimelineAction, 'id' | 'effectId'>) => {
+      if (action.effectId === 'audio' && action.id.endsWith(SYSTEM_AUDIO_ACTION_SUFFIX)) {
+        commitEdit('Remove system audio track', (state) => ({
+          recordingResult: state.recordingResult
+            ? { ...state.recordingResult, systemAudioPath: undefined, hasEmbeddedAudio: false }
+            : null,
+          selectedClip: null,
+        }));
+        return;
+      }
+
+      if (action.effectId === 'audio' && action.id.endsWith(MICROPHONE_ACTION_SUFFIX)) {
+        commitEdit('Remove microphone track', (state) => ({
+          recordingResult: state.recordingResult
+            ? { ...state.recordingResult, microphonePath: undefined }
+            : null,
+          selectedClip: null,
+        }));
+        return;
+      }
+
       if (action.effectId === 'zoom') {
         const clip = zoomClipsRef.current.find((c) => c.id === action.id);
         commitEdit('Delete zoom clip', (state) => ({
@@ -1616,7 +1781,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         const segmentId = getSegmentIdFromAction(action);
         const track = action.effectId as MediaTrack;
 
-        const isAudioTrackVisible = hasAudioLane;
+        const isAudioTrackVisible = hasAudioLane || hasSystemAudioLane || hasMicrophoneLane;
         const isSegmentFullyRemoved = (seg: (typeof orderedSegments)[0], t: MediaTrack) => {
           const after = setMediaTrackEnabled(seg, t, false);
           return (
@@ -1675,7 +1840,14 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         }
       }
     },
-    [audioPath, hasAudioLane, commitEdit, orderedSegments, setCurrentTime],
+    [
+      hasAudioLane,
+      hasSystemAudioLane,
+      hasMicrophoneLane,
+      commitEdit,
+      orderedSegments,
+      setCurrentTime,
+    ],
   );
 
   const deleteSelectedClip = useCallback(() => {
@@ -2012,6 +2184,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       timelineRef.current?.setTime(next);
       ensurePlayheadVisible(next, { force: true });
       syncVideoForTimeline(next, resolvedShouldPlay);
+      syncRecordingAudioForTimeline(next, resolvedShouldPlay);
     },
     [
       ensurePlayheadVisible,
@@ -2019,6 +2192,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       setCurrentTime,
       snapTime,
       suspendAutoFollow,
+      syncRecordingAudioForTimeline,
       syncVideoForTimeline,
       totalDur,
     ],
@@ -2062,6 +2236,16 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           ? findSegmentAtTime(orderedSegments, action.start)?.speed
           : undefined;
 
+      const waveformPath =
+        action.effectId !== 'audio'
+          ? null
+          : action.id.endsWith(SYSTEM_AUDIO_ACTION_SUFFIX)
+            ? recordingSystemAudioSourcePath
+            : action.id.endsWith(MICROPHONE_ACTION_SUFFIX)
+              ? recordingMicrophonePath
+              : null;
+      const waveformSrc = waveformPath ? createScreenforgeFileUrl(waveformPath) : audioSrc;
+
       return (
         <ActionClip
           action={action}
@@ -2072,9 +2256,9 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           selected={action.id === selectedClipId}
           multiSelected={multiSelectedIds.has(action.id)}
           audioWaveform={
-            action.effectId === 'audio' && audioSrc && audioSegment
+            action.effectId === 'audio' && waveformSrc && audioSegment
               ? {
-                  audioSrc,
+                  audioSrc: waveformSrc,
                   sourceStart: audioSegment.sourceStart,
                   sourceEnd: audioSegment.sourceEnd,
                 }
@@ -2098,6 +2282,8 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       segmentsById,
       orderedSegments,
       audioSrc,
+      recordingSystemAudioSourcePath,
+      recordingMicrophonePath,
     ],
   );
 

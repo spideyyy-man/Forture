@@ -175,6 +175,8 @@ export interface EditableStorePatch {
 export type TimelineLayerId =
   | 'video'
   | 'audio'
+  | 'systemAudio'
+  | 'microphone'
   | 'zoom'
   | 'camera'
   | 'mask'

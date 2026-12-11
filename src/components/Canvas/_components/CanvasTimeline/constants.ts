@@ -20,6 +20,8 @@ export const TL_H_MAX = 560;
 export const EFFECTS = {
   video: { id: 'video', name: 'Video' },
   audio: { id: 'audio', name: 'Audio' },
+  systemAudio: { id: 'systemAudio', name: 'System audio' },
+  microphone: { id: 'microphone', name: 'Microphone' },
   zoom: { id: 'zoom', name: 'Zoom' },
   motion: { id: 'motion', name: 'Motion' },
   camera: { id: 'camera', name: 'Camera' },
@@ -60,6 +62,18 @@ export const INITIAL_LAYERS: Layer[] = [
   {
     id: 'audio',
     label: 'Audio',
+    hidden: false,
+    actions: [],
+  },
+  {
+    id: 'systemAudio',
+    label: 'System audio',
+    hidden: false,
+    actions: [],
+  },
+  {
+    id: 'microphone',
+    label: 'Microphone',
     hidden: false,
     actions: [],
   },

@@ -115,6 +115,8 @@ function resolveRecordingPaths(manifestPath: string, recording: RecordingResult)
     ...recording,
     filePath: resolveMaybePath(manifestPath, recording.filePath) ?? recording.filePath,
     audioPath: resolveMaybePath(manifestPath, recording.audioPath),
+    systemAudioPath: resolveMaybePath(manifestPath, recording.systemAudioPath),
+    microphonePath: resolveMaybePath(manifestPath, recording.microphonePath),
     cameraPath: resolveMaybePath(manifestPath, recording.cameraPath),
   };
 }

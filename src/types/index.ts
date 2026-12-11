@@ -299,6 +299,11 @@ export interface RecordingResult {
   captureBoundsTimeline?: RecordingBoundsSample[];
   areaCrop?: AreaCrop;
   hasEmbeddedAudio?: boolean;
+  /** Extracted desktop/system audio source for independently editable recordings. */
+  systemAudioPath?: string;
+  /** Independently captured microphone source. */
+  microphonePath?: string;
+  /** Legacy audio path; older recordings may contain a pre-mixed microphone/system track. */
   audioPath?: string;
   cameraPath?: string;
   isImported?: boolean; // true for user-imported videos (no native cursor data)
@@ -935,6 +940,7 @@ export interface ScreenforgeAPI {
   finishRecordingStream: (sessionId: string) => Promise<string>;
   abortRecordingStream: (sessionId: string) => Promise<void>;
   mergeAudio: (videoPath: string, audioPath: string) => Promise<string>;
+  extractAudioTrack: (videoPath: string) => Promise<string | null>;
   recordingFinished: (data: RecordingResult) => void;
   recordingFailed: (message: string) => void;
   recordingProcessing: () => void;

@@ -274,11 +274,14 @@ export const useStore = create<AppStore>((set, get) => {
   const defaultHiddenLayers = {
     video: false,
     audio: false,
+    systemAudio: false,
+    microphone: false,
     zoom: false,
     camera: false,
     mask: false,
     motion: false,
     text: false,
+    music: false,
   } as const;
 
   const seedEditorSession = (session: ReturnType<typeof cloneEditorSession>) => {
@@ -340,10 +343,14 @@ export const useStore = create<AppStore>((set, get) => {
     hiddenLayers: {
       video: false,
       audio: false,
+      systemAudio: false,
+      microphone: false,
       zoom: false,
       camera: false,
       mask: false,
       motion: false,
+      text: false,
+      music: false,
     },
     focusMode: false,
     isExporting: false,

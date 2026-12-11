@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { resolveAudioDecodeCandidates, resolveTimelineAudioPath } from './audioSource';
+import {
+  resolveAudioDecodeCandidates,
+  resolveTimelineAudioPath,
+  resolveTimelineAudioSources,
+} from './audioSource';
 
 describe('resolveTimelineAudioPath', () => {
   it('prefers the explicit audio path when present', () => {
@@ -30,6 +34,64 @@ describe('resolveTimelineAudioPath', () => {
         hasEmbeddedAudio: false,
       }),
     ).toBeNull();
+  });
+});
+
+describe('resolveTimelineAudioSources', () => {
+  it('keeps system audio and microphone as separate sources', () => {
+    expect(
+      resolveTimelineAudioSources({
+        filePath: '/tmp/video.mp4',
+        systemAudioPath: '/tmp/system.flac',
+        microphonePath: '/tmp/mic.webm',
+        hasEmbeddedAudio: true,
+      }),
+    ).toEqual([
+      { id: 'system', path: '/tmp/system.flac' },
+      { id: 'microphone', path: '/tmp/mic.webm' },
+    ]);
+  });
+
+  it('falls back to the embedded desktop track when microphone capture exists but extraction failed', () => {
+    expect(
+      resolveTimelineAudioSources({
+        filePath: '/tmp/video.mp4',
+        microphonePath: '/tmp/mic.webm',
+        hasEmbeddedAudio: true,
+      }),
+    ).toEqual([
+      { id: 'system', path: '/tmp/video.mp4' },
+      { id: 'microphone', path: '/tmp/mic.webm' },
+    ]);
+  });
+
+  it('uses the embedded track as the new system source when extraction failed without a mic', () => {
+    expect(
+      resolveTimelineAudioSources({
+        filePath: '/tmp/video.mp4',
+        hasEmbeddedAudio: true,
+      }),
+    ).toEqual([{ id: 'system', path: '/tmp/video.mp4' }]);
+  });
+
+  it('keeps imported embedded audio on the legacy lane', () => {
+    expect(
+      resolveTimelineAudioSources({
+        filePath: '/tmp/import.mp4',
+        hasEmbeddedAudio: true,
+        isImported: true,
+      }),
+    ).toEqual([{ id: 'legacy', path: '/tmp/import.mp4' }]);
+  });
+
+  it('uses the legacy mixed audio path for older recordings', () => {
+    expect(
+      resolveTimelineAudioSources({
+        filePath: '/tmp/video.mp4',
+        audioPath: '/tmp/mixed.mp4',
+        hasEmbeddedAudio: true,
+      }),
+    ).toEqual([{ id: 'legacy', path: '/tmp/mixed.mp4' }]);
   });
 });
 

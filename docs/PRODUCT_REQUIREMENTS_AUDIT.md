@@ -22,27 +22,36 @@ ScreenForge should be a capable creator recording and editing studio with a low-
 
 ## Requirement-to-code audit
 
-| Requirement | Current repository evidence | Status |
-|---|---|---|
-| Full-display capture | Native Windows/macOS helpers and Linux capture paths | Implemented; platform hardware matrix remains |
-| Single-window capture | Source enumeration and window capture paths | Implemented |
-| Single-area capture/crop | AreaSelector and area crop pipeline | Implemented |
-| Multiple simultaneous regions/windows | Area selector confirms one rectangle; no multi-source region composition contract found | **Gap** |
-| Capture-time region exclusion | No exclusion masks in the capture/write pipeline found | **Gap** |
-| Editable post-capture privacy masks | MaskClip, MaskWidget, Canvas/Pixi mask rendering | Implemented |
-| Webcam video overlay | Separate camera MediaRecorder stream and CameraWidget | Implemented |
-| Webcam audio as a separate source | Camera stream is requested with audio disabled | **Not implemented** |
-| Microphone capture | Separate microphone MediaRecorder stream | Implemented |
-| System audio capture | Windows WASAPI; macOS ScreenCaptureKit on macOS 13+; Linux X11 and Wayland monitor capture when available | Implemented in code; real OS validation remains |
-| Independent system/mic tracks and gain | Recording stop path mixes mic into video containing system audio, then exposes the merged file as timeline audio | **Gap** |
-| Timeline editing | Multi-track clips, trim/split/move, audio waveforms | Implemented |
-| Music, text, captions, masks, transitions, speed, cursor/zoom effects | Existing widgets and effect/render pipelines | Implemented; individual quality/UX needs testing |
-| Templates/personalization | Style presets and scene-related UI exist; full template coverage needs a separate UX audit | Partial / verify |
-| Export formats and quality presets | MP4/MOV/WebM/GIF, 720p–4K and 20–60 fps documented | Implemented in product surface; packaged matrix remains |
-| Lightweight operation | Chunked export and power-aware pre-rendering exist; representative RAM/CPU/GPU baselines are incomplete | **Needs measurement** |
-| Simple, approachable UX | Feature-rich editor exists; end-to-end usability has not been audited against beginner workflows | **Needs UX audit** |
+| Requirement                                                           | Current repository evidence                                                                                          | Status                                                      |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Full-display capture                                                  | Native Windows/macOS helpers and Linux capture paths                                                                 | Implemented; platform hardware matrix remains               |
+| Single-window capture                                                 | Source enumeration and window capture paths                                                                          | Implemented                                                 |
+| Single-area capture/crop                                              | AreaSelector and area crop pipeline                                                                                  | Implemented                                                 |
+| Multiple simultaneous regions/windows                                 | Area selector confirms one rectangle; no multi-source region composition contract found                              | **Gap**                                                     |
+| Capture-time region exclusion                                         | No exclusion masks in the capture/write pipeline found                                                               | **Gap**                                                     |
+| Editable post-capture privacy masks                                   | MaskClip, MaskWidget, Canvas/Pixi mask rendering                                                                     | Implemented                                                 |
+| Webcam video overlay                                                  | Separate camera MediaRecorder stream and CameraWidget                                                                | Implemented                                                 |
+| Webcam audio as a separate source                                     | Camera stream is requested with audio disabled                                                                       | **Not implemented**                                         |
+| Microphone capture                                                    | Separate microphone MediaRecorder stream                                                                             | Implemented                                                 |
+| System audio capture                                                  | Windows WASAPI; macOS ScreenCaptureKit on macOS 13+; Linux X11 and Wayland monitor capture when available            | Implemented in code; real OS validation remains             |
+| Independent system/mic tracks and mute                                | New recordings keep `systemAudioPath` and `microphonePath` separate; editor has separate lanes and export mixes them | Implemented in code; real capture/export validation remains |
+| Independent source gain and clip timing                               | Source lanes share the media segment timing and use default normalized mix gain                                      | **Gap**                                                     |
+| Timeline editing                                                      | Multi-track clips, trim/split/move, audio waveforms                                                                  | Implemented                                                 |
+| Music, text, captions, masks, transitions, speed, cursor/zoom effects | Existing widgets and effect/render pipelines                                                                         | Implemented; individual quality/UX needs testing            |
+| Templates/personalization                                             | Style presets and scene-related UI exist; full template coverage needs a separate UX audit                           | Partial / verify                                            |
+| Export formats and quality presets                                    | MP4/MOV/WebM/GIF, 720p–4K and 20–60 fps documented                                                                   | Implemented in product surface; packaged matrix remains     |
+| Lightweight operation                                                 | Chunked export and power-aware pre-rendering exist; representative RAM/CPU/GPU baselines are incomplete              | **Needs measurement**                                       |
+| Simple, approachable UX                                               | Feature-rich editor exists; end-to-end usability has not been audited against beginner workflows                     | **Needs UX audit**                                          |
 
 ## Platform audio behavior
+
+### Independent source implementation status
+
+- New recordings extract embedded system audio to a separate FLAC file and preserve the microphone capture as a separate media file.
+- `RecordingResult.systemAudioPath` and `RecordingResult.microphonePath` carry the new source identities; legacy `audioPath` remains supported for older mixed recordings and imports.
+- The editor creates separate System Audio and Microphone lanes with independent visibility/mute controls and synchronized preview playback.
+- Export decodes both sources and mixes them; project persistence stores each source as its own managed asset.
+- Independent per-source gain sliders and independent clip timing are not implemented yet. Real recording/export behavior still needs platform validation.
 
 - **Windows:** native capture helper uses WASAPI loopback for the default output. No WSL requirement.
 - **macOS 13+:** ScreenCaptureKit captures system audio. Older AVFoundation fallback is video-only.
@@ -62,7 +71,7 @@ ScreenForge should be a capable creator recording and editing studio with a low-
 
 ## Recommended implementation order
 
-1. **P0 — Correct audio model:** preserve system audio and microphone as separate timeline sources with independent gain/mute, without breaking existing project imports.
+1. **P0 — Complete audio controls:** add per-source gain controls and independent clip timing; validate the current separate-source implementation without breaking existing project imports.
 2. **P0 — Privacy-safe capture:** implement capture-time exclusions alongside the existing editable masks.
 3. **P0 — Multi-region capture:** add multiple selected regions/windows and deterministic composition/cursor mapping.
 4. **P1 — Cross-platform validation:** test real Windows 10/11 devices, macOS, Linux X11 and Linux Wayland; include output-device changes and long recordings.

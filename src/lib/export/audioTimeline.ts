@@ -9,7 +9,7 @@ import {
   scheduleCursorClickSound,
 } from '../effects/cursor/audio';
 import { isMediaTrackEnabled } from '../helpers/segments';
-import { resolveAudioDecodeCandidates } from '../recording/audioSource';
+import { resolveTimelineAudioSources } from '../recording/audioSource';
 
 function assertNotAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -161,6 +161,7 @@ export interface RenderTimelineAudioOptions {
   /** Mouse-down/up events; mouse-ups add a release sound to each click. */
   pressEvents?: CursorData['pressEvents'];
   musicClips?: MusicClip[];
+  audioTrackVisibility?: Partial<Record<'system' | 'microphone' | 'legacy', boolean>>;
   signal?: AbortSignal;
 }
 
@@ -176,6 +177,7 @@ export async function renderTimelineAudio(
     clickEvents,
     pressEvents,
     musicClips,
+    audioTrackVisibility,
     signal,
   } = options;
 
@@ -191,14 +193,21 @@ export async function renderTimelineAudio(
   const hasCursorClickAudio =
     cursor.clickSound !== 'none' && cursor.clickSoundVolume > 0 && clickEvents.length > 0;
   const hasBackgroundMusic = Boolean(musicClips?.some((c) => c.filePath));
+  const audioSources = resolveTimelineAudioSources(recording).filter(
+    (source) => audioTrackVisibility?.[source.id] !== false,
+  );
 
-  if (activeAudioSegments.length === 0 && !hasCursorClickAudio && !hasBackgroundMusic) {
+  if (
+    (activeAudioSegments.length === 0 || audioSources.length === 0) &&
+    !hasCursorClickAudio &&
+    !hasBackgroundMusic
+  ) {
     return undefined;
   }
 
-  const candidatePaths = resolveAudioDecodeCandidates(recording);
+  const candidatePaths = audioSources.map((source) => source.path);
 
-  let decoded: AudioBuffer | null = null;
+  const decodedSources: AudioBuffer[] = [];
   if (activeAudioSegments.length > 0) {
     for (const audioSourcePath of candidatePaths) {
       assertNotAborted(signal);
@@ -213,10 +222,10 @@ export async function renderTimelineAudio(
         const decodeContext = new AudioContext();
         try {
           assertNotAborted(signal);
-          decoded = await decodeContext.decodeAudioData(sourceBuffer.slice(0));
+          const decoded = await decodeContext.decodeAudioData(sourceBuffer.slice(0));
           assertNotAborted(signal);
           if (decoded) {
-            break;
+            decodedSources.push(decoded);
           }
         } finally {
           await decodeContext.close().catch(() => undefined);
@@ -228,16 +237,22 @@ export async function renderTimelineAudio(
     }
   }
 
-  if (!decoded && !hasCursorClickAudio && !hasBackgroundMusic) {
+  if (decodedSources.length === 0 && !hasCursorClickAudio && !hasBackgroundMusic) {
     return undefined;
   }
 
-  const outputChannels = decoded ? Math.max(1, Math.min(decoded.numberOfChannels, 2)) : 2;
-  const sampleRate = decoded?.sampleRate ?? 48_000;
+  const outputChannels = decodedSources.length
+    ? Math.max(1, ...decodedSources.map((decoded) => Math.min(decoded.numberOfChannels, 2)))
+    : 2;
+  const sampleRate = decodedSources[0]?.sampleRate ?? 48_000;
   const frameCount = Math.max(1, Math.ceil(duration * sampleRate));
   const offline = new OfflineAudioContext(outputChannels, frameCount, sampleRate);
 
-  if (decoded) {
+  for (const decoded of decodedSources) {
+    const sourceGain = offline.createGain();
+    sourceGain.gain.value = 1 / decodedSources.length;
+    sourceGain.connect(offline.destination);
+
     for (const segment of activeAudioSegments) {
       const speed = segment.speed ?? 1;
       const timelineDuration = Math.max(0, segment.timelineEnd - segment.timelineStart);
@@ -254,7 +269,7 @@ export async function renderTimelineAudio(
       if (Math.abs(speed - 1) < 0.001) {
         const source = offline.createBufferSource();
         source.buffer = decoded;
-        source.connect(offline.destination);
+        source.connect(sourceGain);
         source.start(
           Math.max(0, segment.timelineStart),
           Math.max(0, segment.sourceStart),
@@ -263,9 +278,9 @@ export async function renderTimelineAudio(
       } else {
         // Apply OLA time-stretch so duration changes without pitch shift,
         // matching the behaviour of HTMLMediaElement.playbackRate in preview.
-        const srcStart = Math.round(Math.max(0, segment.sourceStart) * sampleRate);
+        const srcStart = Math.round(Math.max(0, segment.sourceStart) * decoded.sampleRate);
         const srcLen = Math.min(
-          Math.round(trueSourceDuration * sampleRate),
+          Math.round(trueSourceDuration * decoded.sampleRate),
           decoded.length - srcStart,
         );
         const outLen = Math.max(1, Math.round(timelineDuration * sampleRate));
@@ -280,7 +295,7 @@ export async function renderTimelineAudio(
 
         const src = offline.createBufferSource();
         src.buffer = stretchedBuf;
-        src.connect(offline.destination);
+        src.connect(sourceGain);
         src.start(Math.max(0, segment.timelineStart));
       }
     }

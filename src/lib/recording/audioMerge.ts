@@ -1,3 +1,7 @@
+export function buildExtractAudioArgs(videoPath: string, outPath: string): string[] {
+  return ['-y', '-i', videoPath, '-map', '0:a:0', '-vn', '-c:a', 'flac', outPath];
+}
+
 export function buildMergeAudioArgs(
   videoPath: string,
   audioPath: string,
