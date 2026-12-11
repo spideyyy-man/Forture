@@ -54,7 +54,7 @@
   "takeScreenshot": "Bildschirmfoto aufnehmen",
   "area": "Bereich",
   "systemAudioUnsupported_macosTooOld": "Systemaudio wird unter dieser macOS-Version nicht aufgenommen (macOS 13 oder neuer erforderlich). Es wird nur Ihr Mikrofon aufgenommen.",
-  "systemAudioUnsupported_linux": "Systemaudio wird unter Linux noch nicht aufgenommen. Es wird nur Ihr Mikrofon aufgenommen.",
+  "systemAudioUnsupported_linux": "Systemaudio ist mit der aktuellen Linux-Audiokonfiguration nicht verfügbar. Es wird nur Ihr Mikrofon aufgenommen.",
   "systemAudioUnsupported_platform": "Systemaudio kann auf diesem System nicht aufgenommen werden. Es wird nur Ihr Mikrofon aufgenommen.",
   "recordingDisplayRemoved": "Der Bildschirm, den Sie aufgenommen haben, wurde getrennt. Die Aufnahme wurde daher beendet und alles bis zu diesem Zeitpunkt behalten."
 }

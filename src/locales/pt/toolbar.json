@@ -54,7 +54,7 @@
   "takeScreenshot": "Fazer captura de tela",
   "area": "Área",
   "systemAudioUnsupported_macosTooOld": "O áudio do sistema não é gravado nesta versão do macOS (é necessário o macOS 13 ou posterior). Apenas o seu microfone é gravado.",
-  "systemAudioUnsupported_linux": "O áudio do sistema ainda não é gravado no Linux. Apenas o seu microfone é gravado.",
+  "systemAudioUnsupported_linux": "O áudio do sistema não está disponível com a configuração de áudio atual do Linux. Apenas o seu microfone será gravado.",
   "systemAudioUnsupported_platform": "O áudio do sistema não pode ser gravado neste sistema. Apenas o seu microfone é gravado.",
   "recordingDisplayRemoved": "A tela que você estava gravando foi desconectada, então a gravação parou. Tudo até esse momento foi mantido."
 }

@@ -34,11 +34,11 @@ The native helper now requests Per-Monitor-V2 DPI awareness before initializing 
 | macOS 12 and earlier | FFmpeg AVFoundation fallback (`Capture screen N:none`)                   | Not recorded                                                                  |
 | Windows              | native helper, WASAPI loopback of the default output device              | Recorded (the helper logs and skips it if the device's mix format is unusual) |
 | Linux X11            | FFmpeg x11grab + PulseAudio/PipeWire default-sink monitor when available | Recorded when the default sink monitor exists; otherwise video-only           |
-| Linux Wayland        | PipeWire portal stream via `getDisplayMedia({ audio: false })`           | Not recorded                                                                  |
+| Linux Wayland        | Portal video + separate FFmpeg capture from the PulseAudio-compatible PipeWire monitor | Recorded when the default sink monitor exists; otherwise video-only |
 
-`getSystemAudioSupport()` (`electron/modules/recording/system-audio.ts`) checks the current default output monitor on Linux X11 before reporting support. FFmpeg captures that monitor as AAC (48 kHz stereo, 192 kbps) alongside the video; if the exact default-sink monitor is missing, `pactl` is unavailable, or FFmpeg cannot open its PulseAudio input, recording safely falls back to video-only rather than capturing audio from the wrong output. The existing audio merge stage mixes the embedded system audio with the separately captured microphone track. Wayland system audio remains unsupported because the portal capture path is separate.
+`getSystemAudioSupport()` (`electron/modules/recording/system-audio.ts`) checks for the current default output monitor on both Linux X11 and Wayland before reporting support. FFmpeg captures that monitor as AAC on X11 and as a separate FLAC stream on Wayland; the Wayland stream is trimmed to the active video timeline (excluding pauses) and muxed after capture. If the monitor is missing, `pactl` is unavailable, or FFmpeg cannot open its PulseAudio-compatible input, recording safely falls back to video-only rather than capturing audio from the wrong output. The current stop pipeline still mixes embedded system audio with the separately captured microphone track, so independent source-level editing is a known product gap.
 
-Linux X11 audio capture is covered by unit and mocked integration tests. A real Linux desktop test is still required to verify FFmpeg's PulseAudio input, actual playback capture, microphone mixing, and long-recording synchronization.
+Linux X11 and Wayland audio paths have unit and mocked integration coverage. Real Linux desktop testing is still required to verify FFmpeg's PulseAudio input, actual playback capture, microphone synchronization, pause/resume alignment, and long recordings.
 
 ## Preview vs export
 
@@ -88,9 +88,10 @@ Run each on a release candidate and record pass/fail with the app log (`[recordi
 | A3  | Windows 10 and 11, default output device = speakers, then a USB/Bluetooth headset | Play music, record 10 s                  | Music is in the recording each time                           |
 | A4  | Windows, output device switched _during_ recording                                | Switch the default device mid-recording  | Note what happens (loopback is opened on the device at start) |
 | A5  | Linux X11 with PulseAudio/PipeWire and a default sink monitor                     | Play music, record 10 s                  | Music is present; output is AAC stereo at 48 kHz              |
-| A6  | Linux Wayland                                                                     | Hover the mic button, open the mic menu  | Note says system audio isn't recorded on Wayland              |
+| A6  | Linux Wayland with a default-sink monitor                                         | Play music, record 10 s                  | Music is present; otherwise the UI explains that this audio setup has no monitor |
 | A7  | Linux X11, mic + system audio                                                     | Speak over music for 30 s                | Both are audible and in sync after export                     |
 | A8  | Every supported OS, mic + system audio                                            | Speak over music for 10 s                | Both are audible and in sync after export                     |
+| A9  | Linux Wayland, PipeWire/PulseAudio monitor                                         | Record, pause, resume, then stop         | System audio follows active video time with no paused segment |
 
 ### Export
 

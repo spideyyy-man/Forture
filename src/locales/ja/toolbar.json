@@ -54,7 +54,7 @@
   "takeScreenshot": "スクリーンショットを撮る",
   "area": "範囲",
   "systemAudioUnsupported_macosTooOld": "このバージョンの macOS ではシステム音声は録音されません（macOS 13 以降が必要です）。録音されるのはマイクの音声のみです。",
-  "systemAudioUnsupported_linux": "Linux ではまだシステム音声を録音できません。録音されるのはマイクの音声のみです。",
+  "systemAudioUnsupported_linux": "現在の Linux オーディオ設定ではシステム音声を利用できません。マイク音声のみが録音されます。",
   "systemAudioUnsupported_platform": "このシステムではシステム音声を録音できません。録音されるのはマイクの音声のみです。",
   "recordingDisplayRemoved": "録画中のディスプレイが切断されたため、録画を停止しました。それまでの内容は保持されています。"
 }

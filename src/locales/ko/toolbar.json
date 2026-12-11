@@ -54,7 +54,7 @@
   "takeScreenshot": "스크린샷 찍기",
   "area": "영역",
   "systemAudioUnsupported_macosTooOld": "이 버전의 macOS에서는 시스템 오디오가 녹음되지 않습니다(macOS 13 이상 필요). 마이크 소리만 녹음됩니다.",
-  "systemAudioUnsupported_linux": "Linux에서는 아직 시스템 오디오를 녹음할 수 없습니다. 마이크 소리만 녹음됩니다.",
+  "systemAudioUnsupported_linux": "현재 Linux 오디오 설정에서는 시스템 오디오를 사용할 수 없습니다. 마이크 소리만 녹음됩니다.",
   "systemAudioUnsupported_platform": "이 시스템에서는 시스템 오디오를 녹음할 수 없습니다. 마이크 소리만 녹음됩니다.",
   "recordingDisplayRemoved": "녹화 중인 디스플레이의 연결이 끊어져 녹화가 중지되었습니다. 그 시점까지의 내용은 보존되었습니다."
 }

@@ -54,7 +54,7 @@
   "takeScreenshot": "Prendre une capture d'écran",
   "area": "Zone",
   "systemAudioUnsupported_macosTooOld": "L'audio système n'est pas enregistré sur cette version de macOS (macOS 13 ou version ultérieure requis). Seul votre micro est enregistré.",
-  "systemAudioUnsupported_linux": "L'audio système n'est pas encore enregistré sous Linux. Seul votre micro est enregistré.",
+  "systemAudioUnsupported_linux": "L'audio système n'est pas disponible avec la configuration audio Linux actuelle. Seul votre micro sera enregistré.",
   "systemAudioUnsupported_platform": "L'audio système ne peut pas être enregistré sur ce système. Seul votre micro est enregistré.",
   "recordingDisplayRemoved": "L'écran que vous enregistriez a été déconnecté, l'enregistrement s'est donc arrêté. Tout ce qui précède a été conservé."
 }
