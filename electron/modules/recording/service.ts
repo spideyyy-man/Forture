@@ -571,7 +571,7 @@ type WaylandSystemAudioCapture = {
 };
 
 function waitForChildClose(proc: ChildProcess, timeoutMs: number): Promise<boolean> {
-  if (proc.exitCode !== null || proc.signalCode !== null) return Promise.resolve(true);
+  if (proc.exitCode !== null || proc.signalCode !== null) {return Promise.resolve(true);}
   return new Promise((resolve) => {
     const finish = (closed: boolean) => {
       clearTimeout(timeout);
@@ -601,7 +601,7 @@ async function startWaylandSystemAudioCapture(monitorSource: string): Promise<bo
     waylandSystemAudioStartTime = null;
     waylandSystemAudioClosed = false;
     proc.once('close', () => {
-      if (waylandSystemAudioProc === proc) waylandSystemAudioClosed = true;
+      if (waylandSystemAudioProc === proc) {waylandSystemAudioClosed = true;}
     });
     proc.once('error', (error) =>
       log.warn('[recording:wayland-audio] FFmpeg process error:', error),
@@ -640,7 +640,7 @@ async function stopWaylandSystemAudioCapture(
   emitRecordingActivityChanged();
 
   if (!proc || !filePath || startTime === null) {
-    if (filePath) await fs.unlink(filePath).catch(() => undefined);
+    if (filePath) {await fs.unlink(filePath).catch(() => undefined);}
     return null;
   }
   if (!alreadyClosed && proc.exitCode === null && proc.signalCode === null) {
@@ -661,7 +661,7 @@ async function stopWaylandSystemAudioCapture(
   }
   try {
     const stats = await fs.stat(filePath);
-    if (stats.size <= 44) throw new Error('The desktop-audio file is empty.');
+    if (stats.size <= 44) {throw new Error('The desktop-audio file is empty.');}
   } catch (error) {
     log.warn('[recording:wayland-audio] no usable system-audio file was produced', error);
     await fs.unlink(filePath).catch(() => undefined);
@@ -674,7 +674,7 @@ async function discardWaylandSystemAudioCapture(): Promise<void> {
   const pendingPath = waylandSystemAudioPath;
   const capture = await stopWaylandSystemAudioCapture(Date.now());
   const filePath = capture?.path ?? pendingPath;
-  if (filePath) await fs.unlink(filePath).catch(() => undefined);
+  if (filePath) {await fs.unlink(filePath).catch(() => undefined);}
 }
 
 async function mergeWaylandSystemAudioIntoVideo(
@@ -714,7 +714,7 @@ async function mergeWaylandSystemAudioIntoVideo(
     return videoPath;
   } finally {
     await fs.unlink(capture.path).catch(() => undefined);
-    if (trimmedPath) await fs.unlink(trimmedPath).catch(() => undefined);
+    if (trimmedPath) {await fs.unlink(trimmedPath).catch(() => undefined);}
   }
 }
 
@@ -1861,7 +1861,9 @@ export async function startRecording(
       );
     }
     const audioMonitorSource = await getLinuxSystemAudioMonitorSource();
-    if (audioMonitorSource) await startWaylandSystemAudioCapture(audioMonitorSource);
+    if (audioMonitorSource) {
+      await startWaylandSystemAudioCapture(audioMonitorSource);
+    }
 
     if (!options?.rendererCapture) {
       const outPath = createTempPath('screenforge-wayland', 'mp4');
@@ -1872,7 +1874,9 @@ export async function startRecording(
         emitRecordingActivityChanged();
         recordingStartTime = Date.now();
         const pointer = getWaylandSharePointer();
-        if (pointer) recordPointerMove(pointer.x, pointer.y);
+        if (pointer) {
+          recordPointerMove(pointer.x, pointer.y);
+        }
         log.info('[recording:wayland] share capture started', {
           recordingStartTime,
           fps,
@@ -2078,8 +2082,9 @@ export async function stopRecording(rendererCapture?: {
       filePath = await stopFFmpegCapture();
     }
   } catch (error) {
-    if (waylandSystemAudioCapture)
+    if (waylandSystemAudioCapture) {
       await fs.unlink(waylandSystemAudioCapture.path).catch(() => undefined);
+    }
     throw error;
   }
   if (waylandSystemAudioCapture) {
@@ -2263,8 +2268,11 @@ export async function discardRecording(): Promise<void> {
   let filePaths: string[] = [];
   const pendingSystemAudioPath = waylandSystemAudioPath;
   const systemAudioCapture = await stopWaylandSystemAudioCapture(Date.now());
-  if (systemAudioCapture) filePaths.push(systemAudioCapture.path);
-  else if (pendingSystemAudioPath) filePaths.push(pendingSystemAudioPath);
+  if (systemAudioCapture) {
+    filePaths.push(systemAudioCapture.path);
+  } else if (pendingSystemAudioPath) {
+    filePaths.push(pendingSystemAudioPath);
+  }
   try {
     if (rendererCaptureActive) {
       // Wayland: the renderer discards its own MediaRecorder chunks.
