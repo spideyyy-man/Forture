@@ -74,6 +74,7 @@ import {
 import {
   createAudioTimelineClips,
   findAudioTimelineClipAtTime,
+  getAudioTimelineClipPlayback,
   moveAudioTimelineClip,
   trimAudioTimelineClip,
   splitAudioTimelineClipsAtTime,
@@ -1145,15 +1146,17 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           }
           continue;
         }
-        const timelineDuration = clip.timelineEnd - clip.timelineStart;
-        const sourceDuration = clip.sourceEnd - clip.sourceStart;
-        const speed = sourceDuration / Math.max(0.001, timelineDuration);
-        const sourceTime = clip.sourceStart + (timelineTime - clip.timelineStart) * speed;
+        const playback = getAudioTimelineClipPlayback(clip, timelineTime);
+        if (!playback) {
+          audio.pause();
+          continue;
+        }
+        const { sourceTime, playbackRate } = playback;
         if (Math.abs(audio.currentTime - sourceTime) > (shouldPlay ? 0.3 : 0.05)) {
           // eslint-disable-next-line react-hooks/immutability -- HTMLMediaElement playback state is synchronized imperatively.
           audio.currentTime = Math.max(0, sourceTime);
         }
-        audio.playbackRate = speed;
+        audio.playbackRate = playbackRate;
         audio.volume = Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount;
         if (shouldPlay && audio.paused && audio.readyState >= 2) {
           void audio.play().catch(Object);

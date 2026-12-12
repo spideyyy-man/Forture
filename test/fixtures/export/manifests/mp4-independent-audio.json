@@ -1,0 +1,78 @@
+{
+  "id": "mp4-independent-audio",
+  "description": "End-to-end export verifies independent system and microphone clips at distinct timeline positions, including a 2x source-time mapping.",
+  "recording": {
+    "filePath": "../media/screen-audio.mp4",
+    "systemAudioPath": "../media/screen-audio.mp4",
+    "microphonePath": "../media/screen-audio.mp4",
+    "systemAudioVolume": 100,
+    "microphoneVolume": 100,
+    "hasEmbeddedAudio": false,
+    "mouseData": [],
+    "duration": 3,
+    "startTime": 1700000000000,
+    "recordingArea": {
+      "x": 0,
+      "y": 0,
+      "width": 320,
+      "height": 180
+    },
+    "audioTimelineClips": {
+      "systemAudio": [
+        {
+          "id": "system-fast",
+          "timelineStart": 0.5,
+          "timelineEnd": 1,
+          "sourceStart": 0,
+          "sourceEnd": 1
+        }
+      ],
+      "microphone": [
+        {
+          "id": "microphone-normal",
+          "timelineStart": 1.5,
+          "timelineEnd": 2,
+          "sourceStart": 0.5,
+          "sourceEnd": 1
+        }
+      ]
+    }
+  },
+  "mediaSegments": [
+    {
+      "id": "screen-audio",
+      "timelineStart": 0,
+      "timelineEnd": 3,
+      "sourceStart": 0,
+      "sourceEnd": 3,
+      "videoEnabled": true,
+      "audioEnabled": false
+    }
+  ],
+  "frame": {
+    "background": {
+      "type": "solid",
+      "solidColor": "#141414",
+      "padding": 0.08,
+      "cornerRadius": 10,
+      "shadowBlur": 18,
+      "shadowOpacity": 0.28
+    }
+  },
+  "export": {
+    "quality": "balanced",
+    "format": "mp4",
+    "resolution": "720p",
+    "fps": 30,
+    "includeAudio": true,
+    "audioBitrateKbps": 128,
+    "outputFileName": "mp4-independent-audio.mp4"
+  },
+  "expected": {
+    "audio": true,
+    "moving": true,
+    "durationToleranceSeconds": 0.35,
+    "minDistinctFrameHashes": 2,
+    "maxElapsedMs": 30000
+  }
+}

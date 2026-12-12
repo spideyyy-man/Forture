@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderTimelineAudio } from './audioTimeline';
 import type { RecordingResult } from '../../types/index';
+
 type FakeBuffer = {
   numberOfChannels: number;
   length: number;
@@ -8,6 +9,7 @@ type FakeBuffer = {
   duration: number;
   getChannelData: (channel: number) => Float32Array;
 };
+
 function makeBuffer(amplitude: number, sampleRate = 1000, duration = 4): FakeBuffer {
   const data = new Float32Array(Math.ceil(sampleRate * duration)).fill(amplitude);
   return {
@@ -18,6 +20,7 @@ function makeBuffer(amplitude: number, sampleRate = 1000, duration = 4): FakeBuf
     getChannelData: () => data,
   };
 }
+
 const scheduled: Array<{
   buffer: FakeBuffer;
   when: number;
@@ -25,25 +28,42 @@ const scheduled: Array<{
   duration: number;
   gain: number;
 }> = [];
+
 class FakeAudioContext {
   async decodeAudioData(data: ArrayBuffer): Promise<FakeBuffer> {
     return makeBuffer((new Uint8Array(data)[0] ?? 1) === 1 ? 0.5 : 0.25);
   }
+
   close(): Promise<void> {
     return Promise.resolve();
   }
 }
+
 class FakeOfflineAudioContext {
   readonly destination = {};
+
   constructor(
     readonly numberOfChannels: number,
     readonly length: number,
     readonly sampleRate: number,
   ) {}
+
   createGain() {
     const gain = { value: 1 };
     return { gain, connect: () => undefined };
   }
+
+  createBuffer(_channels: number, length: number, sampleRate: number): FakeBuffer {
+    const data = new Float32Array(length);
+    return {
+      numberOfChannels: 1,
+      length,
+      sampleRate,
+      duration: length / sampleRate,
+      getChannelData: () => data,
+    };
+  }
+
   createBufferSource() {
     const source: {
       buffer: FakeBuffer | null;
@@ -64,105 +84,200 @@ class FakeOfflineAudioContext {
     };
     return source;
   }
+
   async startRendering(): Promise<FakeBuffer> {
-    const output = makeBuffer(0, this.sampleRate, this.length / this.sampleRate),
-      channel = output.getChannelData(0);
+    const output = makeBuffer(0, this.sampleRate, this.length / this.sampleRate);
+    const channel = output.getChannelData(0);
+
     for (const item of scheduled) {
-      const start = Math.max(0, Math.round(item.when * this.sampleRate)),
-        sourceStart = Math.round(item.offset * item.buffer.sampleRate);
+      const start = Math.max(0, Math.round(item.when * this.sampleRate));
+      const sourceStart = Math.round(item.offset * item.buffer.sampleRate);
       const count = Math.min(
         Math.round(item.duration * this.sampleRate),
         channel.length - start,
         item.buffer.length - sourceStart,
       );
+
       for (let i = 0; i < count; i++) {
         channel[start + i] += item.buffer.getChannelData(0)[sourceStart + i] * item.gain;
       }
     }
+
     return output;
   }
 }
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   scheduled.length = 0;
 });
-describe('renderTimelineAudio independent clip scheduling', () => {
-  it('renders sources at timeline positions and leaves gaps silent', async () => {
-    vi.stubGlobal('AudioContext', FakeAudioContext);
-    vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => ({
-        ok: true,
-        arrayBuffer: async () => new Uint8Array([url.includes('system') ? 1 : 2]).buffer,
-      })),
-    );
-    const recording = {
-      systemAudioPath: 'system.flac',
-      microphonePath: 'microphone.webm',
-      systemAudioVolume: 100,
-      microphoneVolume: 100,
-      audioTimelineClips: {
-        systemAudio: [
-          { id: 'system-clip', timelineStart: 1, timelineEnd: 2, sourceStart: 0.5, sourceEnd: 1.5 },
-        ],
-        microphone: [
-          { id: 'mic-clip', timelineStart: 2.5, timelineEnd: 3.5, sourceStart: 1, sourceEnd: 2 },
-        ],
-      },
-    } as unknown as RecordingResult;
-    const wav = await renderTimelineAudio({
-      recording,
-      orderedSegments: [],
-      duration: 4,
-      includeAudio: true,
-      cursor: { clickSound: 'none', clickSoundVolume: 0 },
-      clickEvents: [],
-    });
-    expect(wav).toBeInstanceOf(ArrayBuffer);
-    const view = new DataView(wav!);
-    const sampleAt = (time: number) =>
-      view.getInt16(44 + Math.round(time * 1000) * 2, true) / 32767;
-    expect(sampleAt(0.5)).toBeCloseTo(0, 2);
-    expect(sampleAt(1.25)).toBeCloseTo(0.25, 2);
-    expect(sampleAt(2.25)).toBeCloseTo(0, 2);
-    expect(sampleAt(2.75)).toBeCloseTo(0.125, 2);
-    expect(sampleAt(3.75)).toBeCloseTo(0, 2);
-  });
-  it('does not decode or normalize a source hidden from export', async () => {
-    vi.stubGlobal('AudioContext', FakeAudioContext);
-    vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
-    const fetchMock = vi.fn(async (url: string) => ({
+
+function installAudioFakes() {
+  vi.stubGlobal('AudioContext', FakeAudioContext);
+  vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => ({
       ok: true,
       arrayBuffer: async () => new Uint8Array([url.includes('system') ? 1 : 2]).buffer,
+    })),
+  );
+}
+
+function makeRecording(clips: {
+  systemAudio?: Array<{
+    id: string;
+    timelineStart: number;
+    timelineEnd: number;
+    sourceStart: number;
+    sourceEnd: number;
+  }>;
+  microphone?: Array<{
+    id: string;
+    timelineStart: number;
+    timelineEnd: number;
+    sourceStart: number;
+    sourceEnd: number;
+  }>;
+}): RecordingResult {
+  return {
+    systemAudioPath: 'system.flac',
+    microphonePath: 'microphone.webm',
+    systemAudioVolume: 100,
+    microphoneVolume: 100,
+    audioTimelineClips: {
+      systemAudio: clips.systemAudio ?? [],
+      microphone: clips.microphone ?? [],
+    },
+  } as unknown as RecordingResult;
+}
+
+async function render(
+  recording: RecordingResult,
+  duration: number,
+  audioTrackVisibility?: {
+    system?: boolean;
+    microphone?: boolean;
+  },
+) {
+  return renderTimelineAudio({
+    recording,
+    orderedSegments: [],
+    duration,
+    includeAudio: true,
+    cursor: { clickSound: 'none', clickSoundVolume: 0 },
+    clickEvents: [],
+    audioTrackVisibility,
+  });
+}
+
+function readWavSample(wav: ArrayBuffer, time: number, sampleRate = 1000): number {
+  const view = new DataView(wav);
+  return view.getInt16(44 + Math.round(time * sampleRate) * 2, true) / 32767;
+}
+
+describe('renderTimelineAudio independent clip scheduling', () => {
+  it('renders sources at timeline positions and leaves gaps silent', async () => {
+    installAudioFakes();
+    const recording = makeRecording({
+      systemAudio: [
+        { id: 'system-clip', timelineStart: 1, timelineEnd: 2, sourceStart: 0.5, sourceEnd: 1.5 },
+      ],
+      microphone: [
+        { id: 'mic-clip', timelineStart: 2.5, timelineEnd: 3.5, sourceStart: 1, sourceEnd: 2 },
+      ],
+    });
+
+    const wav = await render(recording, 4);
+    expect(wav).toBeInstanceOf(ArrayBuffer);
+    if (!wav) {
+      throw new Error('Expected rendered audio WAV');
+    }
+
+    expect(readWavSample(wav, 0.5)).toBeCloseTo(0, 2);
+    expect(readWavSample(wav, 1.25)).toBeCloseTo(0.25, 2);
+    expect(readWavSample(wav, 2.25)).toBeCloseTo(0, 2);
+    expect(readWavSample(wav, 2.75)).toBeCloseTo(0.125, 2);
+    expect(readWavSample(wav, 3.75)).toBeCloseTo(0, 2);
+  });
+
+  it('does not decode or normalize a source hidden from export', async () => {
+    installAudioFakes();
+    const fetchMock = vi.mocked(fetch);
+    const recording = makeRecording({
+      systemAudio: [
+        { id: 'system-clip', timelineStart: 1, timelineEnd: 2, sourceStart: 0, sourceEnd: 1 },
+      ],
+      microphone: [
+        { id: 'mic-clip', timelineStart: 1, timelineEnd: 2, sourceStart: 0, sourceEnd: 1 },
+      ],
+    });
+
+    const wav = await render(recording, 3, { microphone: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    if (!wav) {
+      throw new Error('Expected rendered audio WAV');
+    }
+    expect(readWavSample(wav, 1.5)).toBeCloseTo(0.5, 2);
+  });
+
+  it('keeps source identity when two independent tracks reference the same file', async () => {
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new Uint8Array([1]).buffer,
     }));
     vi.stubGlobal('fetch', fetchMock);
     const recording = {
-      systemAudioPath: 'system.flac',
-      microphonePath: 'microphone.webm',
+      systemAudioPath: 'shared-audio.wav',
+      microphonePath: 'shared-audio.wav',
       systemAudioVolume: 100,
       microphoneVolume: 100,
       audioTimelineClips: {
         systemAudio: [
-          { id: 'system-clip', timelineStart: 1, timelineEnd: 2, sourceStart: 0, sourceEnd: 1 },
+          { id: 'system-clip', timelineStart: 0.5, timelineEnd: 1, sourceStart: 0, sourceEnd: 0.5 },
         ],
         microphone: [
-          { id: 'mic-clip', timelineStart: 1, timelineEnd: 2, sourceStart: 0, sourceEnd: 1 },
+          {
+            id: 'microphone-clip',
+            timelineStart: 1.5,
+            timelineEnd: 2,
+            sourceStart: 0,
+            sourceEnd: 0.5,
+          },
         ],
       },
     } as unknown as RecordingResult;
-    const wav = await renderTimelineAudio({
-      recording,
-      orderedSegments: [],
-      duration: 3,
-      includeAudio: true,
-      cursor: { clickSound: 'none', clickSoundVolume: 0 },
-      clickEvents: [],
-      audioTrackVisibility: { microphone: false },
+
+    const wav = await render(recording, 3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    if (!wav) {
+      throw new Error('Expected rendered audio WAV');
+    }
+    expect(readWavSample(wav, 0.75)).toBeCloseTo(0.25, 2);
+    expect(readWavSample(wav, 1.75)).toBeCloseTo(0.25, 2);
+    expect(readWavSample(wav, 2.25)).toBeCloseTo(0, 2);
+  });
+
+  it('time-stretches a faster clip to its timeline duration and keeps its start aligned', async () => {
+    installAudioFakes();
+    const recording = makeRecording({
+      systemAudio: [
+        { id: 'fast-clip', timelineStart: 1, timelineEnd: 2, sourceStart: 0.5, sourceEnd: 2.5 },
+      ],
     });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const view = new DataView(wav!);
-    expect(view.getInt16(44 + 1500 * 2, true) / 32767).toBeCloseTo(0.5, 2);
+
+    const wav = await render(recording, 3);
+    expect(wav).toBeInstanceOf(ArrayBuffer);
+    if (!wav) {
+      throw new Error('Expected rendered audio WAV');
+    }
+
+    expect(readWavSample(wav, 0.5)).toBeCloseTo(0, 2);
+    expect(readWavSample(wav, 1.25)).toBeCloseTo(0.5, 1);
+    expect(readWavSample(wav, 1.75)).toBeCloseTo(0.5, 1);
+    expect(readWavSample(wav, 2.25)).toBeCloseTo(0, 2);
   });
 });

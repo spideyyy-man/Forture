@@ -135,3 +135,31 @@ export function findAudioTimelineClipAtTime(
 ): AudioTimelineClip | undefined {
   return clips.find((clip) => time >= clip.timelineStart && time < clip.timelineEnd);
 }
+
+export interface AudioTimelineClipPlayback {
+  sourceTime: number;
+  playbackRate: number;
+}
+
+/** Resolves the source position and playback rate shared by preview and export. */
+export function getAudioTimelineClipPlayback(
+  clip: AudioTimelineClip,
+  timelineTime: number,
+): AudioTimelineClipPlayback | undefined {
+  const timelineDuration = clip.timelineEnd - clip.timelineStart;
+  const sourceDuration = clip.sourceEnd - clip.sourceStart;
+  if (
+    timelineDuration <= 0 ||
+    sourceDuration <= 0 ||
+    timelineTime < clip.timelineStart ||
+    timelineTime >= clip.timelineEnd
+  ) {
+    return undefined;
+  }
+
+  const playbackRate = sourceDuration / timelineDuration;
+  return {
+    sourceTime: clip.sourceStart + (timelineTime - clip.timelineStart) * playbackRate,
+    playbackRate,
+  };
+}

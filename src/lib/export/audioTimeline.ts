@@ -10,7 +10,7 @@ import {
 } from '../effects/cursor/audio';
 import { isMediaTrackEnabled } from '../helpers/segments';
 import { getTimelineAudioSourceGain, resolveTimelineAudioSources } from '../recording/audioSource';
-import { createAudioTimelineClips } from '../audioTimelineClips';
+import { createAudioTimelineClips, getAudioTimelineClipPlayback } from '../audioTimelineClips';
 
 function assertNotAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -217,14 +217,12 @@ export async function renderTimelineAudio(
     return undefined;
   }
 
-  const candidatePaths = audioSources.map((source) => source.path);
-
   const decodedSources: Array<{ buffer: AudioBuffer; source: (typeof audioSources)[number] }> = [];
   if (hasTimelineAudio) {
-    for (const audioSourcePath of candidatePaths) {
+    for (const audioSource of audioSources) {
       assertNotAborted(signal);
       try {
-        const response = await fetch(createScreenforgeFileUrl(audioSourcePath), { signal });
+        const response = await fetch(createScreenforgeFileUrl(audioSource.path), { signal });
         if (!response.ok) {
           continue;
         }
@@ -239,7 +237,7 @@ export async function renderTimelineAudio(
           if (decoded) {
             decodedSources.push({
               buffer: decoded,
-              source: audioSources[candidatePaths.indexOf(audioSourcePath)],
+              source: audioSource,
             });
           }
         } finally {
@@ -282,13 +280,19 @@ export async function renderTimelineAudio(
 
     const clips = getSourceClips(source);
     for (const clip of clips) {
+      const playback = getAudioTimelineClipPlayback(clip, clip.timelineStart);
       const timelineDuration = Math.max(0, clip.timelineEnd - clip.timelineStart);
       const sourceDuration = Math.max(0, clip.sourceEnd - clip.sourceStart);
-      const sourceStart = Math.max(0, clip.sourceStart);
-      if (timelineDuration <= 0 || sourceDuration <= 0 || sourceStart >= decoded.duration) {
+      const sourceStart = Math.max(0, playback?.sourceTime ?? clip.sourceStart);
+      if (
+        !playback ||
+        timelineDuration <= 0 ||
+        sourceDuration <= 0 ||
+        sourceStart >= decoded.duration
+      ) {
         continue;
       }
-      const speed = sourceDuration / timelineDuration;
+      const speed = playback.playbackRate;
       const playableSourceDuration = Math.min(sourceDuration, decoded.duration - sourceStart);
       const playableTimelineDuration = Math.min(timelineDuration, playableSourceDuration / speed);
       if (playableTimelineDuration <= 0 || playableSourceDuration <= 0) {

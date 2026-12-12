@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createAudioTimelineClips,
   findAudioTimelineClipAtTime,
+  getAudioTimelineClipPlayback,
   moveAudioTimelineClip,
   splitAudioTimelineClipsAtTime,
   trimAudioTimelineClip,
@@ -86,6 +87,40 @@ describe('audio timeline clips', () => {
     expect(findAudioTimelineClipAtTime(moved, 7.99)).toBeUndefined();
     expect(findAudioTimelineClipAtTime(moved, 8)).toEqual(moved[0]);
     expect(findAudioTimelineClipAtTime(moved, 12)).toBeUndefined();
+  });
+
+  it('maps preview playback time and rate to the same source range as export', () => {
+    const clip = {
+      id: 'speed-clip',
+      timelineStart: 5,
+      timelineEnd: 7,
+      sourceStart: 10,
+      sourceEnd: 14,
+    };
+    expect(getAudioTimelineClipPlayback(clip, 5)).toEqual({
+      sourceTime: 10,
+      playbackRate: 2,
+    });
+    expect(getAudioTimelineClipPlayback(clip, 5.5)).toEqual({
+      sourceTime: 11,
+      playbackRate: 2,
+    });
+    expect(getAudioTimelineClipPlayback(clip, 6.5)).toEqual({
+      sourceTime: 13,
+      playbackRate: 2,
+    });
+    expect(getAudioTimelineClipPlayback(clip, 7)).toBeUndefined();
+  });
+
+  it('returns no playback mapping for invalid or out-of-range clips', () => {
+    const clip = {
+      id: 'invalid',
+      timelineStart: 2,
+      timelineEnd: 2,
+      sourceStart: 0,
+      sourceEnd: 1,
+    };
+    expect(getAudioTimelineClipPlayback(clip, 2)).toBeUndefined();
   });
 
   it('splits a clip into contiguous timeline and source ranges', () => {
