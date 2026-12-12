@@ -303,6 +303,11 @@ export interface RecordingResult {
   systemAudioPath?: string;
   /** Independently captured microphone source. */
   microphonePath?: string;
+  /** Independent source-specific timeline edits; absent values follow video edits for legacy projects. */
+  audioTimelineClips?: {
+    systemAudio?: import('./timeline').AudioTimelineClip[];
+    microphone?: import('./timeline').AudioTimelineClip[];
+  };
   /** Per-source playback/export level (0-100%). Missing values migrate as 100%. */
   systemAudioVolume?: number;
   microphoneVolume?: number;

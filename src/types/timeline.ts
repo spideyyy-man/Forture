@@ -38,6 +38,14 @@ export const NO_CLIP_TRANSITION: ClipTransition = {
 
 // ── Primary media segments (video/audio timeline model) ──────────────────────
 
+export interface AudioTimelineClip {
+  id: string;
+  timelineStart: number;
+  timelineEnd: number;
+  sourceStart: number;
+  sourceEnd: number;
+}
+
 export interface MediaSegment {
   id: string;
   timelineStart: number;

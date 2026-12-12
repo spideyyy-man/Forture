@@ -10,6 +10,7 @@ import {
 } from '../effects/cursor/audio';
 import { isMediaTrackEnabled } from '../helpers/segments';
 import { getTimelineAudioSourceGain, resolveTimelineAudioSources } from '../recording/audioSource';
+import { createAudioTimelineClips } from '../audioTimelineClips';
 
 function assertNotAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -197,9 +198,19 @@ export async function renderTimelineAudio(
   const audioSources = allAudioSources.filter(
     (source) => audioTrackVisibility?.[source.id] !== false,
   );
+  const hasTimelineAudio = audioSources.some((source) => {
+    if (source.id === 'legacy') {
+      return activeAudioSegments.length > 0;
+    }
+    const key = source.id === 'system' ? 'systemAudio' : 'microphone';
+    return (
+      (recording.audioTimelineClips?.[key] ?? createAudioTimelineClips(activeAudioSegments, key))
+        .length > 0
+    );
+  });
 
   if (
-    (activeAudioSegments.length === 0 || audioSources.length === 0) &&
+    (!hasTimelineAudio || audioSources.length === 0) &&
     !hasCursorClickAudio &&
     !hasBackgroundMusic
   ) {
@@ -209,7 +220,7 @@ export async function renderTimelineAudio(
   const candidatePaths = audioSources.map((source) => source.path);
 
   const decodedSources: Array<{ buffer: AudioBuffer; source: (typeof audioSources)[number] }> = [];
-  if (activeAudioSegments.length > 0) {
+  if (hasTimelineAudio) {
     for (const audioSourcePath of candidatePaths) {
       assertNotAborted(signal);
       try {
@@ -258,50 +269,45 @@ export async function renderTimelineAudio(
     sourceGain.gain.value = getTimelineAudioSourceGain(source.id, recording, decodedSources.length);
     sourceGain.connect(offline.destination);
 
-    for (const segment of activeAudioSegments) {
-      const speed = segment.speed ?? 1;
-      const timelineDuration = Math.max(0, segment.timelineEnd - segment.timelineStart);
-      if (timelineDuration <= 0) {
+    const sourceKey = source.id === 'system' ? 'systemAudio' : source.id;
+    const clips =
+      source.id === 'legacy'
+        ? createAudioTimelineClips(activeAudioSegments, 'systemAudio')
+        : (recording.audioTimelineClips?.[sourceKey as 'systemAudio' | 'microphone'] ??
+          createAudioTimelineClips(activeAudioSegments, sourceKey as 'systemAudio' | 'microphone'));
+    for (const clip of clips) {
+      const timelineDuration = Math.max(0, clip.timelineEnd - clip.timelineStart);
+      const sourceDuration = Math.max(0, clip.sourceEnd - clip.sourceStart);
+      if (timelineDuration <= 0 || sourceDuration <= 0) {
         continue;
       }
-
-      // clampMediaSegmentsToSourceDuration (video pipeline) sets
-      // sourceEnd = sourceStart + timelineDuration regardless of speed, so
-      // segment.sourceEnd - segment.sourceStart == timelineDuration for sped-up
-      // clips. Recover the true source duration from the timeline duration × speed.
-      const trueSourceDuration = timelineDuration * speed;
-
+      const speed = sourceDuration / timelineDuration;
       if (Math.abs(speed - 1) < 0.001) {
-        const source = offline.createBufferSource();
-        source.buffer = decoded;
-        source.connect(sourceGain);
-        source.start(
-          Math.max(0, segment.timelineStart),
-          Math.max(0, segment.sourceStart),
-          trueSourceDuration,
+        const sourceNode = offline.createBufferSource();
+        sourceNode.buffer = decoded;
+        sourceNode.connect(sourceGain);
+        sourceNode.start(
+          Math.max(0, clip.timelineStart),
+          Math.max(0, clip.sourceStart),
+          sourceDuration,
         );
       } else {
-        // Apply OLA time-stretch so duration changes without pitch shift,
-        // matching the behaviour of HTMLMediaElement.playbackRate in preview.
-        const srcStart = Math.round(Math.max(0, segment.sourceStart) * decoded.sampleRate);
+        const srcStart = Math.round(Math.max(0, clip.sourceStart) * decoded.sampleRate);
         const srcLen = Math.min(
-          Math.round(trueSourceDuration * decoded.sampleRate),
+          Math.round(sourceDuration * decoded.sampleRate),
           decoded.length - srcStart,
         );
         const outLen = Math.max(1, Math.round(timelineDuration * sampleRate));
         const numCh = Math.min(decoded.numberOfChannels, outputChannels);
         const stretchedBuf = offline.createBuffer(numCh, outLen, sampleRate);
-
         for (let ch = 0; ch < numCh; ch++) {
           const slice = decoded.getChannelData(ch).subarray(srcStart, srcStart + srcLen);
-          const stretched = timeStretchChannel(slice, speed, outLen);
-          stretchedBuf.getChannelData(ch).set(stretched);
+          stretchedBuf.getChannelData(ch).set(timeStretchChannel(slice, speed, outLen));
         }
-
-        const src = offline.createBufferSource();
-        src.buffer = stretchedBuf;
-        src.connect(sourceGain);
-        src.start(Math.max(0, segment.timelineStart));
+        const sourceNode = offline.createBufferSource();
+        sourceNode.buffer = stretchedBuf;
+        sourceNode.connect(sourceGain);
+        sourceNode.start(Math.max(0, clip.timelineStart));
       }
     }
   }

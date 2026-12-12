@@ -321,10 +321,14 @@ export async function captureTimeline(
       throw new Error('Recording source has no playable media range for export');
     }
 
-    const totalDuration = playableSegments.reduce(
+    const videoDuration = playableSegments.reduce(
       (max, segment) => Math.max(max, segment.timelineEnd),
       0,
     );
+    const audioDuration = Object.values(recording.audioTimelineClips ?? {})
+      .flat()
+      .reduce((max, clip) => Math.max(max, clip.timelineEnd), 0);
+    const totalDuration = Math.max(videoDuration, audioDuration);
     if (totalDuration === 0) {
       throw new Error('Recording has zero playable duration');
     }
