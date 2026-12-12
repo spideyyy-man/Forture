@@ -420,13 +420,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audio.pause();
         audio.src = src;
       }
-      const volume =
-        id === 'systemAudio'
-          ? (recordingResult?.systemAudioVolume ?? 100)
-          : (recordingResult?.microphoneVolume ?? 100);
-      const sourceCount =
-        Number(Boolean(recordingSystemAudioSourcePath)) + Number(Boolean(recordingMicrophonePath));
-      audio.volume = Math.max(0, Math.min(100, volume)) / 100 / Math.max(1, sourceCount);
+      audio.volume = 1;
     }
 
     return () => {
@@ -434,11 +428,31 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audio.pause();
       }
     };
+  }, [recordingMicrophonePath, recordingSystemAudioSourcePath]);
+
+  useEffect(() => {
+    const audios = recordingAudiosRef.current;
+    const hiddenLayers = useStore.getState().hiddenLayers;
+    const volumeBySource = {
+      systemAudio: recordingResult?.systemAudioVolume ?? 100,
+      microphone: recordingResult?.microphoneVolume ?? 100,
+    };
+    const clipsBySource = { systemAudio: systemAudioClips, microphone: microphoneAudioClips };
+    const activeCount =
+      [...audios.keys()].filter(
+        (id) => !hiddenLayers[id] && clipsBySource[id].length > 0 && volumeBySource[id] > 0,
+      ).length || 1;
+    for (const [id, audio] of audios) {
+      // eslint-disable-next-line react-hooks/immutability -- HTMLMediaElement playback state is synchronized imperatively.
+      audio.volume = Math.max(0, Math.min(100, volumeBySource[id])) / 100 / activeCount;
+    }
   }, [
-    recordingMicrophonePath,
-    recordingSystemAudioSourcePath,
     recordingResult?.systemAudioVolume,
     recordingResult?.microphoneVolume,
+    recordingSystemAudioSourcePath,
+    recordingMicrophonePath,
+    systemAudioClips,
+    microphoneAudioClips,
   ]);
 
   const handleAudioVolumeChange = useCallback(
@@ -1112,8 +1126,17 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       const hiddenLayers = useStore.getState().hiddenLayers;
       const audios = recordingAudiosRef.current;
       const clipsBySource = { systemAudio: systemAudioClips, microphone: microphoneAudioClips };
+      const volumeBySource = {
+        systemAudio: recordingResult?.systemAudioVolume ?? 100,
+        microphone: recordingResult?.microphoneVolume ?? 100,
+      };
       const activeAudioCount =
-        [...audios.keys()].filter((layerId) => !hiddenLayers[layerId]).length || 1;
+        [...audios.keys()].filter(
+          (layerId) =>
+            !hiddenLayers[layerId] &&
+            clipsBySource[layerId].length > 0 &&
+            volumeBySource[layerId] > 0,
+        ).length || 1;
       for (const [layerId, audio] of audios) {
         const clip = findAudioTimelineClipAtTime(clipsBySource[layerId], timelineTime);
         if (!clip || hiddenLayers[layerId]) {
@@ -1131,11 +1154,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           audio.currentTime = Math.max(0, sourceTime);
         }
         audio.playbackRate = speed;
-        const volume =
-          layerId === 'systemAudio'
-            ? (recordingResult?.systemAudioVolume ?? 100)
-            : (recordingResult?.microphoneVolume ?? 100);
-        audio.volume = Math.max(0, Math.min(100, volume)) / 100 / activeAudioCount;
+        audio.volume = Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount;
         if (shouldPlay && audio.paused && audio.readyState >= 2) {
           void audio.play().catch(Object);
         } else if (!shouldPlay && !audio.paused) {
@@ -1984,6 +2003,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         let cameraClips = [...state.cameraClips];
         let maskClips = [...state.maskClips];
         let motionClips = [...state.motionClips];
+        let nextRecordingResult = state.recordingResult;
 
         for (const action of actionsToDelete) {
           if (action.effectId === 'zoom') {
@@ -1996,6 +2016,27 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             motionClips = motionClips.filter((c) => c.id !== action.id);
           } else if (action.effectId === 'camera') {
             cameraClips = cameraClips.filter((c) => c.id !== action.id);
+          } else if (
+            action.effectId === 'audio' &&
+            (action.id.endsWith(SYSTEM_AUDIO_ACTION_SUFFIX) ||
+              action.id.endsWith(MICROPHONE_ACTION_SUFFIX))
+          ) {
+            const sourceKey = action.id.endsWith(SYSTEM_AUDIO_ACTION_SUFFIX)
+              ? 'systemAudio'
+              : 'microphone';
+            const clipId = getSegmentIdFromAction(action);
+            if (nextRecordingResult) {
+              const current =
+                nextRecordingResult.audioTimelineClips?.[sourceKey] ??
+                createAudioTimelineClips(state.mediaSegments, sourceKey);
+              nextRecordingResult = {
+                ...nextRecordingResult,
+                audioTimelineClips: {
+                  ...nextRecordingResult.audioTimelineClips,
+                  [sourceKey]: current.filter((clip) => clip.id !== clipId),
+                },
+              };
+            }
           } else if (action.effectId === 'video' || action.effectId === 'audio') {
             const segId = getSegmentIdFromAction(action);
             const track = action.effectId as MediaTrack;
@@ -2007,12 +2048,14 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
 
         const removingAllCameraClips = hasCameraActions && cameraClips.length === 0;
         const cameraUpdate =
-          removingAllCameraClips && state.recordingResult
+          removingAllCameraClips && nextRecordingResult
             ? {
                 camera: { ...state.camera, enabled: false },
-                recordingResult: { ...state.recordingResult, cameraPath: undefined },
+                recordingResult: { ...nextRecordingResult, cameraPath: undefined },
               }
-            : {};
+            : nextRecordingResult
+              ? { recordingResult: nextRecordingResult }
+              : {};
 
         const fullyRemovedIds = new Set(
           workingSegments

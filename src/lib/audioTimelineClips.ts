@@ -27,16 +27,26 @@ export function moveAudioTimelineClip(
   id: string,
   timelineStart: number,
 ): AudioTimelineClip[] {
-  const clip = clips.find((item) => item.id === id);
-  if (!clip) {
+  const sorted = [...clips].sort((a, b) => a.timelineStart - b.timelineStart);
+  const index = sorted.findIndex((item) => item.id === id);
+  if (index < 0) {
     return clips;
   }
-  const start = Math.max(0, timelineStart);
+  const clip = sorted[index];
+  const duration = clip.timelineEnd - clip.timelineStart;
+  const previous = sorted[index - 1];
+  const next = sorted[index + 1];
+  const minStart = previous?.timelineEnd ?? 0;
+  const maxStart = next ? next.timelineStart - duration : Number.POSITIVE_INFINITY;
+  if (maxStart < minStart) {
+    return clips;
+  }
+  const start = Math.max(minStart, Math.min(timelineStart, maxStart));
   const delta = start - clip.timelineStart;
-  return clips
+  return sorted
     .map((item) =>
       item.id === id
-        ? { ...item, timelineStart: start, timelineEnd: Math.max(start, item.timelineEnd + delta) }
+        ? { ...item, timelineStart: start, timelineEnd: item.timelineEnd + delta }
         : item,
     )
     .sort((a, b) => a.timelineStart - b.timelineStart);
@@ -48,25 +58,43 @@ export function trimAudioTimelineClip(
   edge: 'start' | 'end',
   timelineTime: number,
 ): AudioTimelineClip[] {
-  return clips
-    .map((clip) => {
-      if (clip.id !== id) {
-        return clip;
+  const sorted = [...clips].sort((a, b) => a.timelineStart - b.timelineStart);
+  const index = sorted.findIndex((clip) => clip.id === id);
+  if (index < 0) {
+    return clips;
+  }
+  const clip = sorted[index];
+  const duration = clip.timelineEnd - clip.timelineStart;
+  if (duration <= 0) {
+    return clips;
+  }
+  const rate = (clip.sourceEnd - clip.sourceStart) / duration;
+  const previous = sorted[index - 1];
+  const next = sorted[index + 1];
+  return sorted
+    .map((item) => {
+      if (item.id !== id) {
+        return item;
       }
-      const duration = clip.timelineEnd - clip.timelineStart;
-      if (duration <= 0) {
-        return clip;
-      }
-      const rate = (clip.sourceEnd - clip.sourceStart) / duration;
       if (edge === 'start') {
-        const start = Math.max(0, Math.min(timelineTime, clip.timelineEnd - 0.01));
+        const minStart = previous?.timelineEnd ?? 0;
+        const maxStart = clip.timelineEnd - 0.01;
+        if (maxStart < minStart) {
+          return clip;
+        }
+        const start = Math.max(minStart, Math.min(timelineTime, maxStart));
         return {
           ...clip,
           timelineStart: start,
           sourceStart: clip.sourceStart + (start - clip.timelineStart) * rate,
         };
       }
-      const end = Math.max(clip.timelineStart + 0.01, timelineTime);
+      const minEnd = clip.timelineStart + 0.01;
+      const maxEnd = next?.timelineStart ?? Number.POSITIVE_INFINITY;
+      if (maxEnd < minEnd) {
+        return clip;
+      }
+      const end = Math.min(maxEnd, Math.max(minEnd, timelineTime));
       return {
         ...clip,
         timelineEnd: end,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createAudioTimelineClips,
+  findAudioTimelineClipAtTime,
   moveAudioTimelineClip,
   splitAudioTimelineClipsAtTime,
   trimAudioTimelineClip,
@@ -16,6 +17,11 @@ const segments: MediaSegment[] = [
     sourceEnd: 14,
     speed: 1.5,
   },
+];
+
+const separatedSegments: MediaSegment[] = [
+  { id: 'first', timelineStart: 2, timelineEnd: 4, sourceStart: 0, sourceEnd: 2 },
+  { id: 'second', timelineStart: 6, timelineEnd: 8, sourceStart: 4, sourceEnd: 6 },
 ];
 
 describe('audio timeline clips', () => {
@@ -55,6 +61,31 @@ describe('audio timeline clips', () => {
       sourceStart: 10,
       sourceEnd: 14.5,
     });
+  });
+
+  it('prevents moving clips into another clip on the same source lane', () => {
+    const clips = createAudioTimelineClips(separatedSegments, 'systemAudio');
+    const movedFirst = moveAudioTimelineClip(clips, clips[0].id, 5);
+    expect(movedFirst[0].timelineStart).toBe(4);
+    expect(movedFirst[0].timelineEnd).toBe(6);
+    const movedSecond = moveAudioTimelineClip(clips, clips[1].id, 0);
+    expect(movedSecond[1].timelineStart).toBe(4);
+  });
+
+  it('clamps trim edges to adjacent clips instead of creating overlaps', () => {
+    const clips = createAudioTimelineClips(separatedSegments, 'microphone');
+    const trimEnd = trimAudioTimelineClip(clips, clips[0].id, 'end', 7);
+    expect(trimEnd[0].timelineEnd).toBe(6);
+    const trimStart = trimAudioTimelineClip(clips, clips[1].id, 'start', 3);
+    expect(trimStart[1].timelineStart).toBe(4);
+  });
+
+  it('returns no active clip while the playhead is in a gap', () => {
+    const clips = createAudioTimelineClips(segments, 'systemAudio');
+    const moved = moveAudioTimelineClip(clips, clips[0].id, 8);
+    expect(findAudioTimelineClipAtTime(moved, 7.99)).toBeUndefined();
+    expect(findAudioTimelineClipAtTime(moved, 8)).toEqual(moved[0]);
+    expect(findAudioTimelineClipAtTime(moved, 12)).toBeUndefined();
   });
 
   it('splits a clip into contiguous timeline and source ranges', () => {
