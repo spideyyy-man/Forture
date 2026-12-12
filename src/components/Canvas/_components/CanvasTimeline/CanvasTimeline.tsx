@@ -397,6 +397,13 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audio.pause();
         audio.src = src;
       }
+      const volume =
+        id === 'systemAudio'
+          ? (recordingResult?.systemAudioVolume ?? 100)
+          : (recordingResult?.microphoneVolume ?? 100);
+      const sourceCount =
+        Number(Boolean(recordingSystemAudioSourcePath)) + Number(Boolean(recordingMicrophonePath));
+      audio.volume = Math.max(0, Math.min(100, volume)) / 100 / Math.max(1, sourceCount);
     }
 
     return () => {
@@ -404,7 +411,27 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audio.pause();
       }
     };
-  }, [recordingMicrophonePath, recordingSystemAudioSourcePath]);
+  }, [
+    recordingMicrophonePath,
+    recordingSystemAudioSourcePath,
+    recordingResult?.systemAudioVolume,
+    recordingResult?.microphoneVolume,
+  ]);
+
+  const handleAudioVolumeChange = useCallback(
+    (source: 'systemAudio' | 'microphone', volume: number) => {
+      commitEdit('Adjust audio source volume', (state) => {
+        if (!state.recordingResult) return {};
+        return {
+          recordingResult: {
+            ...state.recordingResult,
+            [source === 'systemAudio' ? 'systemAudioVolume' : 'microphoneVolume']: volume,
+          },
+        };
+      });
+    },
+    [commitEdit],
+  );
 
   const timelineScaleCount = useMemo(() => {
     const maxZoomEnd = zoomClips
@@ -2497,6 +2524,11 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           scrollTop={scrollTop}
           onToggleHidden={toggleHidden}
           onWheelScroll={handleGutterWheelScroll}
+          audioVolumes={{
+            systemAudio: recordingResult?.systemAudioVolume ?? 100,
+            microphone: recordingResult?.microphoneVolume ?? 100,
+          }}
+          onAudioVolumeChange={handleAudioVolumeChange}
         />
 
         <div

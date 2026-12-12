@@ -162,8 +162,22 @@ function snapshotsEqual(a: HistorySnapshot, b: HistorySnapshot): boolean {
     return true;
   }
   // Cheap primitive checks first — exit early on most common diffs
-  if (a.recordingResult?.cameraPath !== b.recordingResult?.cameraPath) {
-    return false;
+  const previousRecording = a.recordingResult as unknown as Record<string, unknown> | null;
+  const nextRecording = b.recordingResult as unknown as Record<string, unknown> | null;
+  if (previousRecording !== nextRecording) {
+    if (!previousRecording || !nextRecording) return false;
+    const previousKeys = Object.keys(previousRecording);
+    const nextKeys = Object.keys(nextRecording);
+    if (
+      previousKeys.length !== nextKeys.length ||
+      previousKeys.some(
+        (key) =>
+          !Object.prototype.hasOwnProperty.call(nextRecording, key) ||
+          !Object.is(previousRecording[key], nextRecording[key]),
+      )
+    ) {
+      return false;
+    }
   }
   if (a.cursorStyle !== b.cursorStyle) {
     return false;

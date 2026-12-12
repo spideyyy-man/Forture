@@ -8,9 +8,18 @@ interface Props {
   scrollTop: number;
   onToggleHidden: (id: string) => void;
   onWheelScroll: (deltaY: number) => void;
+  audioVolumes: { systemAudio: number; microphone: number };
+  onAudioVolumeChange: (source: 'systemAudio' | 'microphone', volume: number) => void;
 }
 
-export const TimelineGutter = ({ layers, scrollTop, onToggleHidden, onWheelScroll }: Props) => {
+export const TimelineGutter = ({
+  layers,
+  scrollTop,
+  onToggleHidden,
+  onWheelScroll,
+  audioVolumes,
+  onAudioVolumeChange,
+}: Props) => {
   // Numbered badges skip the indicators row so Video stays L1, Audio L2, etc.
   const regularLayers = layers.filter((l) => l.id !== 'indicators');
 
@@ -78,6 +87,24 @@ export const TimelineGutter = ({ layers, scrollTop, onToggleHidden, onWheelScrol
                 >
                   {row.label}
                 </span>
+
+                {(row.id === 'systemAudio' || row.id === 'microphone') && (
+                  <input
+                    aria-label={row.label + ' volume'}
+                    title={row.label + ': ' + audioVolumes[row.id] + '%'}
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={audioVolumes[row.id]}
+                    onChange={(event) =>
+                      onAudioVolumeChange(row.id, Number(event.currentTarget.value))
+                    }
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
+                    className="h-1 w-10 shrink-0 cursor-pointer accent-white"
+                  />
+                )}
 
                 <div className="flex shrink-0 gap-0.5 opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                   <Tooltip>

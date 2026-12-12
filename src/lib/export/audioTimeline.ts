@@ -9,7 +9,7 @@ import {
   scheduleCursorClickSound,
 } from '../effects/cursor/audio';
 import { isMediaTrackEnabled } from '../helpers/segments';
-import { resolveTimelineAudioSources } from '../recording/audioSource';
+import { getTimelineAudioSourceGain, resolveTimelineAudioSources } from '../recording/audioSource';
 
 function assertNotAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -193,7 +193,8 @@ export async function renderTimelineAudio(
   const hasCursorClickAudio =
     cursor.clickSound !== 'none' && cursor.clickSoundVolume > 0 && clickEvents.length > 0;
   const hasBackgroundMusic = Boolean(musicClips?.some((c) => c.filePath));
-  const audioSources = resolveTimelineAudioSources(recording).filter(
+  const allAudioSources = resolveTimelineAudioSources(recording);
+  const audioSources = allAudioSources.filter(
     (source) => audioTrackVisibility?.[source.id] !== false,
   );
 
@@ -207,7 +208,7 @@ export async function renderTimelineAudio(
 
   const candidatePaths = audioSources.map((source) => source.path);
 
-  const decodedSources: AudioBuffer[] = [];
+  const decodedSources: Array<{ buffer: AudioBuffer; source: (typeof audioSources)[number] }> = [];
   if (activeAudioSegments.length > 0) {
     for (const audioSourcePath of candidatePaths) {
       assertNotAborted(signal);
@@ -225,7 +226,10 @@ export async function renderTimelineAudio(
           const decoded = await decodeContext.decodeAudioData(sourceBuffer.slice(0));
           assertNotAborted(signal);
           if (decoded) {
-            decodedSources.push(decoded);
+            decodedSources.push({
+              buffer: decoded,
+              source: audioSources[candidatePaths.indexOf(audioSourcePath)],
+            });
           }
         } finally {
           await decodeContext.close().catch(() => undefined);
@@ -242,15 +246,16 @@ export async function renderTimelineAudio(
   }
 
   const outputChannels = decodedSources.length
-    ? Math.max(1, ...decodedSources.map((decoded) => Math.min(decoded.numberOfChannels, 2)))
+    ? Math.max(1, ...decodedSources.map((decoded) => Math.min(decoded.buffer.numberOfChannels, 2)))
     : 2;
-  const sampleRate = decodedSources[0]?.sampleRate ?? 48_000;
+  const sampleRate = decodedSources[0]?.buffer.sampleRate ?? 48_000;
   const frameCount = Math.max(1, Math.ceil(duration * sampleRate));
   const offline = new OfflineAudioContext(outputChannels, frameCount, sampleRate);
 
-  for (const decoded of decodedSources) {
+  for (let sourceIndex = 0; sourceIndex < decodedSources.length; sourceIndex++) {
+    const { buffer: decoded, source } = decodedSources[sourceIndex];
     const sourceGain = offline.createGain();
-    sourceGain.gain.value = 1 / decodedSources.length;
+    sourceGain.gain.value = getTimelineAudioSourceGain(source.id, recording, decodedSources.length);
     sourceGain.connect(offline.destination);
 
     for (const segment of activeAudioSegments) {

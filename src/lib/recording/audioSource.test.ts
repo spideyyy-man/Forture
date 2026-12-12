@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   resolveAudioDecodeCandidates,
   resolveTimelineAudioPath,
+  getTimelineAudioSourceGain,
   resolveTimelineAudioSources,
 } from './audioSource';
 
@@ -114,5 +115,27 @@ describe('resolveAudioDecodeCandidates', () => {
         hasEmbeddedAudio: true,
       }),
     ).toEqual(['/tmp/audio.wav', '/tmp/video.mp4']);
+  });
+});
+
+describe('getTimelineAudioSourceGain', () => {
+  it('defaults missing source levels to 100 percent', () => {
+    expect(getTimelineAudioSourceGain('system', {}, 2)).toBe(0.5);
+    expect(getTimelineAudioSourceGain('microphone', {}, 2)).toBe(0.5);
+  });
+
+  it('applies each independent source level and normalizes by source count', () => {
+    expect(
+      getTimelineAudioSourceGain('system', { systemAudioVolume: 80, microphoneVolume: 25 }, 2),
+    ).toBe(0.4);
+    expect(
+      getTimelineAudioSourceGain('microphone', { systemAudioVolume: 80, microphoneVolume: 25 }, 2),
+    ).toBe(0.125);
+  });
+
+  it('clamps invalid levels and keeps legacy tracks at unity before normalization', () => {
+    expect(getTimelineAudioSourceGain('system', { systemAudioVolume: 150 }, 1)).toBe(1);
+    expect(getTimelineAudioSourceGain('microphone', { microphoneVolume: -20 }, 1)).toBe(0);
+    expect(getTimelineAudioSourceGain('legacy', {}, 1)).toBe(1);
   });
 });

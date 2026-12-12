@@ -10,6 +10,21 @@ type RecordingAudioSource = Pick<
   | 'isImported'
 >;
 
+export function getTimelineAudioSourceGain(
+  sourceId: TimelineAudioSource['id'],
+  recording: Pick<RecordingResult, 'systemAudioVolume' | 'microphoneVolume'>,
+  sourceCount: number,
+): number {
+  const configuredVolume =
+    sourceId === 'system'
+      ? (recording.systemAudioVolume ?? 100)
+      : sourceId === 'microphone'
+        ? (recording.microphoneVolume ?? 100)
+        : 100;
+  const normalizedVolume = Math.max(0, Math.min(100, configuredVolume)) / 100;
+  return normalizedVolume / Math.max(1, sourceCount);
+}
+
 export interface TimelineAudioSource {
   id: 'system' | 'microphone' | 'legacy';
   path: string;

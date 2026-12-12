@@ -303,6 +303,9 @@ export interface RecordingResult {
   systemAudioPath?: string;
   /** Independently captured microphone source. */
   microphonePath?: string;
+  /** Per-source playback/export level (0-100%). Missing values migrate as 100%. */
+  systemAudioVolume?: number;
+  microphoneVolume?: number;
   /** Legacy audio path; older recordings may contain a pre-mixed microphone/system track. */
   audioPath?: string;
   cameraPath?: string;
