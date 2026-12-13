@@ -71,7 +71,7 @@ loadLocalEnvFile(path.resolve(__dirname, '.env'));
 const enableSigning = process.env.SCREENFORGE_ENABLE_SIGNING === 'true';
 const enableNotarization = enableSigning && process.env.SCREENFORGE_ENABLE_NOTARIZATION !== 'false';
 const APP_BUNDLE_ID = 'ai.screenforge.app';
-const APP_DISPLAY_NAME = 'Screenforge';
+const APP_DISPLAY_NAME = 'Forture';
 const extraResources = [
   './src/assets/tray-icon-dark.png',
   './src/assets/tray-icon-light.png',
@@ -210,17 +210,17 @@ const packagerConfig: ForgeConfig['packagerConfig'] = {
     CFBundleDisplayName: APP_DISPLAY_NAME,
     CFBundleName: APP_DISPLAY_NAME,
     NSScreenRecordingUsageDescription:
-      'Screenforge needs Screen Recording permission to capture your display.',
+      'Forture needs Screen Recording permission to capture your display.',
     NSMicrophoneUsageDescription:
-      'Screenforge needs Microphone access to record your voice and narration.',
+      'Forture needs Microphone access to record your voice and narration.',
     NSCameraUsageDescription:
-      'Screenforge needs Camera access to include your camera track in recordings.',
+      'Forture needs Camera access to include your camera track in recordings.',
     NSDesktopFolderUsageDescription:
-      'Screenforge needs access to your Desktop folder because screen recordings may capture files visible on your Desktop.',
+      'Forture needs access to your Desktop folder because screen recordings may capture files visible on your Desktop.',
     NSDocumentsFolderUsageDescription:
-      'Screenforge needs access to your Documents folder because screen recordings may capture files visible on your screen.',
+      'Forture needs access to your Documents folder because screen recordings may capture files visible on your screen.',
     NSDownloadsFolderUsageDescription:
-      'Screenforge needs access to your Downloads folder because screen recordings may capture files visible on your screen.',
+      'Forture needs access to your Downloads folder because screen recordings may capture files visible on your screen.',
   },
 };
 
@@ -461,7 +461,7 @@ const config: ForgeConfig = {
     new MakerSquirrel(
       {
         name: 'Screenforge',
-        setupExe: 'ScreenforgeSetup.exe',
+        setupExe: 'FortureSetup.exe',
         setupIcon: fs.existsSync(winAppIconPath) ? winAppIconPath : undefined,
         noMsi: true,
       },

@@ -14,19 +14,19 @@
   "update": "Update",
   "toast_exported": "Exported: {{path}}",
   "toast_nameBeforeUpdate": "Name this recording before installing the update.",
-  "toast_saveFailed": "Screenforge could not save your latest changes. Try again in a moment.",
-  "toast_upToDate": "Screenforge is up to date.",
+  "toast_saveFailed": "Forture could not save your latest changes. Try again in a moment.",
+  "toast_upToDate": "Forture is up to date.",
   "toast_updateCheckFailed": "Could not check for updates.",
   "toast_autoUpdateUnavailable": "Auto-update is unavailable for this build.",
   "toast_exportRunning": "Export running in background",
   "exporting": "Exporting",
   "export": "Export",
-  "support": "Support Screenforge",
+  "support": "Support Forture",
   "settingsLabel": "Settings",
   "personalAccount": "Personal account",
   "logOut": "Log out",
   "prerenderPreparing": "Prerendering {{percent}}%",
   "prerenderPartial": "{{percent}}% prerendered",
   "prerenderReady": "Export ready",
-  "prerenderHint": "Screenforge prerenders your export in the background while you edit, so exporting takes only seconds."
+  "prerenderHint": "Forture prerenders your export in the background while you edit, so exporting takes only seconds."
 }

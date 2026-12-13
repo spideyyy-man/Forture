@@ -6,12 +6,12 @@
      GitHub generates (on its own line). For a looping GIF instead, add
      src/assets/readme-demo.gif and point the <img> below at it. -->
 <a href="https://x.com/arshi_mohib/status/2078530968659607593">
-  <img src="src/assets/readme-banner.png" alt="Screenforge demo: a screen recording that zooms in and follows the cursor automatically" width="100%" />
+  <img src="src/assets/readme-banner.png" alt="Forture demo: a screen recording that zooms in and follows the cursor automatically" width="100%" />
 </a>
 
 <sub>▶ <a href="https://x.com/arshi_mohib/status/2078530968659607593">Watch the demo</a></sub>
 
-# Screenforge
+# Forture
 
 **Free, open-source screen recorder that zooms in and follows your cursor automatically.**
 
@@ -42,9 +42,9 @@ Record your screen, webcam and mic, polish it in a full timeline editor, and exp
 
 ---
 
-## Why Screenforge
+## Why Forture
 
-Making a good product demo or tutorial usually means recording, then spending an hour hand-keyframing zooms. Screenforge records where your cursor goes and what you click, and uses that to zoom and pan the video for you. You get a polished result straight out of the recorder, and you can still adjust every zoom on the timeline.
+Making a good product demo or tutorial usually means recording, then spending an hour hand-keyframing zooms. Forture records where your cursor goes and what you click, and uses that to zoom and pan the video for you. You get a polished result straight out of the recorder, and you can still adjust every zoom on the timeline.
 
 - **Automatic zoom and cursor tracking.** Clicks and typing drive smooth zooms that follow the cursor, so viewers always see what matters.
 - **Fast, built-in captions.** Whisper transcription is part of the app, with word-level timing you can edit.
@@ -111,7 +111,7 @@ Record ──► Edit ──► Export
   └─ Electron main process captures screen, camera, mic, cursor and keys
 ```
 
-Screenforge is an Electron app. The main process (`electron/`) handles capture, FFmpeg and file I/O; the renderer (`src/`) is the React editor. Effects (zoom, frame, cursor, camera, keyboard) each have a Canvas 2D renderer for live preview and a Pixi.js renderer for export.
+Forture is an Electron app. The main process (`electron/`) handles capture, FFmpeg and file I/O; the renderer (`src/`) is the React editor. Effects (zoom, frame, cursor, camera, keyboard) each have a Canvas 2D renderer for live preview and a Pixi.js renderer for export.
 
 For a deeper tour, read [`docs/FOUNDATION.md`](./docs/FOUNDATION.md) and [`docs/RECORDING_AND_EXPORT.md`](./docs/RECORDING_AND_EXPORT.md).
 
@@ -182,6 +182,6 @@ Found a security issue? Please report it privately; see [`SECURITY.md`](./SECURI
 
 ## License
 
-Screenforge is licensed under the [GNU Affero General Public License v3.0 or later](./LICENSE). Third-party licenses (FFmpeg, libuiohook, Whisper) are listed in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+Forture is licensed under the [GNU Affero General Public License v3.0 or later](./LICENSE). Third-party licenses (FFmpeg, libuiohook, Whisper) are listed in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
 
-**The license covers the app, not your videos.** AGPL-3.0 sets the terms for copying, modifying and redistributing Screenforge itself: if you ship a modified version, you share its source under the same license. It places no limits on what you record or export. The videos you make are yours, for any use, commercial included.
+**The license covers the app, not your videos.** AGPL-3.0 sets the terms for copying, modifying and redistributing Forture itself: if you ship a modified version, you share its source under the same license. It places no limits on what you record or export. The videos you make are yours, for any use, commercial included.

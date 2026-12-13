@@ -1,6 +1,6 @@
 {
   "title": "Nouveautés",
-  "subtitleSingle": "Voici les nouveautés de Screenforge {{version}}.",
+  "subtitleSingle": "Voici les nouveautés de Forture {{version}}.",
   "subtitleRange": "Tout ce qui a changé depuis votre version précédente.",
   "versionHeading": "Version {{version}}",
   "sectionFixes": "Corrections et améliorations",

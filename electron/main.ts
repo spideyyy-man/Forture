@@ -114,6 +114,10 @@ process.on('unhandledRejection', (reason) => {
   log.error('[app] unhandled rejection', reason);
 });
 
+// Keep the existing Screenforge profile path so Forture upgrades preserve projects,
+// settings, presets, models, and account state instead of creating an empty profile.
+app.setPath('userData', path.join(app.getPath('appData'), 'Screenforge'));
+
 if (started) {
   app.quit();
 }
@@ -468,7 +472,7 @@ function createToolbarWindow(startQuickRecord = false): BrowserWindow {
     resetToolbarMousePassthrough(win);
   }
   // Give the toolbar a stable title so the native SCK helper can exclude it by name.
-  win.setTitle('ScreenforgeToolbar');
+  win.setTitle('FortureToolbar');
 
   // A toolbar closed mid-countdown can't report going idle itself.
   win.on('closed', () => setToolbarRecording(false));
@@ -802,7 +806,7 @@ app.on('ready', async () => {
     accelerators: captureShortcuts,
   });
 
-  setToolbarWindowTitle('ScreenforgeToolbar');
+  setToolbarWindowTitle('FortureToolbar');
 
   // Exclude Screenforge's own overlay windows from click/scroll recording.
   setExcludedWindowBoundsProvider(() => {

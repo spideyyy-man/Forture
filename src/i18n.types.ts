@@ -4,6 +4,7 @@ import type topnav from './locales/en/topnav.json';
 import type update from './locales/en/update.json';
 import type exportNs from './locales/en/export.json';
 import type ffmpeg from './locales/en/ffmpeg.json';
+import type video from './locales/en/video.json';
 import type recordings from './locales/en/recordings.json';
 import type shortcuts from './locales/en/shortcuts.json';
 import type zoom from './locales/en/zoom.json';
@@ -35,6 +36,7 @@ declare module 'i18next' {
       update: typeof update;
       export: typeof exportNs;
       ffmpeg: typeof ffmpeg;
+      video: typeof video;
       recordings: typeof recordings;
       shortcuts: typeof shortcuts;
       zoom: typeof zoom;

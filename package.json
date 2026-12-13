@@ -1,6 +1,6 @@
 {
   "name": "screenforge",
-  "productName": "Screenforge",
+  "productName": "Forture",
   "version": "0.10.1",
   "description": "A free, open-source screen recording tool that automatically zooms and tracks your cursor to create polished screen recordings. No watermark, no subscriptions.",
   "main": ".vite/build/main.js",
