@@ -442,7 +442,7 @@ export const FloatingToolbar = () => {
       .then(setCaptureShortcuts)
       .catch(() => undefined);
     // The record shortcut reopens the toolbar ready for video.
-    return window.screenforge.onVideoModeRequested(() => setCaptureMode('video'));
+    return window.screenforge.onVideoModeRequested(() => handleQuickRecordEvent());
   }, []);
 
   // From the Record click until the recording reaches the editor, a shortcut
@@ -611,6 +611,11 @@ export const FloatingToolbar = () => {
 
   const toolbarButtonCls =
     'focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-transparent';
+
+  const handleQuickRecordEvent = useEffectEvent(() => {
+    setCaptureMode('video');
+    void handleRecordClick(true);
+  });
 
   const handleStartEvent = useEffectEvent(() => {
     void handleStart();
@@ -1426,7 +1431,8 @@ export const FloatingToolbar = () => {
     return captureBackendRef.current === 'wayland-portal' && isSavingRecording;
   }
 
-  async function handleRecordClick() {
+  async function handleRecordClick(quickStart = false) {
+    const recordTab: SourceTab = quickStart ? 'display' : tab;
     if (pickingShareRef.current || !captureBackendKnownRef.current || waylandStopPending()) {
       return;
     }
@@ -1446,12 +1452,12 @@ export const FloatingToolbar = () => {
       }
       if (
         captureBackendRef.current === 'wayland-portal' &&
-        !(await pickWaylandShare(tab === 'window' ? 'window' : 'screen'))
+        !(await pickWaylandShare(recordTab === 'window' ? 'window' : 'screen'))
       ) {
         return;
       }
       let pickedDisplayId: number | null = null;
-      if (tab === 'display') {
+      if (recordTab === 'display' && !quickStart) {
         const displayId = await pickDisplayToCapture('record');
         if (displayId === null) {
           return;
@@ -1468,10 +1474,13 @@ export const FloatingToolbar = () => {
         return;
       }
       recordDisplayIdRef.current = pickedDisplayId;
+      if (quickStart) {
+        setTab('display');
+      }
       // Now, not when the effect syncing it runs after the render: a preparation finishing in the
       // same tick must already see this countdown.
       recordStateRef.current = 'countdown';
-      setCountdown(3);
+      setCountdown(quickStart ? 0 : 3);
       setRecordState('countdown');
     } finally {
       setPreparingRecordings((n) => n - 1);

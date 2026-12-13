@@ -1416,14 +1416,16 @@ describe('FloatingToolbar recording widget', () => {
       expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
     });
 
-    it('switches back to Video when the record shortcut is pressed', async () => {
+    it('starts recording immediately when the record shortcut is pressed from Screenshot mode', async () => {
       await switchToScreenshot();
       const onVideoMode = screenforge.onVideoModeRequested.mock.calls.at(-1)?.[0] as
         | (() => void)
         | undefined;
       act(() => onVideoMode?.());
-      expect(screen.getByRole('button', { name: 'Video' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: 'Record' })).toBeInTheDocument();
+      await waitForRecordingState();
+      // Recording mode hides the mode selector once the capture controls take over.
+      expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
+      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null);
     });
 
     it('names the global shortcut in the Screenshot tooltip', async () => {

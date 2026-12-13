@@ -274,6 +274,21 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           incrementRecordingCount();
           setActiveWidget('frame');
           beginNewRecording();
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            try {
+              const notification = new Notification('Recording ready', {
+                body: 'Your recording is ready to edit in Screenforge.',
+              });
+              notification.onclick = () => {
+                window.screenforge.showMain();
+                notification.close();
+              };
+            } catch (error) {
+              window.screenforge.writeDiagnosticLog('app.recording-notification.failed', {
+                message: getErrorMessage(error),
+              });
+            }
+          }
           window.screenforge.writeDiagnosticLog('app.recording-load.applied');
         }
         setIsProcessing(false);

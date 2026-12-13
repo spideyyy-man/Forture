@@ -418,7 +418,7 @@ const toolbarLayout = getToolbarLayout({
   ozonePlatform: app.commandLine.getSwitchValue('ozone-platform') || undefined,
 });
 
-function createToolbarWindow(): BrowserWindow {
+function createToolbarWindow(startQuickRecord = false): BrowserWindow {
   const overlay = toolbarLayout === 'overlay';
   const { width, height } = getToolbarWindowSize(
     toolbarLayout,
@@ -480,6 +480,9 @@ function createToolbarWindow(): BrowserWindow {
     win.setContentProtection(true);
     win.show();
     win.focus();
+    if (startQuickRecord) {
+      win.webContents.send(CH.captureShortcuts.VIDEO_MODE_REQUESTED);
+    }
     log.info('[toolbar] ready to show');
   });
 
@@ -698,25 +701,28 @@ app.on('ready', async () => {
   await waitForStartupCompletion();
 
   // "Start recording" goes straight to the toolbar, which hides the editor anyway.
-  if (onboardingOutcome !== 'record') {
+  if (onboardingOutcome === 'editor') {
     mainWindow.show();
     mainWindow.focus();
   }
 
-  const openToolbar = () => {
+  const openToolbar = (startQuickRecord = false) => {
     // The toolbar would land in the still, or outlive the capture that closes it.
     if (isAreaScreenshotInFlight()) {
       return;
     }
     mainWindow?.hide();
     if (!toolbarWindow) {
-      toolbarWindow = createToolbarWindow();
+      toolbarWindow = createToolbarWindow(startQuickRecord);
     } else {
       if (toolbarLayout === 'overlay') {
         resetToolbarMousePassthrough(toolbarWindow);
       }
       toolbarWindow.show();
       toolbarWindow.focus();
+      if (startQuickRecord) {
+        toolbarWindow.webContents.send(CH.captureShortcuts.VIDEO_MODE_REQUESTED);
+      }
     }
   };
   if (onboardingOutcome === 'record') {
@@ -770,11 +776,7 @@ app.on('ready', async () => {
         ) {
           return;
         }
-        const hadToolbar = toolbarWindow !== null;
-        openToolbar();
-        if (hadToolbar) {
-          toolbarWindow?.webContents.send(CH.captureShortcuts.VIDEO_MODE_REQUESTED);
-        }
+        openToolbar(true);
       },
     },
     undefined,
