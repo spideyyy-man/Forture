@@ -897,20 +897,26 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
     m_initThread = std::thread([this]() {
         HRESULT initHr = InitSinkWriter(m_captureW, m_captureH);
         if (SUCCEEDED(initHr)) {
-            // Stop may have been requested while MFCreateSinkWriterFromURL /
-            // stream setup was in progress. Keep the writer for Stop() to
-            // finalize, but never announce a recording that cannot accept frames.
-            if (m_stopping.load(std::memory_order_acquire)) {
+            bool announceReady = false;
+            {
+                // Serialize the ready transition with Stop() so shutdown cannot
+                // slip between the stop check and publishing the ready signal.
+                std::lock_guard<std::mutex> lock(m_mfMutex);
+                if (!m_stopping.load(std::memory_order_acquire)) {
+                    // Establish the session clock before any frame or audio write
+                    // can call NowHns(). Publish it before the ready flag.
+                    QueryPerformanceCounter(&m_sessionStart);
+                    m_sessionStarted.store(true, std::memory_order_relaxed);
+                    m_sinkWriterReady.store(true, std::memory_order_release);
+                    announceReady = true;
+                }
+            }
+
+            if (!announceReady) {
                 LogFmt("[CaptureEngine] sink writer initialized during shutdown; skipping recording-ready signal\n");
                 return;
             }
 
-            // Establish the session clock before any frame or audio write can
-            // call NowHns(). The release store on m_sinkWriterReady ensures both
-            // the video frame callback and audio thread see m_sessionStart set.
-            QueryPerformanceCounter(&m_sessionStart);
-            m_sessionStarted.store(true, std::memory_order_relaxed);
-            m_sinkWriterReady.store(true, std::memory_order_release);
             LogFmt("[CaptureEngine] sink writer ready — recording frames\n");
             // Signal Electron now that the encoder is ready.
             fprintf(stderr, "Recording started\n");
@@ -923,7 +929,12 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
 }
 
 void CaptureEngine::Stop(std::function<void()> completion) {
-    m_stopping = true;
+    {
+        // Serialize the stop transition with MF initialization and all active
+        // sample writes. Once this lock is released, no new write can begin.
+        std::lock_guard<std::mutex> lock(m_mfMutex);
+        m_stopping.store(true, std::memory_order_release);
+    }
 
     // Wait for background MF init to finish before we touch the sink writer.
     if (m_initThread.joinable()) m_initThread.join();
@@ -949,6 +960,7 @@ void CaptureEngine::Stop(std::function<void()> completion) {
     bool finalizeOk = false;
     winrt::com_ptr<IMFSinkWriter> sw;
     std::uint64_t framesToFinalize = 0;
+    bool writerReady = false;
 
     // Quiesce any frame callback that entered WriteSample before m_stopping
     // was set, then detach the writer while holding the same mutex used by
@@ -957,8 +969,13 @@ void CaptureEngine::Stop(std::function<void()> completion) {
     {
         std::lock_guard<std::mutex> lock(m_mfMutex);
         framesToFinalize = m_framesWritten;
+        writerReady = m_sinkWriterReady.load(std::memory_order_acquire);
         if (m_sinkWriter) {
-            sw.copy_from(m_sinkWriter.get());
+            if (writerReady) {
+                sw.copy_from(m_sinkWriter.get());
+            }
+            // A partially configured sink writer (InitSinkWriter failed before
+            // BeginWriting) must be released, not finalized as a valid session.
             m_sinkWriter = nullptr;
         }
     }
