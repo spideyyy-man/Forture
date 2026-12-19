@@ -199,6 +199,14 @@ HRESULT CaptureEngine::InitD3D() {
         return hr;
     }
 
+    if (!m_cfg.excludeTitle.empty()) {
+        hr = m_d3dCtx->QueryInterface(IID_PPV_ARGS(m_d3dCtx1.put()));
+        if (FAILED(hr)) {
+            LogFmt("[CaptureEngine] D3D11.1 context required for privacy masking: 0x%08lX\n", hr);
+            return hr;
+        }
+    }
+
     m_winrtDevice = CreateWinRTDevice(m_d3dDevice.get());
 
     // DXGI device manager for hardware MF encoding.
@@ -316,6 +324,14 @@ HRESULT CaptureEngine::BuildCaptureItem(
         }
     }
 
+    MONITORINFO monitorInfo{};
+    monitorInfo.cbSize = sizeof(monitorInfo);
+    if (!GetMonitorInfoW(monitor, &monitorInfo)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    m_captureBounds = monitorInfo.rcMonitor;
+    m_hasCaptureBounds = true;
+
     try {
         winrt::check_hresult(interop->CreateForMonitor(
             monitor,
@@ -325,6 +341,99 @@ HRESULT CaptureEngine::BuildCaptureItem(
         LogFmt("[CaptureEngine] CreateForMonitor failed: 0x%08lX\n",
                static_cast<HRESULT>(e.code()));
         return static_cast<HRESULT>(e.code());
+    }
+    return S_OK;
+}
+
+HRESULT CaptureEngine::ResolveExcludedWindows() {
+    if (m_cfg.excludeTitle.empty()) return S_OK;
+    if (!m_hasCaptureBounds) {
+        LogFmt("[CaptureEngine] privacy exclusion requires a display capture with known bounds\n");
+        return E_INVALIDARG;
+    }
+
+    struct SearchContext {
+        const std::wstring* title;
+        std::vector<HWND>* matches;
+    } context{ &m_cfg.excludeTitle, &m_excludedWindows };
+
+    EnumWindows([](HWND hwnd, LPARAM parameter) -> BOOL {
+        auto* search = reinterpret_cast<SearchContext*>(parameter);
+        if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return TRUE;
+
+        const int length = GetWindowTextLengthW(hwnd);
+        if (length <= 0) return TRUE;
+        std::wstring title(static_cast<std::size_t>(length) + 1, L'\0');
+        const int copied = GetWindowTextW(hwnd, title.data(), length + 1);
+        if (copied <= 0) return TRUE;
+        title.resize(static_cast<std::size_t>(copied));
+        if (title == *search->title) {
+            search->matches->push_back(hwnd);
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&context));
+
+    if (m_excludedWindows.empty()) {
+        LogFmt("[CaptureEngine] privacy exclusion target not found: %ls; refusing to record unmasked content\n",
+               m_cfg.excludeTitle.c_str());
+        return HRESULT_FROM_WIN32(ERROR_NOT_FOUND);
+    }
+
+    LogFmt("[CaptureEngine] privacy exclusion armed for %zu window(s) titled '%ls'\n",
+           m_excludedWindows.size(), m_cfg.excludeTitle.c_str());
+    return S_OK;
+}
+
+HRESULT CaptureEngine::ApplyPrivacyMask(
+    ID3D11Texture2D* texture,
+    ID3D11RenderTargetView* target) {
+    if (m_cfg.excludeTitle.empty()) return S_OK;
+    if (!texture || !target || !m_d3dCtx1 || !m_hasCaptureBounds) return E_POINTER;
+
+    D3D11_TEXTURE2D_DESC textureDesc{};
+    texture->GetDesc(&textureDesc);
+    const double scaleX = static_cast<double>(textureDesc.Width) /
+        static_cast<double>(m_captureBounds.right - m_captureBounds.left);
+    const double scaleY = static_cast<double>(textureDesc.Height) /
+        static_cast<double>(m_captureBounds.bottom - m_captureBounds.top);
+
+    std::vector<D3D11_RECT> rectangles;
+    rectangles.reserve(m_excludedWindows.size());
+    for (HWND hwnd : m_excludedWindows) {
+        // A closed, hidden or minimised target cannot contribute pixels.
+        if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || IsIconic(hwnd)) continue;
+
+        RECT windowBounds{};
+        if (!GetWindowRect(hwnd, &windowBounds)) {
+            const DWORD error = GetLastError();
+            return HRESULT_FROM_WIN32(error == ERROR_SUCCESS ? ERROR_GEN_FAILURE : error);
+        }
+
+        RECT clipped{};
+        if (!IntersectRect(&clipped, &windowBounds, &m_captureBounds)) continue;
+
+        const LONG left = static_cast<LONG>(std::clamp(
+            std::floor((clipped.left - m_captureBounds.left) * scaleX),
+            0.0, static_cast<double>(textureDesc.Width)));
+        const LONG top = static_cast<LONG>(std::clamp(
+            std::floor((clipped.top - m_captureBounds.top) * scaleY),
+            0.0, static_cast<double>(textureDesc.Height)));
+        const LONG right = static_cast<LONG>(std::clamp(
+            std::ceil((clipped.right - m_captureBounds.left) * scaleX),
+            0.0, static_cast<double>(textureDesc.Width)));
+        const LONG bottom = static_cast<LONG>(std::clamp(
+            std::ceil((clipped.bottom - m_captureBounds.top) * scaleY),
+            0.0, static_cast<double>(textureDesc.Height)));
+
+        if (right > left && bottom > top) {
+            rectangles.push_back({ left, top, right, bottom });
+        }
+    }
+
+    if (!rectangles.empty()) {
+        constexpr FLOAT black[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+        m_d3dCtx1->ClearView(target, black, rectangles.data(),
+                             static_cast<UINT>(rectangles.size()));
     }
     return S_OK;
 }
@@ -360,13 +469,24 @@ HRESULT CaptureEngine::SetupFramePool(
     td.MiscFlags        = D3D11_RESOURCE_MISC_SHARED;
 
     m_copyTexPool.clear();
+    m_copyRtvPool.clear();
     m_copyTexPool.reserve(kCopyTexturePoolSize);
+    if (!m_cfg.excludeTitle.empty()) m_copyRtvPool.reserve(kCopyTexturePoolSize);
     for (std::size_t i = 0; i < kCopyTexturePoolSize; ++i) {
         winrt::com_ptr<ID3D11Texture2D> tex;
         HRESULT hr = m_d3dDevice->CreateTexture2D(&td, nullptr, tex.put());
         if (FAILED(hr)) {
             LogFmt("[CaptureEngine] CreateTexture2D(pool[%zu]) failed: 0x%08lX\n", i, hr);
             return hr;
+        }
+        if (!m_cfg.excludeTitle.empty()) {
+            winrt::com_ptr<ID3D11RenderTargetView> rtv;
+            hr = m_d3dDevice->CreateRenderTargetView(tex.get(), nullptr, rtv.put());
+            if (FAILED(hr)) {
+                LogFmt("[CaptureEngine] CreateRenderTargetView(pool[%zu]) failed: 0x%08lX\n", i, hr);
+                return hr;
+            }
+            m_copyRtvPool.push_back(std::move(rtv));
         }
         m_copyTexPool.push_back(std::move(tex));
     }
@@ -657,7 +777,8 @@ void CaptureEngine::OnFrameArrived(
         // so a single shared texture can be overwritten while the encoder still
         // reads it; allocating a brand-new texture per frame is too expensive
         // during mic/camera recordings.
-        frameTex.copy_from(m_copyTexPool[m_copyTexIndex].get());
+        const std::size_t textureIndex = m_copyTexIndex;
+        frameTex.copy_from(m_copyTexPool[textureIndex].get());
         m_copyTexIndex = (m_copyTexIndex + 1) % m_copyTexPool.size();
 
         // Copy to a texture with bind flags the H.264 hardware MFT can read.
@@ -668,6 +789,18 @@ void CaptureEngine::OnFrameArrived(
         D3D11_BOX box{ 0, 0, 0, copyW, copyH, 1 };
         m_d3dCtx->CopySubresourceRegion(
             frameTex.get(), 0, 0, 0, 0, srcTex.get(), 0, &box);
+
+        if (!m_cfg.excludeTitle.empty()) {
+            if (textureIndex >= m_copyRtvPool.size()) {
+                LogFmt("[CaptureEngine] privacy mask render target is missing\n");
+                return;
+            }
+            HRESULT maskHr = ApplyPrivacyMask(frameTex.get(), m_copyRtvPool[textureIndex].get());
+            if (FAILED(maskHr)) {
+                LogFmt("[CaptureEngine] privacy mask failed: 0x%08lX\n", maskHr);
+                return;
+            }
+        }
 
         HRESULT hr = WaitForGpuWork(m_d3dDevice.get(), m_d3dCtx.get());
         if (FAILED(hr)) {
@@ -734,6 +867,9 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
     hr = BuildCaptureItem(m_item);
     if (FAILED(hr)) { completion(false); return; }
 
+    hr = ResolveExcludedWindows();
+    if (FAILED(hr)) { completion(false); return; }
+
     hr = SetupFramePool(m_item);
     if (FAILED(hr)) { completion(false); return; }
 
@@ -761,6 +897,14 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
     m_initThread = std::thread([this]() {
         HRESULT initHr = InitSinkWriter(m_captureW, m_captureH);
         if (SUCCEEDED(initHr)) {
+            // Stop may have been requested while MFCreateSinkWriterFromURL /
+            // stream setup was in progress. Keep the writer for Stop() to
+            // finalize, but never announce a recording that cannot accept frames.
+            if (m_stopping.load(std::memory_order_acquire)) {
+                LogFmt("[CaptureEngine] sink writer initialized during shutdown; skipping recording-ready signal\n");
+                return;
+            }
+
             // Establish the session clock before any frame or audio write can
             // call NowHns(). The release store on m_sinkWriterReady ensures both
             // the video frame callback and audio thread see m_sessionStart set.
@@ -803,15 +947,26 @@ void CaptureEngine::Stop(std::function<void()> completion) {
     // a separate thread lets us time-box the wait and exit cleanly rather than
     // blocking the parent process indefinitely.
     bool finalizeOk = false;
-    if (m_sinkWriter && m_framesWritten > 0) {
-        LogFmt("[CaptureEngine] finalizing — written=%llu frames\n", m_framesWritten);
+    winrt::com_ptr<IMFSinkWriter> sw;
+    std::uint64_t framesToFinalize = 0;
 
-        // Move the sink writer out so audio/video callbacks (already stopped)
-        // can't race with the finalizeThread's Release() on timeout.
-        winrt::com_ptr<IMFSinkWriter> sw;
-        sw.copy_from(m_sinkWriter.get());
-        m_sinkWriter = nullptr;
+    // Quiesce any frame callback that entered WriteSample before m_stopping
+    // was set, then detach the writer while holding the same mutex used by
+    // both audio and video writes. Event removal prevents future callbacks;
+    // this lock is the barrier for a callback already in flight.
+    {
+        std::lock_guard<std::mutex> lock(m_mfMutex);
+        framesToFinalize = m_framesWritten;
+        if (m_sinkWriter) {
+            sw.copy_from(m_sinkWriter.get());
+            m_sinkWriter = nullptr;
+        }
+    }
 
+    if (sw) {
+        LogFmt("[CaptureEngine] finalizing — written=%llu frames\n", framesToFinalize);
+
+        // The writer is now exclusively owned by the finalize thread.
         std::atomic<int> state{0}; // 0=running, 1=ok, 2=failed
 
         std::thread finalizeThread([sw, &state]() {

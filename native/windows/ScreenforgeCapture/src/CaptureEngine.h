@@ -3,6 +3,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <d3d11.h>
+#include <d3d11_1.h>
 #include <dxgi1_2.h>
 #include <mfapi.h>
 #include <mfidl.h>
@@ -63,6 +64,8 @@ public:
 private:
     // ── D3D / WGC ─────────────────────────────────────────────────────────────
     HRESULT InitD3D();
+    HRESULT ResolveExcludedWindows();
+    HRESULT ApplyPrivacyMask(ID3D11Texture2D* texture, ID3D11RenderTargetView* target);
     static HMONITOR FindMonitorByBounds(const RECT& physicalBounds);
     static HMONITOR FindMonitorByIndex(int index);
     HRESULT BuildCaptureItem(
@@ -90,7 +93,12 @@ private:
     // D3D
     winrt::com_ptr<ID3D11Device>        m_d3dDevice;
     winrt::com_ptr<ID3D11DeviceContext> m_d3dCtx;
+    winrt::com_ptr<ID3D11DeviceContext1> m_d3dCtx1;
     std::vector<winrt::com_ptr<ID3D11Texture2D>> m_copyTexPool;
+    std::vector<winrt::com_ptr<ID3D11RenderTargetView>> m_copyRtvPool;
+    std::vector<HWND> m_excludedWindows;
+    RECT m_captureBounds{};
+    bool m_hasCaptureBounds = false;
     std::size_t                         m_copyTexIndex = 0;
 
     // WGC
