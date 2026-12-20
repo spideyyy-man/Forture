@@ -1,0 +1,39 @@
+name: Native Windows Capture CI
+
+on:
+  pull_request:
+    paths:
+      - "native/windows/ScreenforgeCapture/**"
+      - ".github/workflows/native-windows-ci.yml"
+  push:
+    branches:
+      - "ci/native-windows-capture-build"
+    paths:
+      - "native/windows/ScreenforgeCapture/**"
+      - ".github/workflows/native-windows-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-native-capture:
+    name: Build native capture helper (MSVC x64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Configure native capture project
+        run: cmake -S native/windows/ScreenforgeCapture -B build/native-windows-ci -G "Visual Studio 17 2022" -A x64
+
+      - name: Build native capture helper
+        run: cmake --build build/native-windows-ci --config Release --parallel 2
