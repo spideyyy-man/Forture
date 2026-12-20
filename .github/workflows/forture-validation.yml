@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches:
+      - main
       - "ci/**"
   workflow_dispatch:
 
@@ -19,6 +20,9 @@ jobs:
     name: Lint and application tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Linux runners are GPU-less; enable SwiftShader and longer export-test timeouts.
+      SCREENFORGE_SOFTWARE_GL: '1'
 
     steps:
       - name: Check out repository
@@ -43,8 +47,14 @@ jobs:
       - name: Run ESLint
         run: pnpm lint
 
-      - name: Run unit and export tests
-        run: pnpm test:all
+      - name: Run unit tests
+        run: pnpm test:unit
+
+      - name: Download FFmpeg for export tests
+        run: pnpm download:ffmpeg:linux
+
+      - name: Run export integration tests
+        run: pnpm test:export
 
   native-windows-build:
     name: Compile native Windows capture engine
