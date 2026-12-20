@@ -19,7 +19,8 @@ jobs:
   app-validation:
     name: Lint and application tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Export integration suites run sequentially under software WebGL on GPU-less CI.
+    timeout-minutes: 120
 
     steps:
       - name: Check out repository
@@ -54,7 +55,7 @@ jobs:
         env:
           # Linux runners are GPU-less; use SwiftShader and the longer export-test timeout.
           SCREENFORGE_SOFTWARE_GL: '1'
-        run: pnpm test:export
+        run: pnpm exec vitest run --config vitest.export.config.ts --reporter=verbose
 
   native-windows-build:
     name: Compile native Windows capture engine
