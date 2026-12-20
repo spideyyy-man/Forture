@@ -71,7 +71,7 @@ describe('SharePanel', () => {
     // The other free-plan limits only show up as errors, when they're hit.
     expect(screen.queryByText(/25 active links/i)).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'What is Screenforge Director?' }),
+      screen.getByRole('button', { name: 'What is Forture Director?' }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /share link/i }));
     expect(api.shareVideo).toHaveBeenCalledWith({

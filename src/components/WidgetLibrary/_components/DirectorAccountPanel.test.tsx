@@ -30,9 +30,9 @@ afterEach(() => {
 describe('DirectorAccountPanel', () => {
   it('explains what signing in adds, and that it is optional', async () => {
     showing({ status: 'signed-out' });
-    // The text names Screenforge Director; the button stays short.
+    // The text names Forture Director; the button stays short.
     expect(
-      await screen.findByText(/sign in to a screenforge director workspace to share videos/i),
+      await screen.findByText(/sign in to a forture director workspace to share videos/i),
     ).toBeInTheDocument();
     const signIn = screen.getByRole('button', { name: 'Sign in' });
     // The Director mark sits in the button, decorative so the name stays "Sign in".
@@ -119,7 +119,7 @@ describe('DirectorAccountPanel', () => {
   it.each([
     ['expired', /link expired/i],
     ['failed', /couldn.t sign in/i],
-    ['disconnected', /disconnected from screenforge director/i],
+    ['disconnected', /disconnected from forture director/i],
   ] as const)('explains a %s sign-in', async (error, text) => {
     showing({ status: 'signed-out', error });
     expect(await screen.findByText(text)).toBeInTheDocument();

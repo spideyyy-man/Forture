@@ -92,7 +92,7 @@ describe('OnboardingWindow', () => {
     mount({ platform: 'win32' });
 
     expect(
-      await screen.findByRole('heading', { name: 'Welcome to Screenforge' }),
+      await screen.findByRole('heading', { name: 'Welcome to Forture' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
     await user.click(primary());
@@ -183,7 +183,7 @@ describe('OnboardingWindow', () => {
     await user.click(await screen.findByTestId('onboarding-primary'));
 
     expect(await screen.findByLabelText('Email address')).toHaveValue('sam@acme.test');
-    expect(screen.getByText('From Screenforge Director')).toBeInTheDocument();
+    expect(screen.getByText('From Forture Director')).toBeInTheDocument();
     expect(primary()).toBeEnabled();
   });
 
@@ -205,7 +205,7 @@ describe('OnboardingWindow', () => {
     // macOS hasn't reported the grant yet: keep a way to turn it on, and offer the restart.
     expect(await screen.findByRole('button', { name: 'Open Settings' })).toBeInTheDocument();
     expect(
-      screen.getByText('Turn on Screenforge in System Settings, then reopen'),
+      screen.getByText('Turn on Forture in System Settings, then reopen'),
     ).toBeInTheDocument();
     expect(primary()).toHaveTextContent('Quit and reopen');
 

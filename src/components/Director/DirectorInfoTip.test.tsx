@@ -6,15 +6,15 @@ import { DirectorInfoTip } from './DirectorInfoTip';
 afterEach(cleanup);
 
 describe('DirectorInfoTip', () => {
-  it('says what Screenforge Director is when focused', async () => {
+  it('says what Forture Director is when focused', async () => {
     render(<DirectorInfoTip />);
 
-    const button = screen.getByRole('button', { name: 'What is Screenforge Director?' });
+    const button = screen.getByRole('button', { name: 'What is Forture Director?' });
     await userEvent.tab();
     expect(button).toHaveFocus();
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Screenforge Director is our cloud app.',
+      'Forture Director is our cloud app.',
     );
   });
 });

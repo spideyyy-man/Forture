@@ -139,7 +139,7 @@ describe('ProjectShareStatus', () => {
     fireEvent.click(screen.getByRole('button', { name: /resume/i }));
     await vi.waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Screenforge Director signed this app out. Sign in again to share.',
+        'Forture Director signed this app out. Sign in again to share.',
       ),
     );
   });
