@@ -20,9 +20,6 @@ jobs:
     name: Lint and application tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      # Linux runners are GPU-less; enable SwiftShader and longer export-test timeouts.
-      SCREENFORGE_SOFTWARE_GL: '1'
 
     steps:
       - name: Check out repository
@@ -54,6 +51,9 @@ jobs:
         run: pnpm download:ffmpeg:linux
 
       - name: Run export integration tests
+        env:
+          # Linux runners are GPU-less; use SwiftShader and the longer export-test timeout.
+          SCREENFORGE_SOFTWARE_GL: '1'
         run: pnpm test:export
 
   native-windows-build:
