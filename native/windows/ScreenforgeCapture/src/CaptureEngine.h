@@ -127,7 +127,7 @@ private:
     // Timing / pause
     LARGE_INTEGER m_perfFreq{};
     LARGE_INTEGER m_sessionStart{};
-    LONGLONG      m_pauseOffset   = 0;    // accumulated paused time (100-ns)
+    std::atomic<LONGLONG> m_pauseOffset{ 0 }; // accumulated paused time (100-ns)
     LONGLONG      m_pauseStart    = 0;
     std::atomic<bool> m_isPaused{ false };
     std::atomic<bool> m_sinkWriterReady{ false };
@@ -138,6 +138,7 @@ private:
     std::atomic<bool> m_stopping{ false };
     std::uint64_t     m_framesWritten       = 0;
     std::uint64_t     m_audioSamplesWritten = 0;  // for sample-count-based audio PTS
+    LONGLONG          m_lastVideoPts        = -1; // monotonic QPC-based video timeline
     std::mutex        m_mfMutex;          // serialise MF writes (video + audio)
 
     std::function<void()> m_stopCompletion;

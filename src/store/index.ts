@@ -165,7 +165,9 @@ function snapshotsEqual(a: HistorySnapshot, b: HistorySnapshot): boolean {
   const previousRecording = a.recordingResult as unknown as Record<string, unknown> | null;
   const nextRecording = b.recordingResult as unknown as Record<string, unknown> | null;
   if (previousRecording !== nextRecording) {
-    if (!previousRecording || !nextRecording) return false;
+    if (!previousRecording || !nextRecording) {
+      return false;
+    }
     const previousKeys = Object.keys(previousRecording);
     const nextKeys = Object.keys(nextRecording);
     if (
