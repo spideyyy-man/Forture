@@ -77,7 +77,7 @@ static constexpr bool ComputeAudioPacketPts(
 static_assert(QpcTicksToHns(25'000'000, 10'000'000) == 25'000'000);
 static_assert([] {
     LONGLONG pts = 0;
-    return ComputeAudioPacketPts(105'000'000, false, 100'000'000, 20'000'000,
+    return ComputeAudioPacketPts(105'000'000, false, 100'000'000, 2'000'000,
                                  0, pts) && pts == 3'000'000;
 }());
 static_assert([] {
@@ -756,6 +756,25 @@ void CaptureEngine::AudioCaptureLoop() {
 
         const bool timestampError = (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) != 0;
         const bool discontinuity = (flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY) != 0;
+        const bool uncertainPacket = timestampError || qpcPos == 0;
+        const bool discardUncertainPacket = uncertainPacket &&
+            m_discardNextUncertainAudioPacket.exchange(false, std::memory_order_acq_rel);
+        const LONGLONG resumeBoundary =
+            m_resumeBoundaryHns.load(std::memory_order_acquire);
+        if (!uncertainPacket && resumeBoundary != 0 &&
+            qpcPos >= static_cast<UINT64>(resumeBoundary)) {
+            // A timestamped packet has crossed the resume edge; later uncertain
+            // packets no longer need the one-packet conservative fallback.
+            m_discardNextUncertainAudioPacket.store(false, std::memory_order_release);
+        }
+        if ((!uncertainPacket && resumeBoundary != 0 && qpcPos < static_cast<UINT64>(resumeBoundary)) ||
+            (uncertainPacket && discardUncertainPacket)) {
+            // A packet that begins before the latest resume belongs to the paused
+            // interval. If WASAPI marks its timestamp unreliable, discard the
+            // first uncertain packet after resume rather than risk leaking pause audio.
+            m_captureClient->ReleaseBuffer(numFrames);
+            continue;
+        }
         // WASAPI's packet QPC position is already in 100-ns units and shares
         // the system QPC epoch. Remove the session origin and paused intervals
         // to align audio with video. A valid discontinuity keeps its real time gap.
@@ -1140,6 +1159,12 @@ void CaptureEngine::Resume() {
         QueryPerformanceCounter(&li);
         now = (LONGLONG)((double)(li.QuadPart - m_sessionStart.QuadPart)
                          / m_perfFreq.QuadPart * 10'000'000.0);
+        // Publish the absolute resume edge before clearing the paused flag so
+        // the audio thread can reject packets captured during the paused interval.
+        m_resumeBoundaryHns.store(
+            QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
+            std::memory_order_release);
+        m_discardNextUncertainAudioPacket.store(true, std::memory_order_release);
     }
     const LONGLONG pauseDuration = now - m_pauseStart;
     const LONGLONG totalPause = m_pauseOffset.fetch_add(

@@ -129,6 +129,8 @@ private:
     LARGE_INTEGER m_sessionStart{};
     LONGLONG m_sessionStartHns = 0; // same QPC epoch as WASAPI packet timestamps
     std::atomic<LONGLONG> m_pauseOffset{ 0 }; // accumulated paused time (100-ns)
+    std::atomic<LONGLONG> m_resumeBoundaryHns{ 0 }; // absolute QPC time of the latest resume
+    std::atomic<bool> m_discardNextUncertainAudioPacket{ false };
     LONGLONG      m_pauseStart    = 0;
     std::atomic<bool> m_isPaused{ false };
     std::atomic<bool> m_sinkWriterReady{ false };
