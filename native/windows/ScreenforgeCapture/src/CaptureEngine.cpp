@@ -182,7 +182,7 @@ LONGLONG CaptureEngine::NowHns() const {
     LONGLONG elapsed = now.QuadPart - m_sessionStart.QuadPart;
     // Convert from perf ticks to 100-ns units, subtract accumulated pause time.
     return (LONGLONG)((double)elapsed / m_perfFreq.QuadPart * 10'000'000.0)
-           - m_pauseOffset;
+           - m_pauseOffset.load(std::memory_order_acquire);
 }
 
 // ── D3D init ──────────────────────────────────────────────────────────────────
@@ -837,15 +837,21 @@ void CaptureEngine::OnFrameArrived(
     {
         std::lock_guard<std::mutex> lock(m_mfMutex);
         if (m_sinkWriter && !m_stopping) {
-            // Frame-count PTS: perfectly monotonic, no wall-clock jitter, and
-            // naturally handles pause (counter freezes while paused frames are dropped).
-            LONGLONG pts = (LONGLONG)m_framesWritten * 10'000'000LL / m_cfg.fps;
+            // Use the shared monotonic session clock rather than frame-count PTS.
+            // WGC can drop callbacks under load; frame-count timing would then
+            // compress video time while audio continues, causing A/V drift.
+            // NowHns() also removes paused intervals, matching the audio sample clock.
             LONGLONG dur = 10'000'000LL / m_cfg.fps;
+            LONGLONG pts = NowHns();
+            if (m_lastVideoPts >= 0 && pts < m_lastVideoPts + dur) {
+                pts = m_lastVideoPts + dur;
+            }
             pSample->SetSampleTime(pts);
             pSample->SetSampleDuration(dur);
 
             hr = m_sinkWriter->WriteSample(m_videoStream, pSample.get());
             if (SUCCEEDED(hr)) {
+                m_lastVideoPts = pts;
                 m_framesWritten++;
 
                 if (m_framesWritten % 60 == 0) {
@@ -1040,7 +1046,7 @@ void CaptureEngine::Stop(std::function<void()> completion) {
 void CaptureEngine::Pause() {
     if (m_isPaused) return;
     m_isPaused = true;
-    m_pauseStart = NowHns() + m_pauseOffset; // absolute time of pause
+    m_pauseStart = NowHns() + m_pauseOffset.load(std::memory_order_acquire); // absolute time of pause
     LogFmt("[CaptureEngine] paused\n");
 }
 
@@ -1053,8 +1059,10 @@ void CaptureEngine::Resume() {
         now = (LONGLONG)((double)(li.QuadPart - m_sessionStart.QuadPart)
                          / m_perfFreq.QuadPart * 10'000'000.0);
     }
-    m_pauseOffset += (now - m_pauseStart);
+    const LONGLONG pauseDuration = now - m_pauseStart;
+    const LONGLONG totalPause = m_pauseOffset.fetch_add(
+        pauseDuration, std::memory_order_acq_rel) + pauseDuration;
     m_isPaused = false;
     LogFmt("[CaptureEngine] resumed (pauseOffset=%.3fs)\n",
-           m_pauseOffset / 10'000'000.0);
+           totalPause / 10'000'000.0);
 }
