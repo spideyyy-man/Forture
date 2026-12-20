@@ -44,6 +44,63 @@ static UINT32 ComputeAudioBitrateBytesPerSecond(UINT32 channels) {
     return std::clamp<UINT32>(channels * 12'000, 12'000, 96'000);
 }
 
+// WASAPI reports packet QPC positions in 100-ns units. Convert the session's
+// raw QueryPerformanceCounter tick value to the same absolute time domain.
+static constexpr LONGLONG QpcTicksToHns(UINT64 ticks, LONGLONG frequency) {
+    if (frequency <= 0) return 0;
+    const UINT64 freq = static_cast<UINT64>(frequency);
+    const UINT64 wholeSeconds = ticks / freq;
+    const UINT64 remainder = ticks % freq;
+    return static_cast<LONGLONG>(
+        wholeSeconds * 10'000'000ULL + remainder * 10'000'000ULL / freq);
+}
+
+// Returns false only for a valid packet timestamp that predates recording.
+// Uncertain timestamps use the previous successfully written packet's end.
+static constexpr bool ComputeAudioPacketPts(
+    UINT64 qpcPositionHns,
+    bool timestampError,
+    LONGLONG sessionStartHns,
+    LONGLONG pauseOffsetHns,
+    LONGLONG previousEndPts,
+    LONGLONG& packetPts) {
+    packetPts = previousEndPts;
+    if (!timestampError && qpcPositionHns != 0) {
+        if (qpcPositionHns < static_cast<UINT64>(sessionStartHns)) return false;
+        packetPts = static_cast<LONGLONG>(qpcPositionHns - sessionStartHns)
+            - pauseOffsetHns;
+    }
+    if (packetPts < previousEndPts) packetPts = previousEndPts;
+    return true;
+}
+
+static_assert(QpcTicksToHns(25'000'000, 10'000'000) == 25'000'000);
+static_assert([] {
+    LONGLONG pts = 0;
+    return ComputeAudioPacketPts(105'000'000, false, 100'000'000, 20'000'000,
+                                 0, pts) && pts == 3'000'000;
+}());
+static_assert([] {
+    LONGLONG pts = 0;
+    return ComputeAudioPacketPts(130'000'000, false, 100'000'000, 20'000'000,
+                                 5'000'000, pts) && pts == 10'000'000;
+}());
+static_assert([] {
+    LONGLONG pts = 0;
+    return ComputeAudioPacketPts(105'000'000, true, 100'000'000, 20'000'000,
+                                 700'000, pts) && pts == 700'000;
+}());
+static_assert([] {
+    LONGLONG pts = 0;
+    return !ComputeAudioPacketPts(99'000'000, false, 100'000'000, 0,
+                                  0, pts);
+}());
+static_assert([] {
+    LONGLONG pts = 0;
+    return ComputeAudioPacketPts(101'000'000, false, 100'000'000, 0,
+                                 2'000'000, pts) && pts == 2'000'000;
+}());
+
 constexpr std::size_t kCopyTexturePoolSize = 8;
 
 static const WAVEFORMATEXTENSIBLE* AsExtensible(const WAVEFORMATEX* format) {
@@ -669,6 +726,7 @@ void CaptureEngine::AudioCaptureLoop() {
     // Raise thread priority for audio.
     DWORD taskIndex = 0;
     HANDLE hTask = AvSetMmThreadCharacteristics(L"Audio", &taskIndex);
+    LONGLONG lastAudioEndPts = 0;
 
     while (m_audioRunning) {
         UINT32 packetSize = 0;
@@ -696,6 +754,29 @@ void CaptureEngine::AudioCaptureLoop() {
             continue;
         }
 
+        const bool timestampError = (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) != 0;
+        const bool discontinuity = (flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY) != 0;
+        // WASAPI's packet QPC position is already in 100-ns units and shares
+        // the system QPC epoch. Remove the session origin and paused intervals
+        // to align audio with video. A valid discontinuity keeps its real time gap.
+        LONGLONG packetPts = 0;
+        if (!ComputeAudioPacketPts(
+                qpcPos, timestampError, m_sessionStartHns,
+                m_pauseOffset.load(std::memory_order_acquire),
+                lastAudioEndPts, packetPts)) {
+            // Discard buffered audio from before the recording-ready edge.
+            m_captureClient->ReleaseBuffer(numFrames);
+            continue;
+        }
+        if (timestampError || qpcPos == 0) {
+            LogFmt("[CaptureEngine] WASAPI timestamp uncertain; continuing at %.3fs\n",
+                   packetPts / 10'000'000.0);
+        }
+        if (discontinuity) {
+            LogFmt("[CaptureEngine] WASAPI data discontinuity at %.3fs\n",
+                   packetPts / 10'000'000.0);
+        }
+
         bool isSilent = (flags & AUDCLNT_BUFFERFLAGS_SILENT) != 0;
         UINT32 bytesPerFrame = m_pAudioFormat->nBlockAlign;
         UINT32 dataBytes = numFrames * bytesPerFrame;
@@ -721,20 +802,17 @@ void CaptureEngine::AudioCaptureLoop() {
         MFCreateSample(pSample.put());
         pSample->AddBuffer(pBuf.get());
 
-        // Sample-count PTS: monotonic, jitter-free, and naturally handles pause
-        // (counter freezes while paused audio is drained without writing).
+        // Preserve packet duration independently of its QPC-based start time.
         LONGLONG dur = (LONGLONG)numFrames * 10'000'000LL / m_pAudioFormat->nSamplesPerSec;
 
         {
             std::lock_guard<std::mutex> lock(m_mfMutex);
             if (m_sinkWriter && m_hasAudioStream.load(std::memory_order_acquire) && !m_stopping) {
-                LONGLONG pts = (LONGLONG)m_audioSamplesWritten * 10'000'000LL
-                               / m_pAudioFormat->nSamplesPerSec;
-                pSample->SetSampleTime(pts);
+                pSample->SetSampleTime(packetPts);
                 pSample->SetSampleDuration(dur);
                 hr = m_sinkWriter->WriteSample(m_audioStream, pSample.get());
                 if (SUCCEEDED(hr)) {
-                    m_audioSamplesWritten += numFrames;
+                    lastAudioEndPts = packetPts + dur;
                 } else {
                     LogFmt("[CaptureEngine] WriteSample(audio) failed: 0x%08lX\n", hr);
                 }
@@ -818,6 +896,8 @@ void CaptureEngine::OnFrameArrived(
 
     if (!m_sessionStarted) {
         QueryPerformanceCounter(&m_sessionStart);
+        m_sessionStartHns = QpcTicksToHns(
+            static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
         m_sessionStarted = true;
     }
 
@@ -912,6 +992,8 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
                     // Establish the session clock before any frame or audio write
                     // can call NowHns(). Publish it before the ready flag.
                     QueryPerformanceCounter(&m_sessionStart);
+                    m_sessionStartHns = QpcTicksToHns(
+                        static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
                     m_sessionStarted.store(true, std::memory_order_relaxed);
                     m_sinkWriterReady.store(true, std::memory_order_release);
                     announceReady = true;
