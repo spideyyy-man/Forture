@@ -18,6 +18,7 @@ const MANIFEST_DIR = path.join(ROOT, 'test/fixtures/export/manifests');
 // Software WebGL (GPU-less CI) renders several times slower.
 const EXPORT_HARNESS_TIMEOUT_MS = process.env.SCREENFORGE_SOFTWARE_GL === '1' ? 600_000 : 180_000;
 let ffmpegPath = 'ffmpeg';
+let ffprobePath = 'ffprobe';
 
 interface ProcessResult {
   exitCode: number | null;
@@ -211,6 +212,49 @@ async function inspectMedia(filePath: string): Promise<MediaInspection> {
   };
 }
 
+interface StreamTiming {
+  startTime: number;
+  duration: number;
+}
+
+async function inspectAvStreamTiming(filePath: string): Promise<{
+  video: StreamTiming;
+  audio: StreamTiming;
+}> {
+  const result = await runProcess(
+    ffprobePath,
+    [
+      '-v', 'error',
+      '-show_entries', 'stream=codec_type,start_time,duration',
+      '-of', 'json',
+      filePath,
+    ],
+    { cwd: ROOT, timeoutMs: 30_000 },
+  );
+  if (result.exitCode !== 0) {
+    throw new Error(`ffprobe failed for ${filePath}: ${result.stderr || result.stdout}`);
+  }
+
+  const parsed = JSON.parse(result.stdout) as {
+    streams?: Array<{
+      codec_type?: string;
+      start_time?: string;
+      duration?: string;
+    }>;
+  };
+  const readTiming = (codecType: 'video' | 'audio'): StreamTiming => {
+    const stream = parsed.streams?.find((candidate) => candidate.codec_type === codecType);
+    const startTime = Number(stream?.start_time);
+    const duration = Number(stream?.duration);
+    if (!Number.isFinite(startTime) || !Number.isFinite(duration)) {
+      throw new Error(`Missing ${codecType} stream timing in ffprobe output for ${filePath}`);
+    }
+    return { startTime, duration };
+  };
+
+  return { video: readTiming('video'), audio: readTiming('audio') };
+}
+
 async function sampleFrameHash(filePath: string, timeSeconds: number): Promise<string> {
   const png = ['-f', 'image2pipe', '-vcodec', 'png'];
   const pngBuffer = await sampleFrame(filePath, timeSeconds, png);
@@ -362,6 +406,10 @@ async function assertCropEdges(
 
 beforeAll(async () => {
   ffmpegPath = await resolveTestFFmpegPath();
+  ffprobePath = path.join(
+    path.dirname(ffmpegPath),
+    process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe',
+  );
 
   await runProcess(ffmpegPath, ['-version'], {
     cwd: ROOT,
@@ -424,6 +472,13 @@ describe.sequential('export integration', () => {
 
       if (manifest.expected.audio) {
         expect(outputInfo.audioStreams).toBeGreaterThan(0);
+        const avTiming = await inspectAvStreamTiming(result.outputPath as string);
+        expect(Math.abs(avTiming.video.startTime - avTiming.audio.startTime)).toBeLessThanOrEqual(
+          0.15,
+        );
+        expect(Math.abs(avTiming.video.duration - avTiming.audio.duration)).toBeLessThanOrEqual(
+          manifest.expected.durationToleranceSeconds,
+        );
       } else {
         expect(outputInfo.audioStreams).toBe(0);
       }
