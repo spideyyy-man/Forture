@@ -5,6 +5,10 @@ using namespace forture::capture::timing;
 static bool Check(bool v, const char* n) { if (!v) std::cerr << "FAILED: " << n << '\n'; return v; }
 int main() {
  std::int64_t p=0; bool ok=true;
+ ok &= Check(ShouldWriteSample(true,false,false),"active writer accepts sample");
+ ok &= Check(!ShouldWriteSample(true,true,false),"paused writer rejects sample");
+ ok &= Check(!ShouldWriteSample(true,false,true),"stopping writer rejects sample");
+ ok &= Check(!ShouldWriteSample(false,false,false),"missing writer rejects sample");
  ok &= Check(QpcTicksToHns(25'000'000,10'000'000)==25'000'000,"QPC conversion");
  ok &= Check(QpcTicksToHns(1,0)==0,"invalid frequency");
  ok &= Check(ComputeVideoSamplePts(1'000'000,-1,166'667)==1'000'000,"first video sample keeps capture PTS");

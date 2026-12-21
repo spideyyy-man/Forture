@@ -772,7 +772,14 @@ void CaptureEngine::AudioCaptureLoop() {
 
         {
             std::lock_guard<std::mutex> lock(m_mfMutex);
-            if (m_sinkWriter && m_hasAudioStream.load(std::memory_order_acquire) && !m_stopping) {
+            // Pause() serializes its state transition with this lock. Recheck
+            // after acquiring it: a packet prepared just before pause must not
+            // be written into the paused interval while waiting for the lock.
+            if (m_hasAudioStream.load(std::memory_order_acquire) &&
+                forture::capture::timing::ShouldWriteSample(
+                    static_cast<bool>(m_sinkWriter),
+                    m_isPaused.load(std::memory_order_acquire),
+                    m_stopping.load(std::memory_order_acquire))) {
                 pSample->SetSampleTime(packetPts);
                 pSample->SetSampleDuration(dur);
                 hr = m_sinkWriter->WriteSample(m_audioStream, pSample.get());
@@ -881,7 +888,12 @@ void CaptureEngine::OnFrameArrived(
 
     {
         std::lock_guard<std::mutex> lock(m_mfMutex);
-        if (m_sinkWriter && !m_stopping) {
+        if (forture::capture::timing::ShouldWriteSample(
+                static_cast<bool>(m_sinkWriter),
+                m_isPaused.load(std::memory_order_acquire),
+                m_stopping.load(std::memory_order_acquire))) {
+            // Recheck pause after acquiring m_mfMutex: Pause() uses this same
+            // lock, so a callback that raced the pause edge cannot write late.
             // Use the shared monotonic session clock rather than frame-count PTS.
             // WGC can drop callbacks under load; frame-count timing would then
             // compress video time while audio continues, causing A/V drift.
@@ -1089,19 +1101,28 @@ void CaptureEngine::Stop(std::function<void()> completion) {
 }
 
 void CaptureEngine::Pause() {
-    if (m_isPaused) return;
-    m_isPaused = true;
-    m_pauseStart = NowHns() + m_pauseOffset.load(std::memory_order_acquire); // absolute time of pause
+    {
+        // Serialize the pause edge with both audio and video WriteSample calls.
+        // This prevents a sample prepared before the edge from being committed
+        // after the UI has already reported the recording as paused.
+        std::lock_guard<std::mutex> lock(m_mfMutex);
+        if (m_isPaused.load(std::memory_order_acquire)) return;
+        m_pauseStart = NowHns() + m_pauseOffset.load(std::memory_order_acquire); // absolute session time
+        m_isPaused.store(true, std::memory_order_release);
+    }
     LogFmt("[CaptureEngine] paused\n");
 }
 
 void CaptureEngine::Resume() {
-    if (!m_isPaused) return;
-    LONGLONG now;
+    LONGLONG totalPause = 0;
     {
+        // Match Pause() and sample writes so no media sample can cross a
+        // partially-published pause/resume transition.
+        std::lock_guard<std::mutex> lock(m_mfMutex);
+        if (!m_isPaused.load(std::memory_order_acquire)) return;
         LARGE_INTEGER li;
         QueryPerformanceCounter(&li);
-        now = forture::capture::timing::QpcElapsedHns(
+        const LONGLONG now = forture::capture::timing::QpcElapsedHns(
             static_cast<UINT64>(li.QuadPart),
             static_cast<UINT64>(m_sessionStart.QuadPart),
             m_perfFreq.QuadPart);
@@ -1111,11 +1132,10 @@ void CaptureEngine::Resume() {
             forture::capture::timing::QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
             std::memory_order_release);
         m_discardNextUncertainAudioPacket.store(true, std::memory_order_release);
+        const LONGLONG pauseDuration = now - m_pauseStart;
+        totalPause = m_pauseOffset.fetch_add(pauseDuration, std::memory_order_acq_rel) + pauseDuration;
+        m_isPaused.store(false, std::memory_order_release);
     }
-    const LONGLONG pauseDuration = now - m_pauseStart;
-    const LONGLONG totalPause = m_pauseOffset.fetch_add(
-        pauseDuration, std::memory_order_acq_rel) + pauseDuration;
-    m_isPaused = false;
     LogFmt("[CaptureEngine] resumed (pauseOffset=%.3fs)\n",
            totalPause / 10'000'000.0);
 }

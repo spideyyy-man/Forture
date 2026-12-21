@@ -3,6 +3,10 @@
 namespace forture::capture::timing {
 inline constexpr std::int64_t kHnsPerSecond = 10'000'000;
 
+constexpr bool ShouldWriteSample(bool writerAvailable, bool paused, bool stopping) {
+    return writerAvailable && !paused && !stopping;
+}
+
 // Preserve real capture-time gaps (dropped callbacks) while preventing duplicate
 // or too-close timestamps from violating the encoder's minimum frame interval.
 constexpr std::int64_t ComputeVideoSamplePts(std::int64_t capturePts, std::int64_t previousPts, std::int64_t frameDurationHns) {
