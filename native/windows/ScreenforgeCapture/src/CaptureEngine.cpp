@@ -723,7 +723,7 @@ void CaptureEngine::AudioCaptureLoop() {
         // the system QPC epoch. Remove the session origin and paused intervals
         // to align audio with video. A valid discontinuity keeps its real time gap.
         LONGLONG packetPts = 0;
-        if (!timing::ComputeAudioPacketPts(
+        if (!forture::capture::timing::ComputeAudioPacketPts(
                 qpcPos, timestampError, m_sessionStartHns,
                 m_pauseOffset.load(std::memory_order_acquire),
                 lastAudioEndPts, packetPts)) {
@@ -859,7 +859,7 @@ void CaptureEngine::OnFrameArrived(
 
     if (!m_sessionStarted) {
         QueryPerformanceCounter(&m_sessionStart);
-        m_sessionStartHns = timing::QpcTicksToHns(
+        m_sessionStartHns = forture::capture::timing::QpcTicksToHns(
             static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
         m_sessionStarted = true;
     }
@@ -955,7 +955,7 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
                     // Establish the session clock before any frame or audio write
                     // can call NowHns(). Publish it before the ready flag.
                     QueryPerformanceCounter(&m_sessionStart);
-                    m_sessionStartHns = timing::QpcTicksToHns(
+                    m_sessionStartHns = forture::capture::timing::QpcTicksToHns(
                         static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
                     m_sessionStarted.store(true, std::memory_order_relaxed);
                     m_sinkWriterReady.store(true, std::memory_order_release);
@@ -1106,7 +1106,7 @@ void CaptureEngine::Resume() {
         // Publish the absolute resume edge before clearing the paused flag so
         // the audio thread can reject packets captured during the paused interval.
         m_resumeBoundaryHns.store(
-            timing::QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
+            forture::capture::timing::QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
             std::memory_order_release);
         m_discardNextUncertainAudioPacket.store(true, std::memory_order_release);
     }
