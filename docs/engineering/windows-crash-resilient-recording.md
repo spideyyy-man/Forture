@@ -1,6 +1,6 @@
 ﻿# ADR: Crash-resilient Windows recording container
 
-- **Status:** Production integration in progress; synthetic crash/remux proof passes, hardware and recovery-window validation remain open
+- **Status:** Production integration landed and passed its initial Windows/native and application checks; expanded stress and hardware validation remain open
 - **Date:** 2026-12-21
 - **Scope:** Windows screen/audio capture written by Media Foundation
 
@@ -17,7 +17,8 @@ This means recovery is fundamentally limited when the process or machine termina
 3. Microsoft also exposes MFCreateFMPEG4MediaSink, explicitly documented as creating a media sink for fragmented MP4. Its byte stream must be writable and seekable. See [MFCreateFMPEG4MediaSink](https://learn.microsoft.com/en-us/windows/win32/api/mfidl/nf-mfidl-mfcreatefmpeg4mediasink).
 4. MF_MPEG4SINK_MOOV_BEFORE_MDAT only changes the placement of moov before mdat; Microsoft describes an additional copy/remux. It does not document periodic fragment commits. Do not treat it as a crash-safe substitute. See [MF_MPEG4SINK_MOOV_BEFORE_MDAT](https://learn.microsoft.com/en-us/windows/win32/medfound/mf-mpeg4sink-moov-before-mdat).
 5. FFmpeg documents that fragmented MP4 stores packet metadata alongside media fragments and can remain decodable after interrupted writing, with some compatibility trade-offs. See [FFmpeg MOV/MP4 fragmentation](https://ffmpeg.org/ffmpeg-formats.html#Fragmentation).
-6. Windows CI run [50863857707](https://github.com/spideyyy-man/ScreenForge/actions/runs/50863857707) passed forced termination with synthetic H.264/AAC and Media Foundation decode. Run [50867234737](https://github.com/spideyyy-man/ScreenForge/actions/runs/50867234737) passed the expanded probe: forced termination, FFmpeg interrupted-file recovery remux, fast-start remux of a normally finalized fragmented MP4, and a conventional MP4 baseline. Both remuxed outputs were decoded and checked for A/V start and duration alignment. This is synthetic CI evidence, not hardware capture validation.
+6. Windows CI run [50863857707](https://github.com/spideyyy-man/ScreenForge/actions/runs/50863857707) passed forced termination with synthetic H.264/AAC and Media Foundation decode. Run [50867234737](https://github.com/spideyyy-man/ScreenForge/actions/runs/50867234737) passed the expanded probe: forced termination, FFmpeg interrupted-file recovery remux, fast-start remux of a normally finalized fragmented MP4, and a conventional MP4 baseline. Both remuxed outputs were decoded and checked for A/V start and duration alignment.
+7. Windows CI run [50869774853](https://github.com/spideyyy-man/ScreenForge/actions/runs/50869774853) waited for three committed fragments before killing the writer. Media Foundation decoded 181 video and 285 audio samples from the interrupted file; FFmpeg recovery remux decoded the same 181 video and 285 audio samples. A/V start delta was about 33 ms and duration delta about 58.7 ms. The native tests passed; the separate ESLint job failed on two lint errors in the new audio-probe timeout code, now being corrected. This remains synthetic CI evidence, not hardware capture validation.
 
 ## Chosen implementation
 
@@ -29,13 +30,13 @@ Do not set `MF_MPEG4SINK_MOOV_BEFORE_MDAT` as a crash-recovery substitute. The p
 
 ## Implementation checkpoint
 
-The Windows-only child-process probe writes synthetic H.264/AAC through the same fragmented sink-writer attributes as production. Its parent kills the writer without `Finalize()` after a committed fragment, decodes the surviving file, remuxes it with the exact Electron recovery flags, and validates the recovered A/V streams. It also tests normal fragmented-MP4 finalization, the same `+faststart` remux used by Electron, and a conventional MP4 baseline. All native checks passed in run `50867234737`.
+The Windows-only child-process probe writes synthetic H.264/AAC through the same fragmented sink-writer attributes as production. Its parent waits for three committed fragments, kills the writer without `Finalize()`, decodes the surviving file, remuxes it with the exact Electron recovery flags, and validates the recovered A/V streams. In run `50869774853`, the interrupted input and recovered output both decoded 181 video and 285 audio samples. The probe also tests normal fragmented-MP4 finalization, the same `+faststart` remux used by Electron, and a conventional MP4 baseline.
 
-Production integration is now applied in `CaptureEngine::InitSinkWriter()` and the Electron stop/recovery path. The production commit still needs CI validation; no physical capture test has been performed.
+Production integration is applied in `CaptureEngine::InitSinkWriter()` and the Electron stop/recovery path. Commit `4221418` passed Windows native compilation/tests, ESLint, and application unit tests in run `50868397994`; export integration was still running when the branch advanced. The follow-up stress-test commit `cd30702` passed native tests but exposed two ESLint issues in the new audio-probe timeout, fixed in the current working tree. No physical capture test has been performed.
 
 ## Remaining validation
 
-1. Run the Windows build, native probe, ESLint, and application unit tests against the production integration commit.
+1. Re-run Windows build/native tests, ESLint, and application unit tests after the latest multi-fragment stress-test and timeout fixes.
 2. Test recordings shorter than two seconds, pause/resume timestamp gaps, optional/missing audio, and crashes at different points within a fragment.
 3. Measure the last readable timestamp before and after recovery to quantify actual lost media; the two-second minimum fragment duration is not yet a proven upper bound on loss because encoder/muxer buffering also matters.
 4. Exercise actual Windows hardware capture, including screen + WASAPI audio, long sessions, pause/resume, and abrupt process termination.

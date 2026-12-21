@@ -2510,19 +2510,23 @@ async function hasAudioStream(filePath: string): Promise<boolean> {
 
       let stderr = '';
       let settled = false;
-      let timeout: ReturnType<typeof setTimeout>;
+      const timeout = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        log.warn('[recording] audio stream probe timed out:', filePath);
+        proc.kill('SIGKILL');
+        resolve(false);
+      }, 8000);
       const finish = (hasAudio: boolean) => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         clearTimeout(timeout);
         resolve(hasAudio);
       };
-
-      timeout = setTimeout(() => {
-        log.warn('[recording] audio stream probe timed out:', filePath);
-        proc.kill('SIGKILL');
-        finish(false);
-      }, 8000);
 
       proc.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString();
