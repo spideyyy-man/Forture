@@ -61,4 +61,12 @@ include(CTest)
 if(BUILD_TESTING)
   add_executable(CaptureTimingTests tests/CaptureTimingTests.cpp)
   add_test(NAME CaptureTimingTests COMMAND CaptureTimingTests)
+
+  add_executable(FragmentedMp4CrashProbe tests/FragmentedMp4CrashProbe.cpp)
+  target_link_libraries(FragmentedMp4CrashProbe PRIVATE mf.lib mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib)
+  add_test(
+    NAME FragmentedMp4ForcedCrash
+    COMMAND FragmentedMp4CrashProbe "${CMAKE_CURRENT_BINARY_DIR}/fragmented-crash-probe.mp4"
+  )
+  set_tests_properties(FragmentedMp4ForcedCrash PROPERTIES TIMEOUT 30)
 endif()

@@ -1,6 +1,6 @@
 ﻿# ADR: Crash-resilient Windows recording container
 
-- **Status:** Proposed — implementation blocked on an executable Windows proof
+- **Status:** In progress — isolated Windows proof is being built in staged increments
 - **Date:** 2026-12-21
 - **Scope:** Windows screen/audio capture written by Media Foundation
 
@@ -23,6 +23,10 @@ This means recovery is fundamentally limited when the process or machine termina
 Prototype fragmented MP4 while retaining the existing capture and encode path. First evaluate setting MF_TRANSCODE_CONTAINERTYPE to MFTranscodeContainerType_FMPEG4 on the existing sink-writer attributes. If the sink-writer path does not actually emit independently committed fragments, evaluate explicitly creating MFCreateFMPEG4MediaSink and wrapping it with MFCreateSinkWriterFromMediaSink so the existing sample-writing/encoding architecture can remain intact.
 
 Do not add MF_MPEG4SINK_MOOV_BEFORE_MDAT as a presumed recovery fix. Do not change the production output format until the proof passes.
+
+## Implementation checkpoint
+
+The first isolated increment adds a Windows-only child-process probe that writes synthetic H.264 video through the existing sink-writer API with `MFTranscodeContainerType_FMPEG4` and a two-second minimum fragment duration. Its parent forcibly terminates the writer without calling `Finalize()` and checks that the surviving artifact contains both `moof` and `mdat` boxes. This is deliberately video-only: audio/A-V alignment, Media Foundation decode validation, normal-finalize comparison, and crash-window measurements remain follow-up increments. The production capture engine and its existing user edits are untouched.
 
 ## Required proof before production adoption
 
