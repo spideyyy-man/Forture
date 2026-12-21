@@ -7,6 +7,7 @@ import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { RecordingStreamManager, type RecordingStreamKind } from './stream-writer';
+import { waitForSuccessfulExit } from './process-exit';
 import type {
   AreaCrop,
   CursorEvent,
@@ -2599,19 +2600,8 @@ async function tryRecoverIncompleteCapture(inputPath: string): Promise<string | 
         ],
         { stdio: ['ignore', 'ignore', 'pipe'] },
       );
-      const timeout = setTimeout(() => {
-        proc.kill('SIGKILL');
-        reject(new Error('recovery timed out'));
-      }, 20000);
-      proc.once('close', (code) => {
-        clearTimeout(timeout);
-        if (code === 0) {
-          resolve();
-        } else {
-          reject(new Error(`recovery exited with code ${code}`));
-        }
-      });
-      proc.once('error', reject);
+
+      waitForSuccessfulExit(proc, 20000, 'recovery').then(resolve, reject);
     });
 
     if (await canReadVideoFrame(outputPath)) {
