@@ -80,4 +80,4 @@ jobs:
       - name: Run native capture timing regression tests
         env:
           SCREENFORGE_FFMPEG_PATH: ${{ github.workspace }}\native\bin\ffmpeg\win32-x64\ffmpeg.exe
-        run: ctest --test-dir build/native-windows -C Release --output-on-failure
+        run: ctest --test-dir build/native-windows -C Release --output-on-failure --verbose

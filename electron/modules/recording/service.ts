@@ -2509,17 +2509,32 @@ async function hasAudioStream(filePath: string): Promise<boolean> {
       });
 
       let stderr = '';
+      let settled = false;
+      let timeout: ReturnType<typeof setTimeout>;
+      const finish = (hasAudio: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        resolve(hasAudio);
+      };
+
+      timeout = setTimeout(() => {
+        log.warn('[recording] audio stream probe timed out:', filePath);
+        proc.kill('SIGKILL');
+        finish(false);
+      }, 8000);
+
       proc.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString();
       });
 
       proc.once('error', (error) => {
         log.warn('[recording] audio stream probe failed to spawn:', error);
-        resolve(false);
+        finish(false);
       });
 
       proc.once('close', () => {
-        resolve(/\bAudio:/.test(stderr));
+        finish(/\bAudio:/.test(stderr));
       });
     });
   } catch (error) {

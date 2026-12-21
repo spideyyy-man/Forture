@@ -111,13 +111,13 @@ int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd){
  Sleep(INFINITE);
  return 0;
 }
-bool HasBox(const std::wstring&path,const char*name){
+DWORD CountBoxes(const std::wstring&path,const char*name){
  HANDLE f=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
- if(f==INVALID_HANDLE_VALUE)return false;std::vector<char>b(1024*1024+3);DWORD carry=0;bool found=false;
+ if(f==INVALID_HANDLE_VALUE)return 0;std::vector<char>b(1024*1024+3);DWORD carry=0,count=0;
  for(;;){DWORD n=0;if(!ReadFile(f,b.data()+carry,1024*1024,&n,nullptr)||!n)break;DWORD total=carry+n;
-  for(DWORD i=0;i+4<=total;i++)if(!std::memcmp(b.data()+i,name,4)){found=true;break;}
-  if(found)break;carry=std::min<DWORD>(3,total);std::memmove(b.data(),b.data()+total-carry,carry);
- }CloseHandle(f);return found;
+  for(DWORD i=0;i+4<=total;i++)if(!std::memcmp(b.data()+i,name,4))++count;
+  carry=std::min<DWORD>(3,total);std::memmove(b.data(),b.data()+total-carry,carry);
+ }CloseHandle(f);return count;
 }
 bool ReadStream(IMFSourceReader*r,DWORD streamType,DWORD&count,
                 LONGLONG&firstTimestamp,LONGLONG&lastTimestamp){
@@ -215,7 +215,7 @@ bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
  DWORD video=0,audio=0;LONGLONG startDelta=0,durationDelta=0;
  const bool readable=Decode(outputPath,video,audio,startDelta,durationDelta);
  DeleteFileW(outputPath.c_str());
- if(!readable||video<30||audio<40){
+ if(!readable||video<120||audio<160){
   std::fprintf(stderr,"%s: FFmpeg output failed A/V decode/timing threshold (video=%lu audio=%lu start=%lld duration=%lld hns)\n",
                label,video,audio,startDelta,durationDelta);return false;
  }
@@ -240,9 +240,21 @@ int wmain(int argc,wchar_t**argv){
  if(!GetModuleFileNameW(nullptr,exe,MAX_PATH)){DeleteFileW(path.c_str());MFShutdown();return 22;}
  std::wstring cmd=Q(exe)+L" --writer "+Q(path);STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
  if(!CreateProcessW(exe,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)){std::fprintf(stderr,"CreateProcess: %lu\n",GetLastError());DeleteFileW(path.c_str());MFShutdown();return 23;}
- CloseHandle(pi.hThread);DWORD start=GetTickCount();bool moof=false;
- while(GetTickCount()-start<30000){if(HasBox(path,"moof")){moof=true;break;}DWORD ec=0;if(GetExitCodeProcess(pi.hProcess,&ec)&&ec!=STILL_ACTIVE){std::fprintf(stderr,"writer exited early: %lu\n",ec);break;}Sleep(250);}
- if(!moof){TerminateProcess(pi.hProcess,99);WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);std::fprintf(stderr,"No moof committed before timeout\n");DeleteFileW(path.c_str());MFShutdown();return 24;}
+ CloseHandle(pi.hThread);DWORD start=GetTickCount(),committedFragments=0;
+ while(GetTickCount()-start<30000){
+  committedFragments=CountBoxes(path,"moof");
+  if(committedFragments>=3)break;
+  DWORD ec=0;
+  if(GetExitCodeProcess(pi.hProcess,&ec)&&ec!=STILL_ACTIVE){
+   std::fprintf(stderr,"writer exited early: %lu\n",ec);break;
+  }
+  Sleep(250);
+ }
+ if(committedFragments<3){
+  TerminateProcess(pi.hProcess,99);WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);
+  std::fprintf(stderr,"Only %lu moof fragments committed before timeout; expected at least 3\n",committedFragments);
+  DeleteFileW(path.c_str());MFShutdown();return 24;
+ }
  if(!TerminateProcess(pi.hProcess,99)){std::fprintf(stderr,"TerminateProcess: %lu\n",GetLastError());WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);DeleteFileW(path.c_str());MFShutdown();return 25;}
  WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);Sleep(200);
  DWORD videoSamples=0,audioSamples=0;
@@ -253,8 +265,8 @@ int wmain(int argc,wchar_t**argv){
                videoSamples,audioSamples,avStartDelta,avDurationDelta);
   DeleteFileW(path.c_str());MFShutdown();return 26;
  }
- std::printf("PASS: interrupted fragmented MP4 decoded video=%lu audio=%lu; A/V start delta=%lld duration delta=%lld hns\n",
-             videoSamples,audioSamples,avStartDelta,avDurationDelta);
+ std::printf("PASS: interrupted fragmented MP4 after %lu committed fragments decoded video=%lu audio=%lu; A/V start delta=%lld duration delta=%lld hns\n",
+             committedFragments,videoSamples,audioSamples,avStartDelta,avDurationDelta);
  wchar_t ffmpegPath[MAX_PATH]{};
  const DWORD ffmpegPathLength=GetEnvironmentVariableW(L"SCREENFORGE_FFMPEG_PATH",ffmpegPath,MAX_PATH);
  bool recoveryPassed=true;
