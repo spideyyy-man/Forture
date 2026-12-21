@@ -6,6 +6,7 @@
     "mouseData": [],
     "duration": 3,
     "startTime": 1700000000000,
+    "hasEmbeddedAudio": true,
     "recordingArea": {
       "x": 0,
       "y": 0,
