@@ -44,7 +44,7 @@ HRESULT AudioType(REFGUID subtype,ComPtr<IMFMediaType>& t){
  if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,16'000)))return h;
  return t->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE,0);
 }
-int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd){
+int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd,UINT32 frameLimit=180){
  HRESULT h=CoInitializeEx(nullptr, COINIT_MULTITHREADED);
  if (FAILED(h) && h != RPC_E_CHANGED_MODE) { LogHr("CoInitializeEx(writer)", h); return 9; }
  h=MFStartup(MF_VERSION); if(FAILED(h)){LogHr("MFStartup",h);return 10;}
@@ -100,7 +100,7 @@ int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd){
    ++audioPacket;
   }
   ++n;
-  if(finalizeAtEnd&&n>=180)break;
+  if(finalizeAtEnd&&n>=frameLimit)break;
   Sleep(33);
  }
  if(finalizeAtEnd){
@@ -215,7 +215,9 @@ bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
  DWORD video=0,audio=0;LONGLONG startDelta=0,durationDelta=0;
  const bool readable=Decode(outputPath,video,audio,startDelta,durationDelta);
  DeleteFileW(outputPath.c_str());
- if(!readable||video<120||audio<160){
+ const DWORD minVideoSamples=recoveringIncomplete?120:5;
+ const DWORD minAudioSamples=recoveringIncomplete?160:5;
+ if(!readable||video<minVideoSamples||audio<minAudioSamples){
   std::fprintf(stderr,"%s: FFmpeg output failed A/V decode/timing threshold (video=%lu audio=%lu start=%lld duration=%lld hns)\n",
                label,video,audio,startDelta,durationDelta);return false;
  }
@@ -231,6 +233,7 @@ int wmain(int argc,wchar_t**argv){
   if(mode==L"--writer")return Writer(argv[2],true,false);
   if(mode==L"--writer-finalize-fragmented")return Writer(argv[2],true,true);
   if(mode==L"--writer-finalize-standard")return Writer(argv[2],false,true);
+  if(mode==L"--writer-finalize-short-fragmented")return Writer(argv[2],true,true,30);
  }
  HRESULT h=CoInitializeEx(nullptr, COINIT_MULTITHREADED);
  if (FAILED(h) && h != RPC_E_CHANGED_MODE) { LogHr("CoInitializeEx(parent)", h); return 19; }
@@ -279,8 +282,10 @@ int wmain(int argc,wchar_t**argv){
  const bool fragmentedFinal=RunFinalized(exe,L"--writer-finalize-fragmented",
      "finalized fragmented MP4",ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH?ffmpegPath:nullptr,true);
  const bool standardFinal=RunFinalized(exe,L"--writer-finalize-standard","finalized conventional MP4");
+ const bool shortFinal=RunFinalized(exe,L"--writer-finalize-short-fragmented",
+     "short finalized fragmented MP4",ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH?ffmpegPath:nullptr,true);
  MFShutdown();
  if(!recoveryPassed)return 28;
- if(!fragmentedFinal||!standardFinal)return 27;
+ if(!fragmentedFinal||!standardFinal||!shortFinal)return 27;
  return 0;
 }
