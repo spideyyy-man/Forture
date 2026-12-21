@@ -183,6 +183,39 @@ bool RunFinalized(const wchar_t*executable,const wchar_t*mode,const char*label){
              label,video,audio,startDelta,durationDelta);
  return true;
 }
+bool RunFfmpegRecovery(const std::wstring&inputPath,const wchar_t*ffmpegPath){
+ wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
+ if(!GetTempPathW(MAX_PATH,dir)||!GetTempFileNameW(dir,L"sfr",0,temp)){
+  std::fprintf(stderr,"FFmpeg recovery: could not create temp path\n");return false;
+ }
+ std::wstring outputPath=temp;outputPath+=L".mp4";DeleteFileW(temp);
+ std::wstring command=Q(ffmpegPath)+L" -y -fflags +igndts+discardcorrupt -i "+Q(inputPath)+
+                      L" -c copy -movflags +faststart "+Q(outputPath);
+ STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
+ if(!CreateProcessW(ffmpegPath,command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,
+                    nullptr,nullptr,&si,&pi)){
+  std::fprintf(stderr,"FFmpeg recovery: CreateProcess failed: %lu\n",GetLastError());
+  DeleteFileW(outputPath.c_str());return false;
+ }
+ CloseHandle(pi.hThread);
+ DWORD wait=WaitForSingleObject(pi.hProcess,30'000),exitCode=STILL_ACTIVE;
+ if(wait==WAIT_TIMEOUT){TerminateProcess(pi.hProcess,97);WaitForSingleObject(pi.hProcess,5'000);}
+ GetExitCodeProcess(pi.hProcess,&exitCode);CloseHandle(pi.hProcess);
+ if(wait!=WAIT_OBJECT_0||exitCode!=0){
+  std::fprintf(stderr,"FFmpeg recovery remux failed (wait=%lu exit=%lu)\n",wait,exitCode);
+  DeleteFileW(outputPath.c_str());return false;
+ }
+ DWORD video=0,audio=0;LONGLONG startDelta=0,durationDelta=0;
+ const bool readable=Decode(outputPath,video,audio,startDelta,durationDelta);
+ DeleteFileW(outputPath.c_str());
+ if(!readable||video<30||audio<40){
+  std::fprintf(stderr,"FFmpeg remux output failed recovery threshold/A/V timing (video=%lu audio=%lu start=%lld duration=%lld hns)\n",
+               video,audio,startDelta,durationDelta);return false;
+ }
+ std::printf("PASS: FFmpeg recovered interrupted capture; video=%lu audio=%lu start delta=%lld duration delta=%lld hns\n",
+             video,audio,startDelta,durationDelta);
+ return true;
+}
 std::wstring Q(const std::wstring&s){return L"\""+s+L"\"";}
 }
 int wmain(int argc,wchar_t**argv){
@@ -208,17 +241,26 @@ int wmain(int argc,wchar_t**argv){
  DWORD videoSamples=0,audioSamples=0;
  LONGLONG avStartDelta=0,avDurationDelta=0;
  bool ok=Decode(path,videoSamples,audioSamples,avStartDelta,avDurationDelta);
- DeleteFileW(path.c_str());
  if(!ok){
   std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or timing: video=%lu audio=%lu startDelta=%lld durationDelta=%lld hns\n",
                videoSamples,audioSamples,avStartDelta,avDurationDelta);
-  MFShutdown();return 26;
+  DeleteFileW(path.c_str());MFShutdown();return 26;
  }
  std::printf("PASS: interrupted fragmented MP4 decoded video=%lu audio=%lu; A/V start delta=%lld duration delta=%lld hns\n",
              videoSamples,audioSamples,avStartDelta,avDurationDelta);
+ wchar_t ffmpegPath[MAX_PATH]{};
+ const DWORD ffmpegPathLength=GetEnvironmentVariableW(L"SCREENFORGE_FFMPEG_PATH",ffmpegPath,MAX_PATH);
+ bool recoveryPassed=true;
+ if(ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH){
+  recoveryPassed=RunFfmpegRecovery(path,ffmpegPath);
+ }else{
+  std::printf("SKIP: SCREENFORGE_FFMPEG_PATH is not configured; FFmpeg recovery remux was not exercised\n");
+ }
+ DeleteFileW(path.c_str());
  const bool fragmentedFinal=RunFinalized(exe,L"--writer-finalize-fragmented","finalized fragmented MP4");
  const bool standardFinal=RunFinalized(exe,L"--writer-finalize-standard","finalized conventional MP4");
  MFShutdown();
+ if(!recoveryPassed)return 28;
  if(!fragmentedFinal||!standardFinal)return 27;
  return 0;
 }
