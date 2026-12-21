@@ -518,16 +518,30 @@ HRESULT CaptureEngine::SetupFramePool(
 // ── MF sink writer ────────────────────────────────────────────────────────────
 
 HRESULT CaptureEngine::InitSinkWriter(UINT32 w, UINT32 h) {
-    // Attributes: enable hardware encoding via DXGI device manager.
+    // Keep committed media fragments independently readable if the capture
+    // process is interrupted before Finalize(). Electron remuxes the finalized
+    // fragmented MP4 to a conventional fast-start MP4 for downstream consumers.
+    constexpr UINT64 kFragmentDurationHns = 20'000'000ULL; // 2 seconds
+
     winrt::com_ptr<IMFAttributes> pAttr;
-    HRESULT hr = MFCreateAttributes(pAttr.put(), 4);
+    HRESULT hr = MFCreateAttributes(pAttr.put(), 5);
     if (FAILED(hr)) return hr;
-    pAttr->SetUnknown(MF_SINK_WRITER_D3D_MANAGER, m_dxgiMgr.get());
-    pAttr->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, TRUE);
+
+    hr = pAttr->SetUnknown(MF_SINK_WRITER_D3D_MANAGER, m_dxgiMgr.get());
+    if (FAILED(hr)) return hr;
+    hr = pAttr->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, TRUE);
+    if (FAILED(hr)) return hr;
+
     // Disable WriteSample back-pressure so the WGC callback thread never blocks.
     // Without this, a slow encoder stalls OnFrameArrived and causes WGC to drop frames.
     // The Finalize timeout below handles the resulting queue drain time.
-    pAttr->SetUINT32(MF_SINK_WRITER_DISABLE_THROTTLING, TRUE);
+    hr = pAttr->SetUINT32(MF_SINK_WRITER_DISABLE_THROTTLING, TRUE);
+    if (FAILED(hr)) return hr;
+
+    hr = pAttr->SetGUID(MF_TRANSCODE_CONTAINERTYPE, MFTranscodeContainerType_FMPEG4);
+    if (FAILED(hr)) return hr;
+    hr = pAttr->SetUINT64(MF_MPEG4SINK_MIN_FRAGMENT_DURATION, kFragmentDurationHns);
+    if (FAILED(hr)) return hr;
 
     hr = MFCreateSinkWriterFromURL(
         m_cfg.outputPath.c_str(), nullptr, pAttr.get(), m_sinkWriter.put());

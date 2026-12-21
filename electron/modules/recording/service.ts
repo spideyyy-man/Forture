@@ -1334,8 +1334,8 @@ async function stopNativeCapture(): Promise<string> {
         return;
       }
 
-      // On Windows the IMFSinkWriter may have been interrupted before writing the moov
-      // atom, leaving the MP4 unreadable. Attempt to recover whatever frames were written.
+      // On Windows the fragmented MP4 writer may have been interrupted while writing
+      // a fragment. Recover the independently committed fragments and discard a corrupt tail.
       if (process.platform === 'win32') {
         const recoveredPath = await tryRecoverIncompleteCapture(outPath);
         if (recoveredPath) {
@@ -1488,10 +1488,9 @@ export async function abortRecordingStreamsForSender(senderId: number): Promise<
 }
 
 /**
- * Remuxes an MP4 produced by IMFSinkWriter (moov at end) so the moov atom sits at
- * the front of the file. Chromium's FFmpeg demuxer fails to seek these files when
- * moov is at the end; faststart eliminates that backward seek entirely.
- * No re-encoding — pure container remux, completes in < 1 s.
+ * Remuxes the finalized fragmented MP4 from the Windows IMFSinkWriter into a
+ * conventional fast-start MP4 for Chromium and downstream export consumers.
+ * No re-encoding — this is a container-only remux that consolidates the fragments.
  */
 async function faststartMp4(inputPath: string): Promise<string> {
   const outputPath = createTempPath('screenforge-fs', 'mp4');
@@ -2582,6 +2581,7 @@ async function probeMediaDurationMs(filePath: string): Promise<number | null> {
 async function tryRecoverIncompleteCapture(inputPath: string): Promise<string | null> {
   const outputPath = createTempPath('screenforge-recovered', 'mp4');
   try {
+    const inputHasAudio = await hasAudioStream(inputPath);
     const bin = await getFFmpegPath();
     await new Promise<void>((resolve, reject) => {
       const proc = spawn(
@@ -2604,8 +2604,17 @@ async function tryRecoverIncompleteCapture(inputPath: string): Promise<string | 
       waitForSuccessfulExit(proc, 20000, 'recovery').then(resolve, reject);
     });
 
-    if (await canReadVideoFrame(outputPath)) {
-      log.info('[native:capture] incomplete capture recovered via FFmpeg remux:', outputPath);
+    const hasReadableVideo = await canReadVideoFrame(outputPath);
+    const outputHasAudio = inputHasAudio ? await hasAudioStream(outputPath) : false;
+    if (inputHasAudio && !outputHasAudio) {
+      log.warn('[native:capture] recovered video is missing its original audio stream');
+    }
+
+    if (hasReadableVideo) {
+      log.info('[native:capture] incomplete capture recovered via FFmpeg remux:', {
+        outputPath,
+        preservedAudio: inputHasAudio && outputHasAudio,
+      });
       return outputPath;
     }
   } catch (err) {
