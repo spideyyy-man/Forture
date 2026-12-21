@@ -26,7 +26,9 @@ echo "${EXPECTED_SHA256}  $TMP_DIR/ffmpeg.zip" | sha256sum --check --strict
 if command -v unzip >/dev/null 2>&1; then
   unzip -q "$TMP_DIR/ffmpeg.zip" -d "$TMP_DIR"
 elif command -v powershell.exe >/dev/null 2>&1; then
-  powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath (cygpath -w '$TMP_DIR/ffmpeg.zip') -DestinationPath (cygpath -w '$TMP_DIR') -Force"
+  ZIP_PATH_WIN=$(cygpath -w "$TMP_DIR/ffmpeg.zip")
+  DEST_PATH_WIN=$(cygpath -w "$TMP_DIR")
+  powershell.exe -NoProfile -NonInteractive -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('$ZIP_PATH_WIN', '$DEST_PATH_WIN')"
 else
   echo "Neither unzip nor powershell.exe is available to extract the Windows FFmpeg archive." >&2
   exit 1
