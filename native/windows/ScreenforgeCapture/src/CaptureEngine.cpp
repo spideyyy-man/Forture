@@ -887,10 +887,8 @@ void CaptureEngine::OnFrameArrived(
             // compress video time while audio continues, causing A/V drift.
             // NowHns() also removes paused intervals, matching the audio sample clock.
             LONGLONG dur = 10'000'000LL / m_cfg.fps;
-            LONGLONG pts = NowHns();
-            if (m_lastVideoPts >= 0 && pts < m_lastVideoPts + dur) {
-                pts = m_lastVideoPts + dur;
-            }
+            LONGLONG pts = forture::capture::timing::ComputeVideoSamplePts(
+                NowHns(), m_lastVideoPts, dur);
             pSample->SetSampleTime(pts);
             pSample->SetSampleDuration(dur);
 

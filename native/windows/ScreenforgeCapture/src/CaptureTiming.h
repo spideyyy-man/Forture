@@ -2,6 +2,14 @@
 #include <cstdint>
 namespace forture::capture::timing {
 inline constexpr std::int64_t kHnsPerSecond = 10'000'000;
+
+// Preserve real capture-time gaps (dropped callbacks) while preventing duplicate
+// or too-close timestamps from violating the encoder's minimum frame interval.
+constexpr std::int64_t ComputeVideoSamplePts(std::int64_t capturePts, std::int64_t previousPts, std::int64_t frameDurationHns) {
+    if (previousPts < 0 || frameDurationHns <= 0) return capturePts;
+    const auto minimumNextPts = previousPts + frameDurationHns;
+    return capturePts < minimumNextPts ? minimumNextPts : capturePts;
+}
 constexpr std::int64_t QpcTicksToHns(std::uint64_t ticks, std::int64_t frequency) {
     if (frequency <= 0) return 0;
     const auto freq = static_cast<std::uint64_t>(frequency);
