@@ -9,6 +9,16 @@ constexpr std::int64_t QpcTicksToHns(std::uint64_t ticks, std::int64_t frequency
     const auto remainder = ticks % freq;
     return static_cast<std::int64_t>(wholeSeconds * static_cast<std::uint64_t>(kHnsPerSecond) + remainder * static_cast<std::uint64_t>(kHnsPerSecond) / freq);
 }
+
+// Use the same absolute QPC epoch conversion as WASAPI packet positions.
+constexpr std::int64_t QpcElapsedHns(std::uint64_t currentTicks, std::uint64_t startTicks, std::int64_t frequency) {
+    if (frequency <= 0 || currentTicks < startTicks) return 0;
+    return QpcTicksToHns(currentTicks, frequency) - QpcTicksToHns(startTicks, frequency);
+}
+
+constexpr std::int64_t ComputeSessionPts(std::uint64_t currentTicks, std::uint64_t startTicks, std::int64_t frequency, std::int64_t pauseOffsetHns) {
+    return QpcElapsedHns(currentTicks, startTicks, frequency) - pauseOffsetHns;
+}
 // Reject pre-session timestamps; use the previous packet end for uncertain or overlapping packets.
 constexpr bool ComputeAudioPacketPts(std::uint64_t qpcPositionHns, bool timestampError, std::int64_t sessionStartHns, std::int64_t pauseOffsetHns, std::int64_t previousEndPts, std::int64_t& packetPts) {
     packetPts = previousEndPts;

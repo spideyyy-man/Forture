@@ -7,6 +7,15 @@ int main() {
  std::int64_t p=0; bool ok=true;
  ok &= Check(QpcTicksToHns(25'000'000,10'000'000)==25'000'000,"QPC conversion");
  ok &= Check(QpcTicksToHns(1,0)==0,"invalid frequency");
+ ok &= Check(QpcElapsedHns(15'000'000,10'000'000,10'000'000)==5'000'000,"elapsed QPC conversion");
+ ok &= Check(QpcElapsedHns(9,10,10)==0,"counter before session origin");
+ ok &= Check(ComputeSessionPts(160'000'000,100'000'000,10'000'000,20'000'000)==40'000'000,"video session PTS after pause");
+ // Two pause/resume cycles: 3 s + 2 s removed from the active timeline.
+ constexpr std::int64_t firstPause = QpcElapsedHns(150'000'000,100'000'000,10'000'000) - QpcElapsedHns(120'000'000,100'000'000,10'000'000);
+ constexpr std::int64_t secondPause = QpcElapsedHns(200'000'000,100'000'000,10'000'000) - QpcElapsedHns(180'000'000,100'000'000,10'000'000);
+ constexpr std::int64_t totalPause = firstPause + secondPause;
+ ok &= Check(totalPause==50'000'000,"repeated pause accumulation");
+ ok &= Check(ComputeSessionPts(210'000'000,100'000'000,10'000'000,totalPause)==60'000'000,"timeline continuity after repeated resume");
  ok &= Check(ComputeAudioPacketPts(105'000'000,false,100'000'000,2'000'000,0,p)&&p==3'000'000,"pause offset");
  ok &= Check(ComputeAudioPacketPts(130'000'000,false,100'000'000,20'000'000,5'000'000,p)&&p==10'000'000,"post-pause packet");
  ok &= Check(ComputeAudioPacketPts(105'000'000,true,100'000'000,20'000'000,700'000,p)&&p==700'000,"uncertain timestamp");

@@ -180,10 +180,12 @@ CaptureEngine::~CaptureEngine() {
 LONGLONG CaptureEngine::NowHns() const {
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
-    LONGLONG elapsed = now.QuadPart - m_sessionStart.QuadPart;
-    // Convert from perf ticks to 100-ns units, subtract accumulated pause time.
-    return (LONGLONG)((double)elapsed / m_perfFreq.QuadPart * 10'000'000.0)
-           - m_pauseOffset.load(std::memory_order_acquire);
+    // Use the same integer QPC epoch conversion as WASAPI audio timestamps.
+    return forture::capture::timing::ComputeSessionPts(
+        static_cast<UINT64>(now.QuadPart),
+        static_cast<UINT64>(m_sessionStart.QuadPart),
+        m_perfFreq.QuadPart,
+        m_pauseOffset.load(std::memory_order_acquire));
 }
 
 // ── D3D init ──────────────────────────────────────────────────────────────────
@@ -1101,8 +1103,10 @@ void CaptureEngine::Resume() {
     {
         LARGE_INTEGER li;
         QueryPerformanceCounter(&li);
-        now = (LONGLONG)((double)(li.QuadPart - m_sessionStart.QuadPart)
-                         / m_perfFreq.QuadPart * 10'000'000.0);
+        now = forture::capture::timing::QpcElapsedHns(
+            static_cast<UINT64>(li.QuadPart),
+            static_cast<UINT64>(m_sessionStart.QuadPart),
+            m_perfFreq.QuadPart);
         // Publish the absolute resume edge before clearing the paused flag so
         // the audio thread can reject packets captured during the paused interval.
         m_resumeBoundaryHns.store(
