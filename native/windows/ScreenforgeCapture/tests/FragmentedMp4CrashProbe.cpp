@@ -16,7 +16,9 @@
 using Microsoft::WRL::ComPtr;
 namespace {
 constexpr UINT32 W=640,H=360,FPS=30;
+constexpr UINT32 AUDIO_RATE=48'000,AUDIO_CHANNELS=2,AUDIO_PACKET_FRAMES=480;
 constexpr LONGLONG FRAME_HNS=10'000'000LL/FPS;
+constexpr LONGLONG AUDIO_PACKET_HNS=100'000;
 void LogHr(const char* s,HRESULT h){std::fprintf(stderr,"%s: 0x%08lx\n",s,(unsigned long)h);}
 HRESULT VideoType(REFGUID subtype,ComPtr<IMFMediaType>& t){
  HRESULT h=MFCreateMediaType(&t); if(FAILED(h))return h;
@@ -26,6 +28,20 @@ HRESULT VideoType(REFGUID subtype,ComPtr<IMFMediaType>& t){
  if(FAILED(h=MFSetAttributeRatio(t.Get(),MF_MT_FRAME_RATE,FPS,1)))return h;
  if(FAILED(h=MFSetAttributeRatio(t.Get(),MF_MT_PIXEL_ASPECT_RATIO,1,1)))return h;
  return t->SetUINT32(MF_MT_INTERLACE_MODE,MFVideoInterlace_Progressive);
+}
+HRESULT AudioType(REFGUID subtype,ComPtr<IMFMediaType>& t){
+ HRESULT h=MFCreateMediaType(&t);if(FAILED(h))return h;
+ if(FAILED(h=t->SetGUID(MF_MT_MAJOR_TYPE,MFMediaType_Audio)))return h;
+ if(FAILED(h=t->SetGUID(MF_MT_SUBTYPE,subtype)))return h;
+ if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,AUDIO_RATE)))return h;
+ if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS,AUDIO_CHANNELS)))return h;
+ if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE,16)))return h;
+ if(IsEqualGUID(subtype,MFAudioFormat_PCM)){
+  if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT,AUDIO_CHANNELS*2)))return h;
+  return t->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,AUDIO_RATE*AUDIO_CHANNELS*2);
+ }
+ if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,16'000)))return h;
+ return t->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE,0);
 }
 int Writer(const wchar_t* path){
  HRESULT h=CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -44,9 +60,16 @@ int Writer(const wchar_t* path){
  DWORD stream=0;if(SUCCEEDED(h))h=sw->AddStream(out.Get(),&stream);
  ComPtr<IMFMediaType>in;if(SUCCEEDED(h))h=VideoType(MFVideoFormat_RGB32,in);
  if(SUCCEEDED(h))h=sw->SetInputMediaType(stream,in.Get(),nullptr);
+ ComPtr<IMFMediaType>audioOut,audioIn;DWORD audioStream=0;
+ if(SUCCEEDED(h))h=AudioType(MFAudioFormat_AAC,audioOut);
+ if(SUCCEEDED(h))h=sw->AddStream(audioOut.Get(),&audioStream);
+ if(SUCCEEDED(h))h=AudioType(MFAudioFormat_PCM,audioIn);
+ if(SUCCEEDED(h))h=sw->SetInputMediaType(audioStream,audioIn.Get(),nullptr);
  if(SUCCEEDED(h))h=sw->BeginWriting();
  if(FAILED(h)){LogHr("configure writer",h);sw.Reset();MFShutdown();return 13;}
- const DWORD bytes=W*H*4;std::vector<BYTE>pixels(bytes);std::uint64_t n=0;
+ const DWORD bytes=W*H*4;std::vector<BYTE>pixels(bytes);
+ std::vector<std::int16_t>pcm(AUDIO_PACKET_FRAMES*AUDIO_CHANNELS);
+ std::uint64_t n=0,audioPacket=0;
  for(;;){
   BYTE v=(BYTE)((n*3)%220);for(size_t i=0;i<pixels.size();i+=4){pixels[i]=v;pixels[i+1]=(BYTE)((v+70)%255);pixels[i+2]=(BYTE)((v+130)%255);pixels[i+3]=255;}
   ComPtr<IMFMediaBuffer>b;h=MFCreateMemoryBuffer(bytes,&b);BYTE*p=nullptr;
@@ -57,7 +80,24 @@ int Writer(const wchar_t* path){
   if(SUCCEEDED(h))h=s->SetSampleTime((LONGLONG)n*FRAME_HNS);
   if(SUCCEEDED(h))h=s->SetSampleDuration(FRAME_HNS);
   if(SUCCEEDED(h))h=sw->WriteSample(stream,s.Get());
-  if(FAILED(h)){LogHr("WriteSample",h);return 14;}++n;Sleep(33);
+  if(FAILED(h)){LogHr("WriteSample(video)",h);return 14;}
+  while((audioPacket+1)*AUDIO_PACKET_HNS<=(n+1)*FRAME_HNS){
+   for(UINT32 i=0;i<AUDIO_PACKET_FRAMES;i++){
+    const std::int16_t value=((audioPacket*AUDIO_PACKET_FRAMES+i)/24)%2?6000:-6000;
+    pcm[i*2]=value;pcm[i*2+1]=value;
+   }
+   ComPtr<IMFMediaBuffer>ab;h=MFCreateMemoryBuffer(static_cast<DWORD>(pcm.size()*sizeof(std::int16_t)),&ab);
+   BYTE*ap=nullptr;if(SUCCEEDED(h))h=ab->Lock(&ap,nullptr,nullptr);
+   if(SUCCEEDED(h)){std::memcpy(ap,pcm.data(),pcm.size()*sizeof(std::int16_t));ab->Unlock();h=ab->SetCurrentLength(static_cast<DWORD>(pcm.size()*sizeof(std::int16_t)));}
+   ComPtr<IMFSample>as;if(SUCCEEDED(h))h=MFCreateSample(&as);
+   if(SUCCEEDED(h))h=as->AddBuffer(ab.Get());
+   if(SUCCEEDED(h))h=as->SetSampleTime(static_cast<LONGLONG>(audioPacket)*AUDIO_PACKET_HNS);
+   if(SUCCEEDED(h))h=as->SetSampleDuration(AUDIO_PACKET_HNS);
+   if(SUCCEEDED(h))h=sw->WriteSample(audioStream,as.Get());
+   if(FAILED(h)){LogHr("WriteSample(audio)",h);return 15;}
+   ++audioPacket;
+  }
+  ++n;Sleep(33);
  }
 }
 bool HasBox(const std::wstring&path,const char*name){
@@ -68,17 +108,33 @@ bool HasBox(const std::wstring&path,const char*name){
   if(found)break;carry=std::min<DWORD>(3,total);std::memmove(b.data(),b.data()+total-carry,carry);
  }CloseHandle(f);return found;
 }
-bool Decode(const std::wstring&path,DWORD&count){
- count=0;ComPtr<IMFSourceReader>r;HRESULT h=MFCreateSourceReaderFromURL(path.c_str(),nullptr,&r);
+bool ReadStream(IMFSourceReader*r,DWORD streamType,DWORD&count,LONGLONG&firstTimestamp){
+ count=0;firstTimestamp=-1;
+ for(DWORD i=0;i<500;i++){
+  DWORD stream=0,flags=0;LONGLONG ts=0;ComPtr<IMFSample>s;
+  HRESULT h=r->ReadSample(streamType,0,&stream,&flags,&ts,&s);
+  if(FAILED(h)){LogHr("ReadSample interrupted file",h);return false;}
+  if(flags&MF_SOURCE_READERF_ERROR)return false;
+  if(flags&MF_SOURCE_READERF_ENDOFSTREAM)break;
+  if(s){if(firstTimestamp<0)firstTimestamp=ts;++count;}
+  if(count>=5)return true;
+ }
+ return count>0;
+}
+bool Decode(const std::wstring&path,DWORD&videoCount,DWORD&audioCount,LONGLONG&avStartDelta){
+ videoCount=audioCount=0;avStartDelta=-1;
+ ComPtr<IMFSourceReader>r;HRESULT h=MFCreateSourceReaderFromURL(path.c_str(),nullptr,&r);
  if(FAILED(h)){LogHr("SourceReader after forced kill",h);return false;}
  h=r->SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS,FALSE);
  if(SUCCEEDED(h))h=r->SetStreamSelection(MF_SOURCE_READER_FIRST_VIDEO_STREAM,TRUE);
- if(FAILED(h))return false;
- for(DWORD i=0;i<500;i++){DWORD stream=0,flags=0;LONGLONG ts=0;ComPtr<IMFSample>s;
-  h=r->ReadSample(MF_SOURCE_READER_FIRST_VIDEO_STREAM,0,&stream,&flags,&ts,&s);
-  if(FAILED(h)){LogHr("ReadSample interrupted file",h);return false;}
-  if(flags&MF_SOURCE_READERF_ERROR)return false;if(flags&MF_SOURCE_READERF_ENDOFSTREAM)break;if(s)++count;if(count>=5)return true;
- }return count>0;
+ if(SUCCEEDED(h))h=r->SetStreamSelection(MF_SOURCE_READER_FIRST_AUDIO_STREAM,TRUE);
+ if(FAILED(h)){LogHr("select A/V streams",h);return false;}
+ LONGLONG videoStart=-1,audioStart=-1;
+ if(!ReadStream(r.Get(),MF_SOURCE_READER_FIRST_VIDEO_STREAM,videoCount,videoStart))return false;
+ if(!ReadStream(r.Get(),MF_SOURCE_READER_FIRST_AUDIO_STREAM,audioCount,audioStart))return false;
+ if(videoStart<0||audioStart<0)return false;
+ avStartDelta=videoStart>audioStart?videoStart-audioStart:audioStart-videoStart;
+ return videoCount>=5&&audioCount>=5&&avStartDelta<=1'000'000;
 }
 std::wstring Q(const std::wstring&s){return L"\""+s+L"\"";}
 }
@@ -96,7 +152,10 @@ int wmain(int argc,wchar_t**argv){
  while(GetTickCount()-start<30000){if(HasBox(path,"moof")){moof=true;break;}DWORD ec=0;if(GetExitCodeProcess(pi.hProcess,&ec)&&ec!=STILL_ACTIVE){std::fprintf(stderr,"writer exited early: %lu\n",ec);break;}Sleep(250);}
  if(!moof){TerminateProcess(pi.hProcess,99);WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);std::fprintf(stderr,"No moof committed before timeout\n");DeleteFileW(path.c_str());MFShutdown();return 24;}
  if(!TerminateProcess(pi.hProcess,99)){std::fprintf(stderr,"TerminateProcess: %lu\n",GetLastError());WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);DeleteFileW(path.c_str());MFShutdown();return 25;}
- WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);DWORD samples=0;bool ok=Decode(path,samples);
- DeleteFileW(path.c_str());MFShutdown();if(!ok){std::fprintf(stderr,"moof existed but no samples decoded after crash\n");return 26;}
- std::printf("PASS: decoded %lu video samples after abrupt writer termination\n",samples);return 0;
+ WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);Sleep(200);
+ DWORD videoSamples=0,audioSamples=0;LONGLONG avStartDelta=0;
+ bool ok=Decode(path,videoSamples,audioSamples,avStartDelta);
+ DeleteFileW(path.c_str());MFShutdown();
+ if(!ok){std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or start alignment: video=%lu audio=%lu delta=%lld hns\n",videoSamples,audioSamples,avStartDelta);return 26;}
+ std::printf("PASS: decoded video=%lu audio=%lu samples after abrupt termination; A/V start delta=%lld hns\n",videoSamples,audioSamples,avStartDelta);return 0;
 }
