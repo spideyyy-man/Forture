@@ -44,17 +44,18 @@ HRESULT AudioType(REFGUID subtype,ComPtr<IMFMediaType>& t){
  if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,16'000)))return h;
  return t->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE,0);
 }
-int Writer(const wchar_t* path){
+int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd){
  HRESULT h=CoInitializeEx(nullptr, COINIT_MULTITHREADED);
  if (FAILED(h) && h != RPC_E_CHANGED_MODE) { LogHr("CoInitializeEx(writer)", h); return 9; }
  h=MFStartup(MF_VERSION); if(FAILED(h)){LogHr("MFStartup",h);return 10;}
  ComPtr<IMFAttributes>a; h=MFCreateAttributes(&a,3);
- if(SUCCEEDED(h))h=a->SetGUID(MF_TRANSCODE_CONTAINERTYPE,MFTranscodeContainerType_FMPEG4);
+ if(SUCCEEDED(h))h=a->SetGUID(MF_TRANSCODE_CONTAINERTYPE,
+     fragmented?MFTranscodeContainerType_FMPEG4:MFTranscodeContainerType_MPEG4);
  if(SUCCEEDED(h))h=a->SetUINT32(MF_SINK_WRITER_DISABLE_THROTTLING,TRUE);
- if(SUCCEEDED(h))h=a->SetUINT64(MF_MPEG4SINK_MIN_FRAGMENT_DURATION,20'000'000ULL);
- if(FAILED(h)){LogHr("fragmented MP4 attributes",h);MFShutdown();return 11;}
+ if(SUCCEEDED(h)&&fragmented)h=a->SetUINT64(MF_MPEG4SINK_MIN_FRAGMENT_DURATION,20'000'000ULL);
+ if(FAILED(h)){LogHr("MP4 writer attributes",h);MFShutdown();return 11;}
  ComPtr<IMFSinkWriter>sw; h=MFCreateSinkWriterFromURL(path,nullptr,a.Get(),&sw);
- if(FAILED(h)){LogHr("Create FMPEG4 sink writer",h);MFShutdown();return 12;}
+ if(FAILED(h)){LogHr("Create MP4 sink writer",h);MFShutdown();return 12;}
  ComPtr<IMFMediaType>out; h=VideoType(MFVideoFormat_H264,out);
  if(SUCCEEDED(h))h=out->SetUINT32(MF_MT_AVG_BITRATE,2'000'000);
  if(SUCCEEDED(h))h=out->SetUINT32(MF_MT_MPEG2_PROFILE,eAVEncH264VProfile_Main);
@@ -98,8 +99,17 @@ int Writer(const wchar_t* path){
    if(FAILED(h)){LogHr("WriteSample(audio)",h);return 15;}
    ++audioPacket;
   }
-  ++n;Sleep(33);
+  ++n;
+  if(finalizeAtEnd&&n>=180)break;
+  Sleep(33);
  }
+ if(finalizeAtEnd){
+  h=sw->Finalize();
+  if(FAILED(h)){LogHr("Finalize MP4 writer",h);MFShutdown();return 16;}
+  sw.Reset();MFShutdown();CoUninitialize();return 0;
+ }
+ Sleep(INFINITE);
+ return 0;
 }
 bool HasBox(const std::wstring&path,const char*name){
  HANDLE f=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -139,10 +149,49 @@ bool Decode(const std::wstring&path,DWORD&videoCount,DWORD&audioCount,
  avDurationDelta=videoDuration>audioDuration?videoDuration-audioDuration:audioDuration-videoDuration;
  return videoCount>=5&&audioCount>=5&&avStartDelta<=1'000'000&&avDurationDelta<=1'500'000;
 }
+std::wstring Q(const std::wstring&s);
+bool RunFinalized(const wchar_t*executable,const wchar_t*mode,const char*label){
+ wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
+ if(!GetTempPathW(MAX_PATH,dir)||!GetTempFileNameW(dir,L"sfm",0,temp)){
+  std::fprintf(stderr,"%s: could not create temp path\n",label);return false;
+ }
+ std::wstring path=temp;path+=L".mp4";DeleteFileW(temp);
+ std::wstring command=Q(executable)+L" "+mode+L" "+Q(path);
+ STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
+ if(!CreateProcessW(executable,command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,
+                    nullptr,nullptr,&si,&pi)){
+  std::fprintf(stderr,"%s: CreateProcess failed: %lu\n",label,GetLastError());
+  DeleteFileW(path.c_str());return false;
+ }
+ CloseHandle(pi.hThread);
+ DWORD wait=WaitForSingleObject(pi.hProcess,30'000),exitCode=STILL_ACTIVE;
+ if(wait==WAIT_TIMEOUT){TerminateProcess(pi.hProcess,98);WaitForSingleObject(pi.hProcess,5'000);}
+ GetExitCodeProcess(pi.hProcess,&exitCode);CloseHandle(pi.hProcess);
+ if(wait!=WAIT_OBJECT_0||exitCode!=0){
+  std::fprintf(stderr,"%s: writer did not finalize cleanly (wait=%lu exit=%lu)\n",label,wait,exitCode);
+  DeleteFileW(path.c_str());return false;
+ }
+ Sleep(200);
+ DWORD video=0,audio=0;LONGLONG startDelta=0,durationDelta=0;
+ const bool readable=Decode(path,video,audio,startDelta,durationDelta);
+ DeleteFileW(path.c_str());
+ if(!readable){
+  std::fprintf(stderr,"%s: finalized file failed A/V decode/timing (video=%lu audio=%lu start=%lld duration=%lld hns)\n",
+               label,video,audio,startDelta,durationDelta);return false;
+ }
+ std::printf("PASS: %s decoded video=%lu audio=%lu; A/V start delta=%lld duration delta=%lld hns\n",
+             label,video,audio,startDelta,durationDelta);
+ return true;
+}
 std::wstring Q(const std::wstring&s){return L"\""+s+L"\"";}
 }
 int wmain(int argc,wchar_t**argv){
- if(argc==3&&std::wstring(argv[1])==L"--writer")return Writer(argv[2]);
+ if(argc==3){
+  const std::wstring mode=argv[1];
+  if(mode==L"--writer")return Writer(argv[2],true,false);
+  if(mode==L"--writer-finalize-fragmented")return Writer(argv[2],true,true);
+  if(mode==L"--writer-finalize-standard")return Writer(argv[2],false,true);
+ }
  HRESULT h=CoInitializeEx(nullptr, COINIT_MULTITHREADED);
  if (FAILED(h) && h != RPC_E_CHANGED_MODE) { LogHr("CoInitializeEx(parent)", h); return 19; }
  h=MFStartup(MF_VERSION);if(FAILED(h)){LogHr("MFStartup parent",h);return 20;}
@@ -159,7 +208,17 @@ int wmain(int argc,wchar_t**argv){
  DWORD videoSamples=0,audioSamples=0;
  LONGLONG avStartDelta=0,avDurationDelta=0;
  bool ok=Decode(path,videoSamples,audioSamples,avStartDelta,avDurationDelta);
- DeleteFileW(path.c_str());MFShutdown();
- if(!ok){std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or timing: video=%lu audio=%lu startDelta=%lld durationDelta=%lld hns\n",videoSamples,audioSamples,avStartDelta,avDurationDelta);return 26;}
- std::printf("PASS: decoded video=%lu audio=%lu samples after abrupt termination; A/V start delta=%lld duration delta=%lld hns\n",videoSamples,audioSamples,avStartDelta,avDurationDelta);return 0;
+ DeleteFileW(path.c_str());
+ if(!ok){
+  std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or timing: video=%lu audio=%lu startDelta=%lld durationDelta=%lld hns\n",
+               videoSamples,audioSamples,avStartDelta,avDurationDelta);
+  MFShutdown();return 26;
+ }
+ std::printf("PASS: interrupted fragmented MP4 decoded video=%lu audio=%lu; A/V start delta=%lld duration delta=%lld hns\n",
+             videoSamples,audioSamples,avStartDelta,avDurationDelta);
+ const bool fragmentedFinal=RunFinalized(exe,L"--writer-finalize-fragmented","finalized fragmented MP4");
+ const bool standardFinal=RunFinalized(exe,L"--writer-finalize-standard","finalized conventional MP4");
+ MFShutdown();
+ if(!fragmentedFinal||!standardFinal)return 27;
+ return 0;
 }
