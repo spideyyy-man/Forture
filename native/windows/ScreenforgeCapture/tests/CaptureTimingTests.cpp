@@ -32,8 +32,29 @@ int main() {
  constexpr std::int64_t totalPause = firstPause + secondPause;
  ok &= Check(totalPause==50'000'000,"repeated pause accumulation");
  ok &= Check(ComputeSessionPts(210'000'000,100'000'000,10'000'000,totalPause)==60'000'000,"timeline continuity after repeated resume");
+ // Stress the same pause-offset accumulation used by Resume() over 1,000 cycles.
+ // A 10 MHz QPC frequency keeps each synthetic tick exactly representable in HNS.
+ constexpr std::uint64_t stressFrequency = 10'000'000;
+ std::uint64_t stressCursor = 500'000'000;
+ std::int64_t stressPauseOffset = 0;
+ std::int64_t expectedStressPause = 0;
+ for (std::uint64_t cycle = 0; cycle < 1'000; ++cycle) {
+     const std::uint64_t pauseTicks = 10'000 + (cycle % 7) * 1'000;
+     const auto pauseHns = QpcElapsedHns(stressCursor + pauseTicks, stressCursor, static_cast<std::int64_t>(stressFrequency));
+     stressPauseOffset += pauseHns;
+     expectedStressPause += static_cast<std::int64_t>(pauseTicks);
+     stressCursor += pauseTicks + 25'000; // include active recording between pauses
+ }
+ ok &= Check(stressPauseOffset == expectedStressPause, "1,000 pause/resume cycles accumulate without loss");
+ const auto stressSessionPts = ComputeSessionPts(stressCursor, 500'000'000, static_cast<std::int64_t>(stressFrequency), stressPauseOffset);
+ ok &= Check(stressSessionPts == 25'000'000, "1,000 pause/resume cycles preserve active recording duration");
  ok &= Check(ComputeAudioPacketPts(105'000'000,false,100'000'000,2'000'000,0,p)&&p==3'000'000,"pause offset");
  ok &= Check(ComputeAudioPacketPts(130'000'000,false,100'000'000,20'000'000,5'000'000,p)&&p==10'000'000,"post-pause packet");
+ // A valid packet after a WASAPI discontinuity retains its measured gap.
+ ok &= Check(ComputeAudioPacketPts(150'000'000,false,100'000'000,20'000'000,10'000'000,p)&&p==30'000'000,"audio discontinuity preserves measured QPC gap");
+ // If the discontinuity packet has an unreliable timestamp, continue from the
+ // previous end rather than inventing a gap or moving the audio timeline backward.
+ ok &= Check(ComputeAudioPacketPts(150'000'000,true,100'000'000,20'000'000,10'000'000,p)&&p==10'000'000,"uncertain discontinuity packet resumes at previous audio end");
  ok &= Check(ComputeAudioPacketPts(105'000'000,true,100'000'000,20'000'000,700'000,p)&&p==700'000,"uncertain timestamp");
  ok &= Check(!ComputeAudioPacketPts(99'000'000,false,100'000'000,0,0,p),"pre-session packet");
  ok &= Check(ComputeAudioPacketPts(101'000'000,false,100'000'000,0,2'000'000,p)&&p==2'000'000,"monotonic clamp");
