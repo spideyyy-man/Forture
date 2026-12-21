@@ -17,6 +17,14 @@ int main() {
  ok &= Check(ComputeVideoSamplePts(2'000'000,2'000'000,0)==2'000'000,"invalid frame duration does not shift PTS");
  ok &= Check(QpcElapsedHns(15'000'000,10'000'000,10'000'000)==5'000'000,"elapsed QPC conversion");
  ok &= Check(QpcElapsedHns(9,10,10)==0,"counter before session origin");
+ // Four-hour synthetic session at a non-round QPC frequency: absolute epoch
+ // conversion must stay within one 100 ns tick instead of accumulating per-frame rounding.
+ constexpr std::uint64_t longFrequency = 10'000'003;
+ constexpr std::uint64_t longStart = 123'456'789;
+ constexpr std::uint64_t longElapsedTicks = longFrequency * 4ULL * 60ULL * 60ULL;
+ constexpr std::int64_t fourHoursHns = 4LL * 60LL * 60LL * kHnsPerSecond;
+ constexpr auto longElapsedHns = QpcElapsedHns(longStart + longElapsedTicks, longStart, static_cast<std::int64_t>(longFrequency));
+ ok &= Check(longElapsedHns >= fourHoursHns - 1 && longElapsedHns <= fourHoursHns + 1,"four-hour QPC session has no cumulative conversion drift");
  ok &= Check(ComputeSessionPts(160'000'000,100'000'000,10'000'000,20'000'000)==40'000'000,"video session PTS after pause");
  // Two pause/resume cycles: 3 s + 2 s removed from the active timeline.
  constexpr std::int64_t firstPause = QpcElapsedHns(150'000'000,100'000'000,10'000'000) - QpcElapsedHns(120'000'000,100'000'000,10'000'000);
