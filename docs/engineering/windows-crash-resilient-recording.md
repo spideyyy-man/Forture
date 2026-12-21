@@ -1,6 +1,6 @@
 ﻿# ADR: Crash-resilient Windows recording container
 
-- **Status:** In progress — isolated Windows proof is being built in staged increments
+- **Status:** Experimental proof validated for interrupted H.264/AAC decoding; production adoption pending compatibility and recovery-window tests
 - **Date:** 2026-12-21
 - **Scope:** Windows screen/audio capture written by Media Foundation
 
@@ -17,6 +17,7 @@ This means recovery is fundamentally limited when the process or machine termina
 3. Microsoft also exposes MFCreateFMPEG4MediaSink, explicitly documented as creating a media sink for fragmented MP4. Its byte stream must be writable and seekable. See [MFCreateFMPEG4MediaSink](https://learn.microsoft.com/en-us/windows/win32/api/mfidl/nf-mfidl-mfcreatefmpeg4mediasink).
 4. MF_MPEG4SINK_MOOV_BEFORE_MDAT only changes the placement of moov before mdat; Microsoft describes an additional copy/remux. It does not document periodic fragment commits. Do not treat it as a crash-safe substitute. See [MF_MPEG4SINK_MOOV_BEFORE_MDAT](https://learn.microsoft.com/en-us/windows/win32/medfound/mf-mpeg4sink-moov-before-mdat).
 5. FFmpeg documents that fragmented MP4 stores packet metadata alongside media fragments and can remain decodable after interrupted writing, with some compatibility trade-offs. See [FFmpeg MOV/MP4 fragmentation](https://ffmpeg.org/ffmpeg-formats.html#Fragmentation).
+6. Windows CI run [50863857707](https://github.com/spideyyy-man/ScreenForge/actions/runs/50863857707) compiled and passed the forced-termination probe using synthetic H.264 video and AAC audio. The parent killed the child without `Finalize()` after a committed fragment; Media Foundation Source Reader decoded samples from both streams and verified their first-sample timestamps were within 100 ms. This is synthetic CI evidence, not hardware capture validation.
 
 ## Candidate direction
 
@@ -26,18 +27,17 @@ Do not add MF_MPEG4SINK_MOOV_BEFORE_MDAT as a presumed recovery fix. Do not chan
 
 ## Implementation checkpoint
 
-The first isolated increment adds a Windows-only child-process probe that writes synthetic H.264 video through the existing sink-writer API with `MFTranscodeContainerType_FMPEG4` and a two-second minimum fragment duration. Its parent forcibly terminates the writer without calling `Finalize()` and checks that the surviving artifact contains both `moof` and `mdat` boxes. This is deliberately video-only: audio/A-V alignment, Media Foundation decode validation, normal-finalize comparison, and crash-window measurements remain follow-up increments. The production capture engine and its existing user edits are untouched.
+The Windows-only child-process probe now writes synthetic H.264 video and AAC audio through the sink-writer API with `MFTranscodeContainerType_FMPEG4` and a two-second minimum fragment duration. Its parent waits for a committed `moof` fragment, forcibly terminates the writer without calling `Finalize()`, then opens the surviving artifact with Media Foundation Source Reader and verifies both streams decode with their first-sample timestamps aligned within 100 ms. The probe passed on GitHub's Windows runner in run `50863857707`. A follow-up strengthens this to compare the full readable stream durations. Normal-finalize comparison, compatibility with ScreenForge's export/playback pipeline, and crash-window measurements remain open. The production capture engine is still unchanged.
 
 ## Required proof before production adoption
 
-Build a small Windows-only Media Foundation integration probe that:
+Remaining proof work:
 
-1. Produces H.264 video and AAC audio with realistic timestamps and the same stream configuration as capture.
-2. Writes enough samples to force multiple fragments to be committed.
-3. Abruptly terminates the writer process without calling Finalize() (a separate parent process should kill the child, not a graceful cleanup path).
-4. Inspects the resulting file structure and uses ffprobe/decode to verify that already-committed video and audio are readable, with timestamps and A/V alignment preserved.
-5. Repeats with normal Finalize() and compares compatibility with the current MP4 output.
-6. Tests short recordings, pause/resume timestamp gaps, missing/optional audio, and a crash during an active fragment.
+1. Compare full decoded video/audio durations and last readable timestamps, not only first-sample alignment.
+2. Repeat with normal `Finalize()` and compare the finalized fragmented output with the current conventional MP4 output.
+3. Test short recordings, pause/resume timestamp gaps, missing/optional audio, and a crash during an active fragment.
+4. Quantify the most recent media lost at the last incomplete fragment and confirm recovery never reports success for a file with no decodable frames.
+5. Validate compatibility with ScreenForge's actual preview, export, upload, and playback paths; determine whether a deterministic remux to conventional MP4 is required.
 
 The test must distinguish a file that merely contains moof boxes from one that is actually demuxable and decodable after abrupt process termination. It must also record how much recent media is lost at the last incomplete fragment.
 
@@ -51,4 +51,4 @@ The test must distinguish a file that merely contains moof boxes from one that i
 
 ## Decision
 
-No production capture code changes in this step. The next implementation increment is the isolated Windows proof above. Only after that test demonstrates recovery from a forced process kill should the capture engine switch containers.
+No production capture code changes in this step. The synthetic H.264/AAC crash test demonstrates that the Windows fragmented sink can preserve and decode committed fragments after forced process termination. Production adoption remains blocked on full-duration A/V checks, normal-finalize comparison, downstream compatibility, and recovery-window measurements.

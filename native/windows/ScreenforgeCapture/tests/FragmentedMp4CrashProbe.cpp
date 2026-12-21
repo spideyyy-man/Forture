@@ -37,6 +37,7 @@ HRESULT AudioType(REFGUID subtype,ComPtr<IMFMediaType>& t){
  if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS,AUDIO_CHANNELS)))return h;
  if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE,16)))return h;
  if(IsEqualGUID(subtype,MFAudioFormat_PCM)){
+  if(FAILED(h=t->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT,TRUE)))return h;
   if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT,AUDIO_CHANNELS*2)))return h;
   return t->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,AUDIO_RATE*AUDIO_CHANNELS*2);
  }
@@ -108,33 +109,35 @@ bool HasBox(const std::wstring&path,const char*name){
   if(found)break;carry=std::min<DWORD>(3,total);std::memmove(b.data(),b.data()+total-carry,carry);
  }CloseHandle(f);return found;
 }
-bool ReadStream(IMFSourceReader*r,DWORD streamType,DWORD&count,LONGLONG&firstTimestamp){
- count=0;firstTimestamp=-1;
- for(DWORD i=0;i<500;i++){
+bool ReadStream(IMFSourceReader*r,DWORD streamType,DWORD&count,
+                LONGLONG&firstTimestamp,LONGLONG&lastTimestamp){
+ count=0;firstTimestamp=lastTimestamp=-1;
+ for(DWORD i=0;i<2'000;i++){
   DWORD stream=0,flags=0;LONGLONG ts=0;ComPtr<IMFSample>s;
   HRESULT h=r->ReadSample(streamType,0,&stream,&flags,&ts,&s);
   if(FAILED(h)){LogHr("ReadSample interrupted file",h);return false;}
   if(flags&MF_SOURCE_READERF_ERROR)return false;
   if(flags&MF_SOURCE_READERF_ENDOFSTREAM)break;
-  if(s){if(firstTimestamp<0)firstTimestamp=ts;++count;}
-  if(count>=5)return true;
+  if(s){if(firstTimestamp<0)firstTimestamp=ts;lastTimestamp=ts;++count;}
  }
- return count>0;
+ return count>=5&&firstTimestamp>=0&&lastTimestamp>=firstTimestamp;
 }
-bool Decode(const std::wstring&path,DWORD&videoCount,DWORD&audioCount,LONGLONG&avStartDelta){
- videoCount=audioCount=0;avStartDelta=-1;
+bool Decode(const std::wstring&path,DWORD&videoCount,DWORD&audioCount,
+            LONGLONG&avStartDelta,LONGLONG&avDurationDelta){
+ videoCount=audioCount=0;avStartDelta=avDurationDelta=-1;
  ComPtr<IMFSourceReader>r;HRESULT h=MFCreateSourceReaderFromURL(path.c_str(),nullptr,&r);
  if(FAILED(h)){LogHr("SourceReader after forced kill",h);return false;}
  h=r->SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS,FALSE);
  if(SUCCEEDED(h))h=r->SetStreamSelection(MF_SOURCE_READER_FIRST_VIDEO_STREAM,TRUE);
  if(SUCCEEDED(h))h=r->SetStreamSelection(MF_SOURCE_READER_FIRST_AUDIO_STREAM,TRUE);
  if(FAILED(h)){LogHr("select A/V streams",h);return false;}
- LONGLONG videoStart=-1,audioStart=-1;
- if(!ReadStream(r.Get(),MF_SOURCE_READER_FIRST_VIDEO_STREAM,videoCount,videoStart))return false;
- if(!ReadStream(r.Get(),MF_SOURCE_READER_FIRST_AUDIO_STREAM,audioCount,audioStart))return false;
- if(videoStart<0||audioStart<0)return false;
+ LONGLONG videoStart=-1,audioStart=-1,videoEnd=-1,audioEnd=-1;
+ if(!ReadStream(r.Get(),MF_SOURCE_READER_FIRST_VIDEO_STREAM,videoCount,videoStart,videoEnd))return false;
+ if(!ReadStream(r.Get(),MF_SOURCE_READER_FIRST_AUDIO_STREAM,audioCount,audioStart,audioEnd))return false;
  avStartDelta=videoStart>audioStart?videoStart-audioStart:audioStart-videoStart;
- return videoCount>=5&&audioCount>=5&&avStartDelta<=1'000'000;
+ const LONGLONG videoDuration=videoEnd-videoStart,audioDuration=audioEnd-audioStart;
+ avDurationDelta=videoDuration>audioDuration?videoDuration-audioDuration:audioDuration-videoDuration;
+ return videoCount>=5&&audioCount>=5&&avStartDelta<=1'000'000&&avDurationDelta<=1'500'000;
 }
 std::wstring Q(const std::wstring&s){return L"\""+s+L"\"";}
 }
@@ -153,9 +156,10 @@ int wmain(int argc,wchar_t**argv){
  if(!moof){TerminateProcess(pi.hProcess,99);WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);std::fprintf(stderr,"No moof committed before timeout\n");DeleteFileW(path.c_str());MFShutdown();return 24;}
  if(!TerminateProcess(pi.hProcess,99)){std::fprintf(stderr,"TerminateProcess: %lu\n",GetLastError());WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);DeleteFileW(path.c_str());MFShutdown();return 25;}
  WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);Sleep(200);
- DWORD videoSamples=0,audioSamples=0;LONGLONG avStartDelta=0;
- bool ok=Decode(path,videoSamples,audioSamples,avStartDelta);
+ DWORD videoSamples=0,audioSamples=0;
+ LONGLONG avStartDelta=0,avDurationDelta=0;
+ bool ok=Decode(path,videoSamples,audioSamples,avStartDelta,avDurationDelta);
  DeleteFileW(path.c_str());MFShutdown();
- if(!ok){std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or start alignment: video=%lu audio=%lu delta=%lld hns\n",videoSamples,audioSamples,avStartDelta);return 26;}
- std::printf("PASS: decoded video=%lu audio=%lu samples after abrupt termination; A/V start delta=%lld hns\n",videoSamples,audioSamples,avStartDelta);return 0;
+ if(!ok){std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or timing: video=%lu audio=%lu startDelta=%lld durationDelta=%lld hns\n",videoSamples,audioSamples,avStartDelta,avDurationDelta);return 26;}
+ std::printf("PASS: decoded video=%lu audio=%lu samples after abrupt termination; A/V start delta=%lld duration delta=%lld hns\n",videoSamples,audioSamples,avStartDelta,avDurationDelta);return 0;
 }
