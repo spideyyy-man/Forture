@@ -56,3 +56,9 @@ set_target_properties(ScreenforgeCapture PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_DEBUG
         "${CMAKE_SOURCE_DIR}/../../bin/win32-x64"
 )
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(CaptureTimingTests tests/CaptureTimingTests.cpp)
+  add_test(NAME CaptureTimingTests COMMAND CaptureTimingTests)
+endif()

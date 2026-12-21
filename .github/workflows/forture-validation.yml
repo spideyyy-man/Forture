@@ -59,7 +59,7 @@ jobs:
 
   native-windows-build:
     name: Compile native Windows capture engine
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 20
 
     steps:
@@ -73,3 +73,6 @@ jobs:
 
       - name: Build native capture engine
         run: cmake --build build/native-windows --config Release --parallel
+
+      - name: Run native capture timing regression tests
+        run: ctest --test-dir build/native-windows -C Release --output-on-failure

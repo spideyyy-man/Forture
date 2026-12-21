@@ -1,0 +1,22 @@
+#pragma once
+#include <cstdint>
+namespace forture::capture::timing {
+inline constexpr std::int64_t kHnsPerSecond = 10'000'000;
+constexpr std::int64_t QpcTicksToHns(std::uint64_t ticks, std::int64_t frequency) {
+    if (frequency <= 0) return 0;
+    const auto freq = static_cast<std::uint64_t>(frequency);
+    const auto wholeSeconds = ticks / freq;
+    const auto remainder = ticks % freq;
+    return static_cast<std::int64_t>(wholeSeconds * static_cast<std::uint64_t>(kHnsPerSecond) + remainder * static_cast<std::uint64_t>(kHnsPerSecond) / freq);
+}
+// Reject pre-session timestamps; use the previous packet end for uncertain or overlapping packets.
+constexpr bool ComputeAudioPacketPts(std::uint64_t qpcPositionHns, bool timestampError, std::int64_t sessionStartHns, std::int64_t pauseOffsetHns, std::int64_t previousEndPts, std::int64_t& packetPts) {
+    packetPts = previousEndPts;
+    if (!timestampError && qpcPositionHns != 0) {
+        if (qpcPositionHns < static_cast<std::uint64_t>(sessionStartHns)) return false;
+        packetPts = static_cast<std::int64_t>(qpcPositionHns - sessionStartHns) - pauseOffsetHns;
+    }
+    if (packetPts < previousEndPts) packetPts = previousEndPts;
+    return true;
+}
+}

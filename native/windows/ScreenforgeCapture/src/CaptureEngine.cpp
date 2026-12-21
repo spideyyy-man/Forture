@@ -1,4 +1,5 @@
 #include "CaptureEngine.h"
+#include "CaptureTiming.h"
 
 #include <algorithm>
 #include <atomic>
@@ -43,63 +44,6 @@ static UINT32 ComputeBitrate(UINT32 w, UINT32 h, int fps) {
 static UINT32 ComputeAudioBitrateBytesPerSecond(UINT32 channels) {
     return std::clamp<UINT32>(channels * 12'000, 12'000, 96'000);
 }
-
-// WASAPI reports packet QPC positions in 100-ns units. Convert the session's
-// raw QueryPerformanceCounter tick value to the same absolute time domain.
-static constexpr LONGLONG QpcTicksToHns(UINT64 ticks, LONGLONG frequency) {
-    if (frequency <= 0) return 0;
-    const UINT64 freq = static_cast<UINT64>(frequency);
-    const UINT64 wholeSeconds = ticks / freq;
-    const UINT64 remainder = ticks % freq;
-    return static_cast<LONGLONG>(
-        wholeSeconds * 10'000'000ULL + remainder * 10'000'000ULL / freq);
-}
-
-// Returns false only for a valid packet timestamp that predates recording.
-// Uncertain timestamps use the previous successfully written packet's end.
-static constexpr bool ComputeAudioPacketPts(
-    UINT64 qpcPositionHns,
-    bool timestampError,
-    LONGLONG sessionStartHns,
-    LONGLONG pauseOffsetHns,
-    LONGLONG previousEndPts,
-    LONGLONG& packetPts) {
-    packetPts = previousEndPts;
-    if (!timestampError && qpcPositionHns != 0) {
-        if (qpcPositionHns < static_cast<UINT64>(sessionStartHns)) return false;
-        packetPts = static_cast<LONGLONG>(qpcPositionHns - sessionStartHns)
-            - pauseOffsetHns;
-    }
-    if (packetPts < previousEndPts) packetPts = previousEndPts;
-    return true;
-}
-
-static_assert(QpcTicksToHns(25'000'000, 10'000'000) == 25'000'000);
-static_assert([] {
-    LONGLONG pts = 0;
-    return ComputeAudioPacketPts(105'000'000, false, 100'000'000, 2'000'000,
-                                 0, pts) && pts == 3'000'000;
-}());
-static_assert([] {
-    LONGLONG pts = 0;
-    return ComputeAudioPacketPts(130'000'000, false, 100'000'000, 20'000'000,
-                                 5'000'000, pts) && pts == 10'000'000;
-}());
-static_assert([] {
-    LONGLONG pts = 0;
-    return ComputeAudioPacketPts(105'000'000, true, 100'000'000, 20'000'000,
-                                 700'000, pts) && pts == 700'000;
-}());
-static_assert([] {
-    LONGLONG pts = 0;
-    return !ComputeAudioPacketPts(99'000'000, false, 100'000'000, 0,
-                                  0, pts);
-}());
-static_assert([] {
-    LONGLONG pts = 0;
-    return ComputeAudioPacketPts(101'000'000, false, 100'000'000, 0,
-                                 2'000'000, pts) && pts == 2'000'000;
-}());
 
 constexpr std::size_t kCopyTexturePoolSize = 8;
 
@@ -779,7 +723,7 @@ void CaptureEngine::AudioCaptureLoop() {
         // the system QPC epoch. Remove the session origin and paused intervals
         // to align audio with video. A valid discontinuity keeps its real time gap.
         LONGLONG packetPts = 0;
-        if (!ComputeAudioPacketPts(
+        if (!timing::ComputeAudioPacketPts(
                 qpcPos, timestampError, m_sessionStartHns,
                 m_pauseOffset.load(std::memory_order_acquire),
                 lastAudioEndPts, packetPts)) {
@@ -915,7 +859,7 @@ void CaptureEngine::OnFrameArrived(
 
     if (!m_sessionStarted) {
         QueryPerformanceCounter(&m_sessionStart);
-        m_sessionStartHns = QpcTicksToHns(
+        m_sessionStartHns = timing::QpcTicksToHns(
             static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
         m_sessionStarted = true;
     }
@@ -1011,7 +955,7 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
                     // Establish the session clock before any frame or audio write
                     // can call NowHns(). Publish it before the ready flag.
                     QueryPerformanceCounter(&m_sessionStart);
-                    m_sessionStartHns = QpcTicksToHns(
+                    m_sessionStartHns = timing::QpcTicksToHns(
                         static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
                     m_sessionStarted.store(true, std::memory_order_relaxed);
                     m_sinkWriterReady.store(true, std::memory_order_release);
@@ -1162,7 +1106,7 @@ void CaptureEngine::Resume() {
         // Publish the absolute resume edge before clearing the paused flag so
         // the audio thread can reject packets captured during the paused interval.
         m_resumeBoundaryHns.store(
-            QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
+            timing::QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
             std::memory_order_release);
         m_discardNextUncertainAudioPacket.store(true, std::memory_order_release);
     }
