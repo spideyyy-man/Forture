@@ -23,7 +23,14 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 curl -L --fail --progress-bar "$DOWNLOAD_URL" -o "$TMP_DIR/ffmpeg.zip"
 echo "${EXPECTED_SHA256}  $TMP_DIR/ffmpeg.zip" | sha256sum --check --strict
-unzip -q "$TMP_DIR/ffmpeg.zip" -d "$TMP_DIR"
+if command -v unzip >/dev/null 2>&1; then
+  unzip -q "$TMP_DIR/ffmpeg.zip" -d "$TMP_DIR"
+elif command -v powershell.exe >/dev/null 2>&1; then
+  powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath (cygpath -w '$TMP_DIR/ffmpeg.zip') -DestinationPath (cygpath -w '$TMP_DIR') -Force"
+else
+  echo "Neither unzip nor powershell.exe is available to extract the Windows FFmpeg archive." >&2
+  exit 1
+fi
 
 INNER_DIR=$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -1)
 cp "$INNER_DIR/bin/ffmpeg.exe" "$DEST_DIR/ffmpeg.exe"
