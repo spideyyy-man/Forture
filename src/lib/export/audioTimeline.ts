@@ -2,7 +2,6 @@ import { createScreenforgeFileUrl } from '../screenforge-url';
 import type { RecordingResult, ProjectCursorSettings } from '../../types/index';
 import type { MediaSegment } from '../../types/timeline';
 import type { CursorData } from '../effects/cursor';
-import { getMusicClipFadeGain } from '../timeline';
 import type { MusicClip } from '../timeline';
 import {
   buildClickSoundHits,
