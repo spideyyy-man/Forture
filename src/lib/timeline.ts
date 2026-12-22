@@ -79,4 +79,25 @@ export interface MusicClip {
   timelineEnd: number; // where it ends in the editor timeline
   fitToVideo: boolean; // loop/trim the music to match video length
   volume: number; // 0–1
+  /** Fade-in duration in seconds. */
+  fadeInDuration?: number;
+  /** Fade-out duration in seconds. */
+  fadeOutDuration?: number;
+}
+
+/** Returns the linear fade envelope for a music clip at a timeline position. */
+export function getMusicClipFadeGain(
+  clip: MusicClip,
+  timelineTime: number,
+  effectiveEnd = clip.timelineEnd,
+): number {
+  const clipDuration = Math.max(0, effectiveEnd - clip.timelineStart);
+  if (clipDuration <= 0 || timelineTime < clip.timelineStart || timelineTime > effectiveEnd) {
+    return 0;
+  }
+  const fadeIn = Math.min(Math.max(0, clip.fadeInDuration ?? 0), clipDuration / 2);
+  const fadeOut = Math.min(Math.max(0, clip.fadeOutDuration ?? 0), clipDuration / 2);
+  const fadeInGain = fadeIn > 0 ? Math.min(1, (timelineTime - clip.timelineStart) / fadeIn) : 1;
+  const fadeOutGain = fadeOut > 0 ? Math.min(1, (effectiveEnd - timelineTime) / fadeOut) : 1;
+  return Math.max(0, Math.min(1, fadeInGain, fadeOutGain));
 }
