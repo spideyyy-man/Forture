@@ -32,5 +32,7 @@
   "showInFinder": "Im Finder anzeigen",
   "screenshotFailed": "Screenshot konnte nicht gespeichert werden",
   "directorInfo": "Forture Director ist unsere Cloud-App. Sie hostet deine Freigabelinks und das Brand-Kit deines Workspace und kann Produktdemos für dich aufnehmen. Deine Projekte bleiben auf diesem Computer.",
-  "directorInfoLabel": "Was ist Forture Director?"
+  "directorInfoLabel": "Was ist Forture Director?",
+  "errorTitle": "Etwas ist schiefgelaufen.",
+  "reload": "Neu laden"
 }

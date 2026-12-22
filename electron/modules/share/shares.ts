@@ -129,7 +129,7 @@ const isTransient = (err: unknown): boolean => {
 };
 
 const cleanTitle = (title: string) =>
-  title.trim().slice(0, MAX_TITLE_LENGTH) || 'Screenforge recording';
+  title.trim().slice(0, MAX_TITLE_LENGTH) || 'Forture recording';
 
 /**
  * Hosted share links (screenforgeai/screenforge#26): uploads an exported

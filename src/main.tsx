@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import './i18n';
 import './i18n.types';
 import './index.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { captureException } from './lib/analytics';
 import { loadWindowRoot } from './windowRoots';
 
@@ -50,5 +51,5 @@ if (
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 void loadWindowRoot(hash).then((node) => {
-  root.render(node);
+  root.render(<ErrorBoundary>{node}</ErrorBoundary>);
 });

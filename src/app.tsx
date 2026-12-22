@@ -277,7 +277,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             try {
               const notification = new Notification('Recording ready', {
-                body: 'Your recording is ready to edit in Screenforge.',
+                body: 'Your recording is ready to edit in Forture.',
               });
               notification.onclick = () => {
                 window.screenforge.showMain();
@@ -298,7 +298,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
         setProcessingSegment(null);
         setIsProcessing(false);
         window.screenforge.systemWarning(
-          `Failed to load the recording. Please check the Screenforge log file.\n${message}`,
+          `Failed to load the recording. Please check the Forture log file.\n${message}`,
         );
       }
     });

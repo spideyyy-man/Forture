@@ -29,7 +29,7 @@ export function getDirectorAccount(): DirectorAccount {
       }),
       client: getDirectorClient(),
       openExternal: (url) => shell.openExternal(url),
-      deviceName: os.hostname() || 'Screenforge',
+      deviceName: os.hostname() || 'Forture',
     });
     account.onChange((state) => {
       log.info('[director] account', { status: state.status });

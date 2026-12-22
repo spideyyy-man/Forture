@@ -71,6 +71,7 @@ export const TimelineToolbar = ({
               size="icon-sm"
               onMouseDown={preventMouseFocus}
               onClick={onUndo}
+              aria-label={t('undo')}
               disabled={!canUndo}
             >
               <IconArrowBackUp size={14} />
@@ -86,6 +87,7 @@ export const TimelineToolbar = ({
               size="icon-sm"
               onMouseDown={preventMouseFocus}
               onClick={onRedo}
+              aria-label={t('redo')}
               disabled={!canRedo}
             >
               <IconArrowForwardUp size={14} />
@@ -101,6 +103,7 @@ export const TimelineToolbar = ({
               size="icon-sm"
               onMouseDown={preventMouseFocus}
               onClick={onSplit}
+              aria-label={t('split')}
             >
               <IconScissors size={14} />
             </Button>
@@ -119,6 +122,7 @@ export const TimelineToolbar = ({
               size="icon-sm"
               onMouseDown={preventMouseFocus}
               onClick={onTogglePlay}
+              aria-label={playing ? t('pause') : t('play')}
             >
               {playing ? <IconPlayerPauseFilled size={14} /> : <IconPlayerPlayFilled size={14} />}
             </Button>
@@ -127,7 +131,13 @@ export const TimelineToolbar = ({
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" onMouseDown={preventMouseFocus} onClick={onStop}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onMouseDown={preventMouseFocus}
+              onClick={onStop}
+              aria-label={t('stop')}
+            >
               <IconPlayerStopFilled size={14} />
             </Button>
           </TooltipTrigger>
@@ -152,6 +162,7 @@ export const TimelineToolbar = ({
               size="icon-sm"
               onMouseDown={preventMouseFocus}
               onClick={onZoomOut}
+              aria-label={t('zoomOut')}
               active={scaleWidth <= SCALE_MIN}
             >
               <IconZoomOut size={14} />
@@ -169,6 +180,7 @@ export const TimelineToolbar = ({
               size="icon-sm"
               onMouseDown={preventMouseFocus}
               onClick={onZoomIn}
+              aria-label={t('zoomIn')}
               active={scaleWidth >= SCALE_MAX}
             >
               <IconZoomIn size={14} />

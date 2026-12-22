@@ -41,6 +41,33 @@ describe('useTimelineGlobalHotkeys', () => {
     expect(cbs.onDeleteSelected).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves Space to a button focused by keyboard, not one focused by mouse', async () => {
+    const user = userEvent.setup();
+    const cbs = callbacks();
+    const { getByRole } = render(
+      <>
+        <Harness cbs={cbs} />
+        <button>Go</button>
+      </>,
+    );
+    const button = getByRole('button');
+    const matches = button.matches.bind(button);
+    let focusVisible = true;
+    vi.spyOn(button, 'matches').mockImplementation((selector) =>
+      selector === ':focus-visible' ? focusVisible : matches(selector),
+    );
+
+    act(() => button.focus());
+    await user.keyboard(' ');
+    expect(cbs.onTogglePlay).not.toHaveBeenCalled();
+
+    focusVisible = false;
+    act(() => button.blur());
+    act(() => button.focus());
+    await user.keyboard(' ');
+    expect(cbs.onTogglePlay).toHaveBeenCalledTimes(1);
+  });
+
   it('stays quiet while the Screenshot editor is open', async () => {
     const user = userEvent.setup();
     const cbs = callbacks();

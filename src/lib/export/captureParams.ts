@@ -118,7 +118,7 @@ export async function prepareExportCapture(
 
   if (supportedTarget.capped) {
     warnings.push(
-      `Your system cannot encode ${requestedTargetWidth}x${requestedTargetHeight} for this export profile. Screenforge will cap the export to ${supportedTarget.width}x${supportedTarget.height}.`,
+      `Your system cannot encode ${requestedTargetWidth}x${requestedTargetHeight} for this export profile. Forture will cap the export to ${supportedTarget.width}x${supportedTarget.height}.`,
     );
   }
 

@@ -66,7 +66,7 @@ export const OnboardingHero = ({
         <img className="ob-wall" src={wallpaperSrc} alt="" style={{ transform: FRAMING[step] }} />
         <div className="ob-notch" />
         <div className="ob-menubar">
-          <b>Screenforge</b>
+          <b>Forture</b>
           <span>{clock}</span>
         </div>
 
@@ -102,7 +102,7 @@ export const OnboardingHero = ({
             <div className="ob-settings-cap">{t('scene_screenRecordingCaption')}</div>
             <div className="ob-settings-app">
               <img src={appIconSrc} alt="" />
-              <span>Screenforge</span>
+              <span>Forture</span>
               <span className="ob-mini-switch" data-on={screenOn}>
                 <i />
               </span>

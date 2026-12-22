@@ -103,7 +103,7 @@ export function showSystemWarning(message: string): void {
   }
 
   new Notification({
-    title: 'Screenforge',
+    title: 'Forture',
     body: message,
   }).show();
 }

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import logoSrc from '../assets/logo.png';
 import { version as pkgVersion } from '../../package.json';
 import { getPreloadPercent } from '../lib/startupPermissions';
 import type { PreloadProgress } from '../types';
@@ -35,7 +34,7 @@ const SplashScreen = () => {
       {/* Loading content */}
       <div className="relative z-10 flex w-full max-w-xs flex-col items-center gap-12 px-8">
         {/* Logo */}
-        <img src={logoSrc} alt="Screenforge" className="h-24 w-auto object-contain" />
+        <p className="text-4xl font-bold tracking-tight text-sf-primary">Forture</p>
 
         {/* Text + progress */}
         <div className="w-full space-y-6">

@@ -202,7 +202,7 @@ const packagerConfig: ForgeConfig['packagerConfig'] = {
   // screenforge-app:// links (Director sign-in, "Open in Screenforge"): becomes
   // CFBundleURLTypes on macOS. Windows registers it at runtime
   // (app.setAsDefaultProtocolClient); Linux through the makers' mimeType.
-  protocols: [{ name: 'Screenforge link', schemes: [APP_LINK_SCHEME] }],
+  protocols: [{ name: 'Forture link', schemes: [APP_LINK_SCHEME] }],
   icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
   extraResource: extraResources,
   afterCopyExtraResources: [pruneForeignFFmpegBuilds],

@@ -187,7 +187,7 @@ function formatTime(secs: number): string {
 
 function tabCls(active: boolean, disabled = false) {
   return [
-    'flex items-center justify-center rounded-full p-2 transition-all outline-none focus:outline-none focus-visible:outline-none',
+    'flex items-center justify-center rounded-full p-2 transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
     active ? 'bg-[#1e1e22] text-sf-primary shadow-sm' : 'text-sf-secondary hover:text-sf-primary',
     disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer',
   ]
@@ -618,8 +618,7 @@ export const FloatingToolbar = () => {
     [windowSources],
   );
 
-  const toolbarButtonCls =
-    'focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-transparent';
+  const toolbarButtonCls = 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
   const handleQuickRecordEvent = useEffectEvent(() => {
     setCaptureMode('video');
@@ -2391,6 +2390,7 @@ export const FloatingToolbar = () => {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => window.screenforge.minimizeToDock()}
+                        aria-label={t('minimizeToDock')}
                         className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary`}
                       >
                         <IconX size={15} />
@@ -2413,6 +2413,7 @@ export const FloatingToolbar = () => {
                           }
                           window.screenforge.showMain();
                         }}
+                        aria-label={t('home')}
                         className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary`}
                       >
                         <IconHome size={15} />
@@ -2534,10 +2535,10 @@ export const FloatingToolbar = () => {
                           if (open) {
                             setSources([]);
                             setSourcesLoading(true);
-                            window.screenforge.getSources().then((s) => {
-                              setSources(s);
-                              setSourcesLoading(false);
-                            });
+                            withTimeout(window.screenforge.getSources(), 'Window list', 10_000)
+                              .then(setSources)
+                              .catch((error) => console.error('[sources] list failed:', error))
+                              .finally(() => setSourcesLoading(false));
                           } else {
                             setSourcesLoading(false);
                           }

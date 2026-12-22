@@ -253,7 +253,7 @@ const ExportModal = ({
     let cancelled = false;
 
     const hydrateSuggestedPath = async () => {
-      const baseName = stripExt(recordingName.trim() || 'Screenforge Export');
+      const baseName = stripExt(recordingName.trim() || 'Forture Export');
       const preferredDir = localStorage.getItem(LAST_EXPORT_DIR_STORAGE_KEY) ?? undefined;
       const suggested = await window.screenforge.suggestExportPath(
         baseName,
@@ -306,7 +306,7 @@ const ExportModal = ({
   }, [outputPath, isExporting]);
 
   const handleBrowse = async () => {
-    const baseName = stripExt(recordingName.trim() || 'Screenforge Export');
+    const baseName = stripExt(recordingName.trim() || 'Forture Export');
     const preferredDir = localStorage.getItem(LAST_EXPORT_DIR_STORAGE_KEY) ?? undefined;
     const picked = await window.screenforge.pickExportPath(
       baseName,

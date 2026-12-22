@@ -7,7 +7,7 @@ export function registerDirectorChannels(): void {
   handleChannel(CH.director.GET_ACCOUNT, () => getDirectorAccount().getState());
   handleChannel(CH.director.SIGN_IN, () => {
     if (!getFeatureFlags().directorSharing) {
-      throw new Error('Screenforge Director is not available in this version yet.');
+      throw new Error('Forture Director is not available in this version yet.');
     }
     return getDirectorAccount().signIn();
   });
