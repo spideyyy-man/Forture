@@ -143,6 +143,8 @@ function makeRecording(clips: {
     timelineEnd: number;
     sourceStart: number;
     sourceEnd: number;
+    fadeInDuration?: number;
+    fadeOutDuration?: number;
   }>;
   microphone?: Array<{
     id: string;
@@ -150,6 +152,8 @@ function makeRecording(clips: {
     timelineEnd: number;
     sourceStart: number;
     sourceEnd: number;
+    fadeInDuration?: number;
+    fadeOutDuration?: number;
   }>;
 }): RecordingResult {
   return {
@@ -323,6 +327,47 @@ describe('renderTimelineAudio independent clip scheduling', () => {
       { type: 'ramp', value: 0.6, time: 2.5 },
       { type: 'set', value: 0.6, time: 7 },
       { type: 'ramp', value: 0, time: 8 },
+    ]);
+  });
+
+  it('schedules independent microphone and system-audio clip fades in export', async () => {
+    installAudioFakes();
+    const recording = makeRecording({
+      systemAudio: [
+        {
+          id: 'system-faded',
+          timelineStart: 1,
+          timelineEnd: 3,
+          sourceStart: 0,
+          sourceEnd: 2,
+          fadeInDuration: 0.5,
+          fadeOutDuration: 1,
+        },
+      ],
+      microphone: [
+        {
+          id: 'mic-faded',
+          timelineStart: 4,
+          timelineEnd: 6,
+          sourceStart: 0,
+          sourceEnd: 2,
+          fadeInDuration: 1,
+          fadeOutDuration: 0.5,
+        },
+      ],
+    });
+
+    const wav = await render(recording, 7);
+    expect(wav).toBeInstanceOf(ArrayBuffer);
+    expect(gainAutomation).toEqual([
+      { type: 'set', value: 0, time: 1 },
+      { type: 'ramp', value: 1, time: 1.5 },
+      { type: 'set', value: 1, time: 2 },
+      { type: 'ramp', value: 0, time: 3 },
+      { type: 'set', value: 0, time: 4 },
+      { type: 'ramp', value: 1, time: 5 },
+      { type: 'set', value: 1, time: 5.5 },
+      { type: 'ramp', value: 0, time: 6 },
     ]);
   });
 
