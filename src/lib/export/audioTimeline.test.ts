@@ -21,6 +21,8 @@ function makeBuffer(amplitude: number, sampleRate = 1000, duration = 4): FakeBuf
   };
 }
 
+const gainAutomation: Array<{ type: 'set' | 'ramp'; value: number; time: number }> = [];
+
 const scheduled: Array<{
   buffer: FakeBuffer;
   when: number;
@@ -49,7 +51,15 @@ class FakeOfflineAudioContext {
   ) {}
 
   createGain() {
-    const gain = { value: 1 };
+    const gain = {
+      value: 1,
+      setValueAtTime: (value: number, time: number) => {
+        gainAutomation.push({ type: 'set', value, time });
+      },
+      linearRampToValueAtTime: (value: number, time: number) => {
+        gainAutomation.push({ type: 'ramp', value, time });
+      },
+    };
     return { gain, connect: () => undefined };
   }
 
@@ -111,6 +121,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   scheduled.length = 0;
+  gainAutomation.length = 0;
 });
 
 function installAudioFakes() {
@@ -280,4 +291,39 @@ describe('renderTimelineAudio independent clip scheduling', () => {
     expect(readWavSample(wav, 1.75)).toBeCloseTo(0.5, 1);
     expect(readWavSample(wav, 2.25)).toBeCloseTo(0, 2);
   });
+  it('schedules music fade-in and fade-out in the exported mix', async () => {
+    installAudioFakes();
+    const wav = await renderTimelineAudio({
+      recording: {} as RecordingResult,
+      orderedSegments: [],
+      duration: 10,
+      includeAudio: true,
+      cursor: { clickSound: 'none', clickSoundVolume: 0 },
+      clickEvents: [],
+      musicClips: [
+        {
+          id: 'music-fade',
+          name: 'Music',
+          filePath: '/music.wav',
+          startTime: 0,
+          duration: 10,
+          timelineStart: 2,
+          timelineEnd: 8,
+          fitToVideo: false,
+          volume: 0.6,
+          fadeInDuration: 0.5,
+          fadeOutDuration: 1,
+        },
+      ],
+    });
+
+    expect(wav).toBeInstanceOf(ArrayBuffer);
+    expect(gainAutomation).toEqual([
+      { type: 'set', value: 0, time: 2 },
+      { type: 'ramp', value: 0.6, time: 2.5 },
+      { type: 'set', value: 0.6, time: 7 },
+      { type: 'ramp', value: 0, time: 8 },
+    ]);
+  });
+
 });
