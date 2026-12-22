@@ -2,6 +2,7 @@ import { createScreenforgeFileUrl } from '../screenforge-url';
 import type { RecordingResult, ProjectCursorSettings } from '../../types/index';
 import type { MediaSegment } from '../../types/timeline';
 import type { CursorData } from '../effects/cursor';
+import { getMusicClipFadeGain } from '../timeline';
 import type { MusicClip } from '../timeline';
 import {
   buildClickSoundHits,
@@ -378,11 +379,23 @@ export async function renderTimelineAudio(
         }
         assertNotAborted(signal);
         const musicGain = offline.createGain();
-        musicGain.gain.setValueAtTime(Math.max(0.001, Math.min(1, musicClip.volume)), 0);
+        const baseVolume = Math.max(0, Math.min(1, musicClip.volume));
         musicGain.connect(offline.destination);
 
         const clipStart = musicClip.timelineStart;
-        const clipEnd = musicClip.fitToVideo ? duration : musicClip.timelineEnd;
+        const clipEnd = musicClip.fitToVideo ? duration : Math.min(duration, musicClip.timelineEnd);
+        const clipDuration = Math.max(0, clipEnd - clipStart);
+        const fadeIn = Math.min(Math.max(0, musicClip.fadeInDuration ?? 0), clipDuration / 2);
+        const fadeOut = Math.min(Math.max(0, musicClip.fadeOutDuration ?? 0), clipDuration / 2);
+        musicGain.gain.setValueAtTime(fadeIn > 0 ? 0 : baseVolume, clipStart);
+        if (fadeIn > 0) {
+          musicGain.gain.linearRampToValueAtTime(baseVolume, clipStart + fadeIn);
+        }
+        if (fadeOut > 0) {
+          musicGain.gain.setValueAtTime(baseVolume, Math.max(clipStart, clipEnd - fadeOut));
+          musicGain.gain.linearRampToValueAtTime(0, clipEnd);
+        }
+
         const audioOffset = Math.max(0, musicClip.startTime);
         const audioDuration = decodedMusic.duration - audioOffset;
 
