@@ -32,6 +32,15 @@ int main() {
  constexpr std::int64_t totalPause = firstPause + secondPause;
  ok &= Check(totalPause==50'000'000,"repeated pause accumulation");
  ok &= Check(ComputeSessionPts(210'000'000,100'000'000,10'000'000,totalPause)==60'000'000,"timeline continuity after repeated resume");
+ // At a pause edge, the paused wall-clock interval is removed from the media
+ // timeline: the first resumed video sample must follow the last pre-pause PTS
+ // by exactly one frame, with no duplicate or missing boundary sample.
+ constexpr auto lastPrePausePts = ComputeSessionPts(130'000'000,100'000'000,10'000'000,0);
+ constexpr auto firstPostPausePts = ComputeSessionPts(150'333'333,100'000'000,10'000'000,20'000'000);
+ ok &= Check(firstPostPausePts-lastPrePausePts==333'333,"resume video PTS is continuous across pause boundary");
+ ok &= Check(ComputeVideoSamplePts(firstPostPausePts,lastPrePausePts,333'333)==firstPostPausePts,"resume boundary does not duplicate or skip video PTS");
+ ok &= Check(ShouldWriteSample(true,false,false),"resumed writer accepts first post-pause sample");
+ ok &= Check(ComputeAudioPacketPts(150'100'000,false,100'000'000,20'000'000,30'000'000,p)&&p==30'100'000,"first resumed audio packet uses pause-adjusted timestamp");
  // Stress the same pause-offset accumulation used by Resume() over 1,000 cycles.
  // A 10 MHz QPC frequency keeps each synthetic tick exactly representable in HNS.
  constexpr std::uint64_t stressFrequency = 10'000'000;
