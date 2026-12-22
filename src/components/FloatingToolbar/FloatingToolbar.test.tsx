@@ -149,6 +149,9 @@ class FakeMediaRecorder {
 
 // ── window.screenforge mock ───────────────────────────────────────────────────
 
+// Main-process capture always receives the privacy exclusion list, empty when nothing is picked.
+const NO_EXCLUSIONS = { excludeWindowTitles: [] };
+
 const noopUnsubscribe = () => () => undefined;
 
 function createScreenforgeMock(backend: CaptureBackend) {
@@ -337,7 +340,7 @@ describe('FloatingToolbar recording widget', () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
 
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null);
+      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
       expect(getDisplayMedia).not.toHaveBeenCalled();
       expect(FakeMediaRecorder.instances).toHaveLength(0);
       expect(screenforge.hideToolbar).toHaveBeenCalled();
@@ -601,7 +604,7 @@ describe('FloatingToolbar recording widget', () => {
 
         expect(getDisplayMedia).not.toHaveBeenCalled();
         expect(FakeMediaRecorder.instances).toHaveLength(0);
-        expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null);
+        expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
 
         fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
         await waitFor(() => expect(screenforge.recordingFinished).toHaveBeenCalled());
@@ -737,7 +740,7 @@ describe('FloatingToolbar recording widget', () => {
 
         await finishCountdown();
         await waitForRecordingState();
-        expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', area);
+        expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', area, NO_EXCLUSIONS);
       });
 
       it('drops the area when the share ended while it was drawn', async () => {
@@ -1198,7 +1201,7 @@ describe('FloatingToolbar recording widget', () => {
 
       expect(screenforge.pickDisplay).toHaveBeenCalledWith('record');
       expect(screenforge.getScreenSourceForDisplay).toHaveBeenCalledWith(external.id);
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0:0', null);
+      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
     });
 
     it('does not start when the overlays are cancelled', async () => {
@@ -1313,7 +1316,7 @@ describe('FloatingToolbar recording widget', () => {
       await waitForRecordingState();
 
       expect(screenforge.startRecording).toHaveBeenCalledTimes(1);
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0:0', null);
+      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
     });
 
     it('keeps the first display when both presses finish before the next render', async () => {
@@ -1341,7 +1344,7 @@ describe('FloatingToolbar recording widget', () => {
       await waitForRecordingState();
 
       expect(screenforge.startRecording).toHaveBeenCalledTimes(1);
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0:0', null);
+      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
     });
 
     it('records again after a pick was cancelled', async () => {
@@ -1355,7 +1358,7 @@ describe('FloatingToolbar recording widget', () => {
       await finishCountdown();
       await waitForRecordingState();
 
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:1:0', null);
+      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:1:0', null, NO_EXCLUSIONS);
     });
 
     it('asks which monitor before drawing a recording area, then draws on it', async () => {
@@ -1425,7 +1428,7 @@ describe('FloatingToolbar recording widget', () => {
       await waitForRecordingState();
       // Recording mode hides the mode selector once the capture controls take over.
       expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
-      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null);
+      expect(screenforge.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
     });
 
     it('names the global shortcut in the Screenshot tooltip', async () => {
