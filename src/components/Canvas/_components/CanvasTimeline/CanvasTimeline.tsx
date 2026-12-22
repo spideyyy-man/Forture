@@ -75,6 +75,7 @@ import {
 import {
   createAudioTimelineClips,
   findAudioTimelineClipAtTime,
+  getAudioTimelineClipFadeGain,
   getAudioTimelineClipPlayback,
   moveAudioTimelineClip,
   trimAudioTimelineClip,
@@ -1166,7 +1167,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           audio.currentTime = Math.max(0, sourceTime);
         }
         audio.playbackRate = playbackRate;
-        audio.volume = Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount;
+        audio.volume = (Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount) * getAudioTimelineClipFadeGain(clip, timelineTime);
         if (shouldPlay && audio.paused && audio.readyState >= 2) {
           void audio.play().catch(Object);
         } else if (!shouldPlay && !audio.paused) {
