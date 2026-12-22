@@ -303,6 +303,8 @@ export interface RecordingResult {
   systemAudioPath?: string;
   /** Independently captured microphone source. */
   microphonePath?: string;
+  /** Active-timeline offset from video start to microphone source start, in seconds. */
+  microphoneStartOffsetSeconds?: number;
   /** Independent source-specific timeline edits; absent values follow video edits for legacy projects. */
   audioTimelineClips?: {
     systemAudio?: import('./timeline').AudioTimelineClip[];
