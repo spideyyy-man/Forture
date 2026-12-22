@@ -201,7 +201,12 @@ export async function renderTimelineAudio(
     }
     const key = source.id === 'system' ? 'systemAudio' : 'microphone';
     return (
-      recording.audioTimelineClips?.[key] ?? createAudioTimelineClips(activeAudioSegments, key)
+      recording.audioTimelineClips?.[key] ??
+      createAudioTimelineClips(
+        activeAudioSegments,
+        key,
+        key === 'microphone' ? recording.microphoneStartOffsetSeconds ?? 0 : 0,
+      )
     );
   };
   const audioSources = allAudioSources.filter(
