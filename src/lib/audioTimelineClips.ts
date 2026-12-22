@@ -5,17 +5,30 @@ export type AudioSourceId = 'systemAudio' | 'microphone';
 export function createAudioTimelineClips(
   segments: MediaSegment[],
   source: AudioSourceId,
+  microphoneStartOffsetSeconds = 0,
 ): AudioTimelineClip[] {
+  const sourceOffset =
+    source === 'microphone' && Number.isFinite(microphoneStartOffsetSeconds)
+      ? microphoneStartOffsetSeconds
+      : 0;
   return segments
     .filter((segment) => segment.audioEnabled !== false)
     .map((segment) => {
       const speed = segment.speed ?? 1;
+      // Map the video source clock onto the microphone file clock instead of
+      // assuming both MediaRecorders began at the same instant.
+      const timelineStart = Math.max(
+        segment.timelineStart,
+        segment.timelineStart + Math.max(0, sourceOffset - segment.sourceStart) / speed,
+      );
+      const sourceStart =
+        segment.sourceStart + (timelineStart - segment.timelineStart) * speed - sourceOffset;
       return {
-        id: `${source}-${segment.id}`,
-        timelineStart: segment.timelineStart,
+        id: source + '-' + segment.id,
+        timelineStart,
         timelineEnd: segment.timelineEnd,
-        sourceStart: segment.sourceStart,
-        sourceEnd: segment.sourceStart + (segment.timelineEnd - segment.timelineStart) * speed,
+        sourceStart,
+        sourceEnd: sourceStart + (segment.timelineEnd - timelineStart) * speed,
       };
     })
     .filter((clip) => clip.timelineEnd > clip.timelineStart && clip.sourceEnd > clip.sourceStart)
