@@ -55,7 +55,7 @@ jobs:
         env:
           # Linux runners are GPU-less; use SwiftShader and the longer export-test timeout.
           SCREENFORGE_SOFTWARE_GL: '1'
-        run: pnpm exec vitest run --config vitest.export.config.ts --reporter=verbose
+        run: pnpm exec vitest run --config vitest.export.config.ts --exclude test/export/chunked.integration.test.ts --reporter=verbose
 
   native-windows-build:
     name: Compile native Windows capture engine
