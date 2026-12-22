@@ -242,7 +242,9 @@ export const MusicWidget = () => {
               ? recordingResult.systemAudioPath
               : recordingResult.microphonePath;
             const clips = recordedAudioClips[source];
-            if (!sourcePath || clips.length === 0) return null;
+            if (!sourcePath || clips.length === 0) {
+              return null;
+            }
             const label = source === 'systemAudio' ? 'System audio' : 'Microphone';
             return (
               <section key={source} className="rounded-md border border-sf-border bg-sf-panel p-2.5">
