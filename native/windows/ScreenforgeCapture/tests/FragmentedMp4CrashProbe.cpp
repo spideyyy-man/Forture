@@ -203,6 +203,16 @@ bool VerifyPauseTimeline(const std::vector<LONGLONG>&videoPts,
              "audio before/after=%lu/%lu (last-before=%lld first-after=%lld gap=%lld hns)\n",
              label,videoBefore,videoAfter,*(videoBoundary-1),*videoBoundary,videoBoundaryGap,
              audioBefore,audioAfter,*(audioBoundary-1),*audioBoundary,audioBoundaryGap);
+ for (std::ptrdiff_t i = std::max<std::ptrdiff_t>(0, videoBoundary-videoPts.begin()-3);
+      i < std::min<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(videoPts.size()),
+                                  videoBoundary-videoPts.begin()+4); ++i) {
+  std::printf("%s video[%td]=%lld\n",label,i,videoPts[static_cast<size_t>(i)]);
+ }
+ for (std::ptrdiff_t i = std::max<std::ptrdiff_t>(0, audioBoundary-audioPts.begin()-3);
+      i < std::min<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(audioPts.size()),
+                                  audioBoundary-audioPts.begin()+4); ++i) {
+  std::printf("%s audio[%td]=%lld\n",label,i,audioPts[static_cast<size_t>(i)]);
+ }
  return valid;
 }
 std::wstring Q(const std::wstring&s);
