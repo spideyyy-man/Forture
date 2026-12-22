@@ -202,7 +202,7 @@ HRESULT CaptureEngine::InitD3D() {
         return hr;
     }
 
-    if (!m_cfg.excludeTitle.empty()) {
+    if (!m_cfg.excludeTitles.empty()) {
         hr = m_d3dCtx->QueryInterface(IID_PPV_ARGS(m_d3dCtx1.put()));
         if (FAILED(hr)) {
             LogFmt("[CaptureEngine] D3D11.1 context required for privacy masking: 0x%08lX\n", hr);
@@ -481,7 +481,7 @@ HRESULT CaptureEngine::SetupFramePool(
     m_copyTexPool.clear();
     m_copyRtvPool.clear();
     m_copyTexPool.reserve(kCopyTexturePoolSize);
-    if (!m_cfg.excludeTitle.empty()) m_copyRtvPool.reserve(kCopyTexturePoolSize);
+    if (!m_cfg.excludeTitles.empty()) m_copyRtvPool.reserve(kCopyTexturePoolSize);
     for (std::size_t i = 0; i < kCopyTexturePoolSize; ++i) {
         winrt::com_ptr<ID3D11Texture2D> tex;
         HRESULT hr = m_d3dDevice->CreateTexture2D(&td, nullptr, tex.put());
@@ -489,7 +489,7 @@ HRESULT CaptureEngine::SetupFramePool(
             LogFmt("[CaptureEngine] CreateTexture2D(pool[%zu]) failed: 0x%08lX\n", i, hr);
             return hr;
         }
-        if (!m_cfg.excludeTitle.empty()) {
+        if (!m_cfg.excludeTitles.empty()) {
             winrt::com_ptr<ID3D11RenderTargetView> rtv;
             hr = m_d3dDevice->CreateRenderTargetView(tex.get(), nullptr, rtv.put());
             if (FAILED(hr)) {
@@ -861,7 +861,7 @@ void CaptureEngine::OnFrameArrived(
         m_d3dCtx->CopySubresourceRegion(
             frameTex.get(), 0, 0, 0, 0, srcTex.get(), 0, &box);
 
-        if (!m_cfg.excludeTitle.empty()) {
+        if (!m_cfg.excludeTitles.empty()) {
             if (textureIndex >= m_copyRtvPool.size()) {
                 LogFmt("[CaptureEngine] privacy mask render target is missing\n");
                 return;
