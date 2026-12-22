@@ -44,6 +44,10 @@ export interface AudioTimelineClip {
   timelineEnd: number;
   sourceStart: number;
   sourceEnd: number;
+  /** Linear fade-in duration in seconds, optional for older projects. */
+  fadeInDuration?: number;
+  /** Linear fade-out duration in seconds, optional for older projects. */
+  fadeOutDuration?: number;
 }
 
 export interface MediaSegment {
