@@ -249,7 +249,7 @@ bool RunFinalized(const wchar_t*executable,const wchar_t*mode,const char*label,
 bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
                     const char*label,bool recoveringIncomplete,
                     DWORD*recoveredVideoCount,DWORD*recoveredAudioCount,
-                    bool verifyPauseBoundary){
+                    bool verifyPauseBoundary,bool expectAudio){
  wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
  if(!GetTempPathW(MAX_PATH,dir)||!GetTempFileNameW(dir,L"sfr",0,temp)){
   std::fprintf(stderr,"%s: could not create temp path\n",label);return false;
