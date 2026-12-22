@@ -41,4 +41,19 @@ constexpr bool ComputeAudioPacketPts(std::uint64_t qpcPositionHns, bool timestam
     if (packetPts < previousEndPts) packetPts = previousEndPts;
     return true;
 }
+
+// Reject timestamped WASAPI packets that still belong to the paused interval.
+// After resume, discard only the first packet with an unreliable timestamp;
+// subsequent uncertain packets continue from the last accepted audio end.
+constexpr bool ShouldDiscardAudioPacket(std::uint64_t qpcPositionHns,
+                                        bool timestampUncertain,
+                                        std::int64_t resumeBoundaryHns,
+                                        bool discardNextUncertainPacket) {
+    const bool uncertain = timestampUncertain || qpcPositionHns == 0;
+    if (!uncertain && resumeBoundaryHns > 0 &&
+        qpcPositionHns < static_cast<std::uint64_t>(resumeBoundaryHns)) {
+        return true;
+    }
+    return uncertain && discardNextUncertainPacket;
+}
 }

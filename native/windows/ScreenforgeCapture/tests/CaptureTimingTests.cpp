@@ -41,6 +41,10 @@ int main() {
  ok &= Check(ComputeVideoSamplePts(firstPostPausePts,lastPrePausePts,333'333)==firstPostPausePts,"resume boundary does not duplicate or skip video PTS");
  ok &= Check(ShouldWriteSample(true,false,false),"resumed writer accepts first post-pause sample");
  ok &= Check(ComputeAudioPacketPts(150'100'000,false,100'000'000,20'000'000,30'000'000,p)&&p==30'100'000,"first resumed audio packet uses pause-adjusted timestamp");
+ ok &= Check(ShouldDiscardAudioPacket(149'999'999,false,150'000'000,false),"pre-resume audio packet is discarded");
+ ok &= Check(!ShouldDiscardAudioPacket(150'000'000,false,150'000'000,false),"packet at resume boundary is accepted");
+ ok &= Check(ShouldDiscardAudioPacket(0,true,150'000'000,true),"first uncertain audio packet after resume is discarded");
+ ok &= Check(!ShouldDiscardAudioPacket(0,true,150'000'000,false),"later uncertain audio packet continues after first discard");
  // Stress the same pause-offset accumulation used by Resume() over 1,000 cycles.
  // A 10 MHz QPC frequency keeps each synthetic tick exactly representable in HNS.
  constexpr std::uint64_t stressFrequency = 10'000'000;

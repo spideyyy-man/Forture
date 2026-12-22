@@ -727,8 +727,8 @@ void CaptureEngine::AudioCaptureLoop() {
             // packets no longer need the one-packet conservative fallback.
             m_discardNextUncertainAudioPacket.store(false, std::memory_order_release);
         }
-        if ((!uncertainPacket && resumeBoundary != 0 && qpcPos < static_cast<UINT64>(resumeBoundary)) ||
-            (uncertainPacket && discardUncertainPacket)) {
+        if (forture::capture::timing::ShouldDiscardAudioPacket(
+                qpcPos, uncertainPacket, resumeBoundary, discardUncertainPacket)) {
             // A packet that begins before the latest resume belongs to the paused
             // interval. If WASAPI marks its timestamp unreliable, discard the
             // first uncertain packet after resume rather than risk leaking pause audio.
