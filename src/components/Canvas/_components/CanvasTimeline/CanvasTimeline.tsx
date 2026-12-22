@@ -1,5 +1,5 @@
 import { createFortureFileUrl } from 'src/lib/forture-url';
-import { getMusicClipFadeGain } from '../../../../lib/timeline';
+import { getMusicClipFadeGain, getMusicSourceTime } from '../../../../lib/timeline';
 import { Timeline } from '@xzdarcy/react-timeline-editor';
 import type { TimelineState } from '@xzdarcy/react-timeline-editor';
 import '@xzdarcy/react-timeline-editor/dist/react-timeline-editor.css';
@@ -46,7 +46,6 @@ import {
   layoutMotionClips,
   placeMotionClip,
   repinMotionClips,
-  rippleMotionClips,
 } from '../../../../lib/animation/motionClips';
 import { ResizeHandle } from './_components/ResizeHandle';
 import { TimelineToolbar } from './_components/TimelineToolbar';
@@ -71,6 +70,8 @@ import {
   splitMaskClipsAtTime,
   trimMediaSegmentEdge,
   applyRippleDelete,
+  rippleTimeline,
+  trimSegmentAtTime,
 } from '../../../../lib/helpers/segments';
 import {
   createAudioTimelineClips,
@@ -1575,7 +1576,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       }
       const offsetInClip = timelineTime - clip.timelineStart;
       const audioDuration = audio.duration > 0 ? audio.duration : clip.duration || 60;
-      const targetTime = audioDuration > 0 ? offsetInClip % audioDuration : offsetInClip;
+      const targetTime = getMusicSourceTime(clip, offsetInClip, audioDuration);
       if (
         isFinite(targetTime) &&
         Math.abs(audio.currentTime - targetTime) > (shouldPlay ? 0.3 : 0.05)
@@ -2083,15 +2084,14 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
 
           // Fully removed — ripple: shift subsequent segments left to close the gap.
           const deletedIds = new Set([segmentId]);
-          const {
-            segments: rippleSegments,
-            zoomClips: rippleZoomClips,
-            deletedRanges,
-          } = applyRippleDelete(state.mediaSegments, state.zoomClips, deletedIds);
+          const { segments: rippleSegments, deletedRanges } = applyRippleDelete(
+            state.mediaSegments,
+            state.zoomClips,
+            deletedIds,
+          );
           return {
+            ...rippleTimeline(state, deletedRanges, deletedIds),
             mediaSegments: rippleSegments,
-            zoomClips: rippleZoomClips,
-            motionClips: rippleMotionClips(state.motionClips, deletedIds, deletedRanges),
             selectedClip: null,
           };
         });
@@ -2136,6 +2136,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         let cameraClips = [...state.cameraClips];
         let maskClips = [...state.maskClips];
         let motionClips = [...state.motionClips];
+        let musicClips = [...state.musicClips];
         let nextRecordingResult = state.recordingResult;
 
         for (const action of actionsToDelete) {
@@ -2147,6 +2148,8 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             maskClips = maskClips.filter((c) => c.id !== action.id);
           } else if (action.effectId === 'motion') {
             motionClips = motionClips.filter((c) => c.id !== action.id);
+          } else if (action.effectId === 'music') {
+            musicClips = musicClips.filter((c) => c.id !== action.id);
           } else if (action.effectId === 'camera') {
             cameraClips = cameraClips.filter((c) => c.id !== action.id);
           } else if (
@@ -2218,26 +2221,36 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             cameraClips,
             maskClips,
             motionClips,
+            musicClips,
             selectedClip: null,
             ...cameraUpdate,
           };
         }
 
         // Ripple using the original positions for the deleted segments.
-        const {
-          segments: rippleSegments,
-          zoomClips: rippleZoomClips,
-          deletedRanges,
-        } = applyRippleDelete(state.mediaSegments, clips, fullyRemovedIds);
+        const { segments: rippleSegments, deletedRanges } = applyRippleDelete(
+          state.mediaSegments,
+          clips,
+          fullyRemovedIds,
+        );
         return {
-          mediaSegments: rippleSegments,
-          zoomClips: rippleZoomClips,
-          textClips,
-          cameraClips,
-          maskClips,
-          motionClips: rippleMotionClips(motionClips, fullyRemovedIds, deletedRanges),
-          selectedClip: null,
           ...cameraUpdate,
+          ...rippleTimeline(
+            {
+              ...state,
+              zoomClips: clips,
+              textClips,
+              cameraClips,
+              maskClips,
+              motionClips,
+              musicClips,
+              recordingResult: cameraUpdate.recordingResult ?? nextRecordingResult,
+            },
+            deletedRanges,
+            fullyRemovedIds,
+          ),
+          mediaSegments: rippleSegments,
+          selectedClip: null,
         };
       });
 
@@ -2290,7 +2303,32 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     [splitAtTime],
   );
 
+  const trimAtPlayhead = useCallback(
+    (edge: 'start' | 'end') => {
+      const { currentTime, mediaSegments: segments } = useStore.getState();
+      const trim = trimSegmentAtTime(segments, currentTime, edge);
+      if (!trim) {
+        return;
+      }
+      commitEdit(edge === 'start' ? 'Trim start' : 'Trim end', (state) => ({
+        ...rippleTimeline(state, [trim.range]),
+        mediaSegments: trim.segments,
+        selectedClip: null,
+      }));
+      if (edge === 'start') {
+        setCurrentTime(trim.range.start);
+        timelineRef.current?.setTime(trim.range.start);
+      }
+      trackEvent('segment_trimmed');
+    },
+    [commitEdit, setCurrentTime],
+  );
+  const trimStartAtPlayhead = useCallback(() => trimAtPlayhead('start'), [trimAtPlayhead]);
+  const trimEndAtPlayhead = useCallback(() => trimAtPlayhead('end'), [trimAtPlayhead]);
+
   useTimelineGlobalHotkeys({
+    onTrimStart: trimStartAtPlayhead,
+    onTrimEnd: trimEndAtPlayhead,
     onTogglePlay: togglePlay,
     onSplitAtPlayhead: splitAtPlayhead,
     onUndo: undo,
@@ -2878,6 +2916,10 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         onTogglePlay={togglePlay}
         onStop={handleStop}
         onSplit={splitAtPlayhead}
+        onTrimStart={trimStartAtPlayhead}
+        onTrimEnd={trimEndAtPlayhead}
+        onDelete={deleteSelectedClip}
+        canDelete={selectedClip !== null || multiSelectedIds.size > 0}
         onUndo={undo}
         onRedo={redo}
         onZoomIn={() => setScaleWidth((w) => Math.min(SCALE_MAX, w + SCALE_STEP))}

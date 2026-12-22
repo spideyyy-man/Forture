@@ -1,6 +1,13 @@
 {
   "undo": "Rückgängig (Ctrl/Cmd + Z)",
   "redo": "Wiederholen (Ctrl/Cmd + Shift + Z, Ctrl + Y)",
+  "splitLabel": "Teilen",
+  "trimStartLabel": "Anfang kürzen",
+  "trimEndLabel": "Ende kürzen",
+  "deleteLabel": "Löschen",
+  "trimStart": "Anfang bis zur Abspielposition kürzen (Q)",
+  "trimEnd": "Ende ab der Abspielposition kürzen (W)",
+  "delete": "Auswahl löschen (Del / Backspace)",
   "split": "An Position teilen (Ctrl/Cmd + B)",
   "play": "Wiedergabe",
   "pause": "Pause",

@@ -1,3 +1,4 @@
+import { mapSourceTimeToTimelineTime } from '../../helpers/segments';
 import { Container, Graphics, Text } from 'pixi.js';
 import { useStore } from '../../../store';
 import type { PixiEffect, PixiEffectUpdater, PixiScene } from '../../pixi/types';
@@ -86,8 +87,10 @@ export const textPixiEffect: PixiEffect<null> = {
 
     const nodes = new Map<string, ClipNode>();
 
-    return (t) => {
-      const { textClips } = useStore.getState();
+    return (sourceTime) => {
+      const { textClips, mediaSegments } = useStore.getState();
+      // Clips are placed in timeline time; the renderer hands us video time.
+      const t = mapSourceTimeToTimelineTime(mediaSegments, sourceTime) ?? sourceTime;
 
       const canvasWidth = scene.app.renderer.width - 2 * scene.app.stage.x;
       const canvasHeight = scene.app.renderer.height - 2 * scene.app.stage.y;

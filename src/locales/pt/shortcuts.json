@@ -6,6 +6,8 @@
   "undo": "Desfazer",
   "redo": "Refazer",
   "splitAtPlayhead": "Dividir na posição",
+  "trimStart": "Cortar o início até a posição",
+  "trimEnd": "Cortar o fim a partir da posição",
   "deleteSelected": "Excluir selecionado",
   "view": "Visualizar",
   "toggleFocusMode": "Alternar modo foco",

@@ -27,6 +27,7 @@ import { recordInstallStateAtLaunch } from './modules/whats-new/service';
 import { registerPresetsChannels } from './modules/presets/channel';
 import { registerRecordingChannels } from './modules/recording/channel';
 import {
+  finalizeRecordingForQuit,
   isRecordingBusy,
   onRecordingActivityChanged,
   onRecordingSourceLost,
@@ -862,7 +863,9 @@ app.on('before-quit', (event) => {
     return;
   }
   event.preventDefault();
-  shutdownTelemetry()
+  // Longer than the capture's own force-kill delays (25s on Windows).
+  finalizeRecordingForQuit(30_000)
+    .then(() => shutdownTelemetry())
     .catch((err) => log.warn('[app] telemetry shutdown error:', err))
     .finally(() => {
       unregisterCaptureShortcuts();

@@ -48,6 +48,8 @@ const buildGroups = (
         { description: t('undo'), keys: [mod, 'Z'] },
         { description: t('redo'), keys: [mod, shift, 'Z'] },
         { description: t('splitAtPlayhead'), keys: [mod, 'B'] },
+        { description: t('trimStart'), keys: ['Q'] },
+        { description: t('trimEnd'), keys: ['W'] },
         { description: t('deleteSelected'), keys: [del] },
       ],
     },

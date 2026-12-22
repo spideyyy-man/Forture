@@ -1648,7 +1648,20 @@ export async function concatRecordings(
     hasAudioStream(firstPath),
     hasAudioStream(secondPath),
   ]);
-  const withAudio = firstHasAudio && secondHasAudio;
+  const withAudio = firstHasAudio || secondHasAudio;
+
+  // A clip without sound gets silence of its own length, so the other clip keeps its audio.
+  const audioFilter = async (index: number, hasAudio: boolean, clipPath: string) => {
+    if (hasAudio) {
+      return `[${index}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a${index}]`;
+    }
+    const durationMs = await probeMediaDurationMs(clipPath);
+    // Without a length the silence would never end.
+    if (durationMs === null) {
+      throw new Error('Could not read the length of the recording without audio.');
+    }
+    return `anullsrc=r=44100:cl=stereo,atrim=duration=${durationMs / 1000},aformat=sample_fmts=fltp[a${index}]`;
+  };
 
   const filterParts = [
     fit.scaled ? `[0:v]${scaleFilter}[v0]` : `[0:v]format=yuv420p,setsar=1[v0]`,
@@ -1657,8 +1670,8 @@ export async function concatRecordings(
 
   if (withAudio) {
     filterParts.push(
-      `[0:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a0]`,
-      `[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a1]`,
+      await audioFilter(0, firstHasAudio, firstPath),
+      await audioFilter(1, secondHasAudio, secondPath),
       `[v0][a0][v1][a1]concat=n=2:v=1:a=1[outv][outa]`,
     );
   } else {
@@ -2043,7 +2056,51 @@ export async function startRecording(
   }
 }
 
-export async function stopRecording(rendererCapture?: {
+// The stop or discard still running, so quitting can wait for it.
+let recordingTeardown: Promise<unknown> | null = null;
+
+function trackTeardown<T>(teardown: Promise<T>): Promise<T> {
+  recordingTeardown = teardown;
+  const clear = () => {
+    if (recordingTeardown === teardown) {
+      recordingTeardown = null;
+    }
+  };
+  teardown.then(clear, clear);
+  return teardown;
+}
+
+/**
+ * Before quitting: waits for a stop or discard in flight, or stops a running
+ * capture so its file is finalized. Gives up after `timeoutMs`; never rejects.
+ */
+export async function finalizeRecordingForQuit(timeoutMs: number): Promise<void> {
+  const teardown = recordingTeardown ?? (isRecordingBusy() ? stopRecording() : null);
+  if (!teardown) {
+    return;
+  }
+
+  let timer: NodeJS.Timeout | undefined;
+  const timedOut = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('timed out')), timeoutMs);
+  });
+  try {
+    const result = (await Promise.race([teardown, timedOut])) as { filePath?: string } | undefined;
+    log.info('[recording] finished before quit', { filePath: result?.filePath });
+  } catch (error) {
+    log.warn('[recording] could not finalize before quit:', error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function stopRecording(
+  rendererCapture?: Parameters<typeof stopActiveRecording>[0],
+): ReturnType<typeof stopActiveRecording> {
+  return trackTeardown(stopActiveRecording(rendererCapture));
+}
+
+async function stopActiveRecording(rendererCapture?: {
   webmPath: string;
   width?: number;
   height?: number;
@@ -2301,7 +2358,11 @@ export async function stopRecording(rendererCapture?: {
   };
 }
 
-export async function discardRecording(): Promise<void> {
+export function discardRecording(): Promise<void> {
+  return trackTeardown(discardActiveRecording());
+}
+
+async function discardActiveRecording(): Promise<void> {
   log.info('[recording] discard requested');
   unwatchDisplaysDuringRecording();
   appendMode = false;

@@ -7,9 +7,10 @@ import type {
   ClipTransition,
 } from '../../types/timeline';
 import { NO_CLIP_TRANSITION } from '../../types/timeline';
-import { getMotionGroup, layoutMotionClips } from '../animation/motionClips';
+import { getMotionGroup, layoutMotionClips, rippleMotionClips } from '../animation/motionClips';
 import type { MotionClip } from '../animation/motionClips';
-import type { TextClip } from '../../types';
+import type { RecordingResult, TextClip } from '../../types';
+import { getMusicSourceTime } from '../timeline';
 import type { MusicClip } from '../timeline';
 
 export const MIN_MEDIA_SEGMENT_DURATION = 0.1;
@@ -204,7 +205,7 @@ export function splitMediaSegmentsAtTime(
   }
 
   const seg = ordered[splitIdx];
-  const sourceSplit = seg.sourceStart + (time - seg.timelineStart);
+  const sourceSplit = seg.sourceStart + (time - seg.timelineStart) * (seg.speed ?? 1);
   const splitKey = Math.round(time * 1000);
 
   const left: MediaSegment = {
@@ -312,10 +313,7 @@ export function splitMusicClipsAtTime(
       continue;
     }
 
-    // How far into the audio file the split point lands (accounting for looping).
-    const audioDuration = clip.duration || 1;
-    const offsetAtSplit = time - clip.timelineStart;
-    const startTimeB = clip.startTime + (offsetAtSplit % audioDuration);
+    const startTimeB = getMusicSourceTime(clip, time - clip.timelineStart);
 
     result.push({
       ...clip,
@@ -411,6 +409,54 @@ export function moveMediaSegment(
   return [...ordered.slice(0, idx), updated, ...ordered.slice(idx + 1)];
 }
 
+type TimeRange = { start: number; end: number };
+
+/** Where a time lands once the deleted ranges have closed up. */
+function closeGaps(time: number, ranges: readonly TimeRange[]): number {
+  return time - ranges.reduce((acc, r) => acc + Math.max(0, Math.min(time, r.end) - r.start), 0);
+}
+
+function rippleZoomClips(zoomClips: ZoomClip[], deletedRanges: TimeRange[]): ZoomClip[] {
+  const getShiftForTime = (time: number): number => time - closeGaps(time, deletedRanges);
+
+  // Trim clips against each deleted range instead of removing them entirely.
+  // A clip spanning the boundary of a deleted segment survives as a shorter
+  // clip (preserving the easeOut/easeIn at the segment edges).
+  const result: ZoomClip[] = [];
+  for (const c of zoomClips) {
+    let parts: ZoomClip[] = [c];
+    for (const r of deletedRanges) {
+      const trimmed: ZoomClip[] = [];
+      for (const part of parts) {
+        if (part.end <= r.start || part.start >= r.end) {
+          trimmed.push(part);
+        } else {
+          if (part.start < r.start) {
+            trimmed.push({ ...part, end: r.start });
+          }
+          if (part.end > r.end) {
+            trimmed.push({ ...part, start: r.end });
+          }
+        }
+      }
+      parts = trimmed;
+    }
+    const needsNewId = parts.length !== 1 || parts[0].start !== c.start || parts[0].end !== c.end;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (part.end - part.start < MIN_ZOOM_CLIP_DURATION) {
+        continue;
+      }
+      const shift = getShiftForTime(part.start);
+      const shifted: ZoomClip =
+        shift > 0 ? { ...part, start: part.start - shift, end: part.end - shift } : part;
+      result.push({ ...shifted, id: needsNewId ? `${c.id}-t${i}` : c.id });
+    }
+  }
+
+  return result;
+}
+
 /**
  * Ripple-deletes a set of segments: removes them and shifts all subsequent segments
  * left to close the gaps. Zoom clips that overlap a deleted range are removed;
@@ -450,42 +496,11 @@ export function applyRippleDelete(
         : seg;
     });
 
-  // Trim clips against each deleted range instead of removing them entirely.
-  // A clip spanning the boundary of a deleted segment survives as a shorter
-  // clip (preserving the easeOut/easeIn at the segment edges).
-  const rippleZoomClips: ZoomClip[] = [];
-  for (const c of zoomClips) {
-    let parts: ZoomClip[] = [c];
-    for (const r of deletedRanges) {
-      const trimmed: ZoomClip[] = [];
-      for (const part of parts) {
-        if (part.end <= r.start || part.start >= r.end) {
-          trimmed.push(part);
-        } else {
-          if (part.start < r.start) {
-            trimmed.push({ ...part, end: r.start });
-          }
-          if (part.end > r.end) {
-            trimmed.push({ ...part, start: r.end });
-          }
-        }
-      }
-      parts = trimmed;
-    }
-    const needsNewId = parts.length !== 1 || parts[0].start !== c.start || parts[0].end !== c.end;
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      if (part.end - part.start < MIN_ZOOM_CLIP_DURATION) {
-        continue;
-      }
-      const shift = getShiftForTime(part.start);
-      const shifted: ZoomClip =
-        shift > 0 ? { ...part, start: part.start - shift, end: part.end - shift } : part;
-      rippleZoomClips.push({ ...shifted, id: needsNewId ? `${c.id}-t${i}` : c.id });
-    }
-  }
-
-  return { segments: remaining, zoomClips: rippleZoomClips, deletedRanges };
+  return {
+    segments: remaining,
+    zoomClips: rippleZoomClips(zoomClips, deletedRanges),
+    deletedRanges,
+  };
 }
 
 export function mediaSegmentsToActions(segments: MediaSegment[]): TimelineAction[] {
@@ -553,4 +568,183 @@ export function findCameraClipAtTime(clips: CameraClip[], time: number): CameraC
     return last;
   }
   return null;
+}
+
+/** The parts of [start, end) that survive the deleted ranges (sorted), in old time. */
+function cutSpan(start: number, end: number, ranges: readonly TimeRange[]): [number, number][] {
+  const parts: [number, number][] = [];
+  let from = start;
+  for (const r of ranges) {
+    if (r.end <= from || r.start >= end) {
+      continue;
+    }
+    if (r.start > from) {
+      parts.push([from, r.start]);
+    }
+    from = r.end;
+  }
+  if (from < end) {
+    parts.push([from, end]);
+  }
+  return parts;
+}
+
+/** The segment a trim at `time` would shorten, leaving at least the minimum on both sides. */
+export function findTrimmableSegment(
+  segments: readonly MediaSegment[],
+  time: number,
+): MediaSegment | undefined {
+  return segments.find(
+    (s) =>
+      time - s.timelineStart >= MIN_MEDIA_SEGMENT_DURATION &&
+      s.timelineEnd - time >= MIN_MEDIA_SEGMENT_DURATION,
+  );
+}
+
+/** Cuts the clip under the playhead from one side and closes the gap. Source media is untouched. */
+export function trimSegmentAtTime(
+  segments: MediaSegment[],
+  time: number,
+  edge: 'start' | 'end',
+): { segments: MediaSegment[]; range: TimeRange } | null {
+  const target = findTrimmableSegment(segments, time);
+  if (!target) {
+    return null;
+  }
+  const range =
+    edge === 'start'
+      ? { start: target.timelineStart, end: time }
+      : { start: time, end: target.timelineEnd };
+  const sourceSplit = target.sourceStart + (time - target.timelineStart) * (target.speed ?? 1);
+
+  return {
+    range,
+    segments: sortMediaSegments(segments).map((seg) => {
+      let next = seg;
+      if (seg.id === target.id) {
+        next =
+          edge === 'start'
+            ? { ...seg, timelineStart: time, sourceStart: sourceSplit }
+            : { ...seg, timelineEnd: time, sourceEnd: sourceSplit };
+      }
+      return {
+        ...next,
+        timelineStart: closeGaps(next.timelineStart, [range]),
+        timelineEnd: closeGaps(next.timelineEnd, [range]),
+      };
+    }),
+  };
+}
+
+export interface RippleState {
+  mediaSegments: MediaSegment[];
+  cameraMediaSegments: MediaSegment[];
+  zoomClips: ZoomClip[];
+  textClips: TextClip[];
+  cameraClips: CameraClip[];
+  maskClips: MaskClip[];
+  motionClips: MotionClip[];
+  musicClips: MusicClip[];
+  recordingResult: RecordingResult | null;
+}
+
+/**
+ * Cuts or shifts everything that sits beside the video so it stays in sync after
+ * `ranges` (sorted) leave the timeline. `state` is from before the cut; the
+ * caller supplies the new mediaSegments.
+ */
+export function rippleTimeline(
+  state: RippleState,
+  ranges: TimeRange[],
+  deletedIds: ReadonlySet<string> = new Set(),
+) {
+  const videoEnd = Math.max(0, ...state.mediaSegments.map((s) => s.timelineEnd));
+  const close = (t: number) => closeGaps(t, ranges);
+  const shrink = <T extends TimeRange>(clips: T[]): T[] =>
+    clips
+      .map((c) => ({ ...c, start: close(c.start), end: close(c.end) }))
+      .filter((c) => c.end - c.start >= MIN_ZOOM_CLIP_DURATION);
+  // Splits a clip around the ranges; fades stay on the outer edges only.
+  const cut = <
+    T extends {
+      id: string;
+      timelineStart: number;
+      timelineEnd: number;
+      fadeInDuration?: number;
+      fadeOutDuration?: number;
+    },
+  >(
+    clip: T,
+    end: number,
+    patch: (from: number, to: number) => Partial<T>,
+  ): T[] =>
+    cutSpan(clip.timelineStart, end, ranges)
+      .filter(([from, to]) => to - from >= MIN_ZOOM_CLIP_DURATION)
+      .map(([from, to], i, parts) => ({
+        ...clip,
+        id: i === 0 ? clip.id : `${clip.id}-cut-${i}`,
+        timelineStart: close(from),
+        timelineEnd: close(to),
+        ...(i > 0 && { fadeInDuration: 0 }),
+        ...(i < parts.length - 1 && { fadeOutDuration: 0 }),
+        ...patch(from, to),
+      }));
+
+  const audio = state.recordingResult?.audioTimelineClips;
+
+  return {
+    zoomClips: rippleZoomClips(state.zoomClips, ranges),
+    textClips: shrink(state.textClips),
+    cameraClips: shrink(state.cameraClips),
+    maskClips: shrink(state.maskClips),
+    motionClips: rippleMotionClips(state.motionClips, deletedIds, ranges),
+    // shortcut: a cut piece loops from its own startTime, not the original's; only
+    // audible on music shorter than the video. Needs a loop-start field to fix.
+    musicClips: state.musicClips.flatMap((clip) => {
+      const end = clip.fitToVideo ? videoEnd : clip.timelineEnd;
+      if (ranges.every((r) => r.start >= end)) {
+        return [clip];
+      }
+      return cut(clip, end, (from, to) => ({
+        startTime: getMusicSourceTime(clip, from - clip.timelineStart),
+        fitToVideo: clip.fitToVideo && close(to) >= close(videoEnd) - 0.0001,
+      }));
+    }),
+    cameraMediaSegments: state.cameraMediaSegments.flatMap((seg) =>
+      cutSpan(seg.timelineStart, seg.timelineEnd, ranges).map(([from, to], i) => {
+        const speed = seg.speed ?? 1;
+        const sourceStart = seg.sourceStart + (from - seg.timelineStart) * speed;
+        return {
+          ...seg,
+          id: i === 0 ? seg.id : `${seg.id}-cut-${i}`,
+          timelineStart: close(from),
+          timelineEnd: close(to),
+          sourceStart,
+          sourceEnd: sourceStart + (to - from) * speed,
+        };
+      }),
+    ),
+    // Recorded audio that was never edited is derived from mediaSegments, so only
+    // materialised clips need cutting.
+    ...(audio &&
+      state.recordingResult && {
+        recordingResult: {
+          ...state.recordingResult,
+          audioTimelineClips: Object.fromEntries(
+            Object.entries(audio).map(([source, clips]) => [
+              source,
+              clips.flatMap((clip) => {
+                const rate =
+                  (clip.sourceEnd - clip.sourceStart) / (clip.timelineEnd - clip.timelineStart);
+                const at = (t: number) => clip.sourceStart + (t - clip.timelineStart) * rate;
+                return cut(clip, clip.timelineEnd, (from, to) => ({
+                  sourceStart: at(from),
+                  sourceEnd: at(to),
+                }));
+              }),
+            ]),
+          ) as typeof audio,
+        },
+      }),
+  };
 }

@@ -5,6 +5,8 @@ import { useStore } from 'src/store';
 interface TimelineHotkeys {
   onTogglePlay: () => void;
   onSplitAtPlayhead: () => void;
+  onTrimStart: () => void;
+  onTrimEnd: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onDeleteSelected: () => void;
@@ -90,6 +92,20 @@ export function useTimelineGlobalHotkeys(callbacks: TimelineHotkeys): void {
       blurFocusedButtonOrAction();
       callbacksRef.current.onSplitAtPlayhead();
     },
+    { preventDefault: true, ignoreEventWhen: isScreenshotEditorOpen },
+    [],
+  );
+
+  useHotkeys(
+    'q',
+    () => callbacksRef.current.onTrimStart(),
+    { preventDefault: true, ignoreEventWhen: isScreenshotEditorOpen },
+    [],
+  );
+
+  useHotkeys(
+    'w',
+    () => callbacksRef.current.onTrimEnd(),
     { preventDefault: true, ignoreEventWhen: isScreenshotEditorOpen },
     [],
   );

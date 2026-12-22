@@ -6,6 +6,8 @@
   "undo": "元に戻す",
   "redo": "やり直す",
   "splitAtPlayhead": "再生位置で分割",
+  "trimStart": "先頭を再生位置までトリム",
+  "trimEnd": "再生位置から末尾までトリム",
   "deleteSelected": "選択範囲を削除",
   "view": "表示",
   "toggleFocusMode": "フォーカスモード切替",

@@ -23,6 +23,8 @@ import {
   SearchAddIcon,
   Cursor01Icon,
   Delete02Icon,
+  PreviousIcon,
+  NextIcon,
   ViewIcon,
   FolderOpenIcon,
   Home03Icon,
@@ -158,6 +160,8 @@ export const IconPlus = createIcon(Add01Icon, 'IconPlus');
 export const IconPointer = createIcon(Cursor01Icon, 'IconPointer');
 export const IconScissors = createIcon(ScissorIcon, 'IconScissors');
 export const IconTrash = createIcon(Delete02Icon, 'IconTrash');
+export const IconTrimStart = createIcon(PreviousIcon, 'IconTrimStart');
+export const IconTrimEnd = createIcon(NextIcon, 'IconTrimEnd');
 export const IconUpload = createIcon(Upload01Icon, 'IconUpload');
 export const IconVideo = createIcon(Video01Icon, 'IconVideo');
 export const IconVideoOff = createIcon(VideoOffIcon, 'IconVideoOff');

@@ -1,6 +1,13 @@
 {
   "undo": "Deshacer (Ctrl/Cmd + Z)",
   "redo": "Rehacer (Ctrl/Cmd + Shift + Z, Ctrl + Y)",
+  "splitLabel": "Dividir",
+  "trimStartLabel": "Recortar inicio",
+  "trimEndLabel": "Recortar final",
+  "deleteLabel": "Eliminar",
+  "trimStart": "Recortar el inicio hasta el cabezal (Q)",
+  "trimEnd": "Recortar el final desde el cabezal (W)",
+  "delete": "Eliminar seleccionado (Del / Backspace)",
   "split": "Dividir en el cabezal (Ctrl/Cmd + B)",
   "play": "Reproducir",
   "pause": "Pausar",

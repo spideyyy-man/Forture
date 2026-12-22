@@ -1,6 +1,13 @@
 {
   "undo": "元に戻す (Ctrl/Cmd + Z)",
   "redo": "やり直す (Ctrl/Cmd + Shift + Z, Ctrl + Y)",
+  "splitLabel": "分割",
+  "trimStartLabel": "先頭をトリム",
+  "trimEndLabel": "末尾をトリム",
+  "deleteLabel": "削除",
+  "trimStart": "先頭を再生位置までトリム (Q)",
+  "trimEnd": "再生位置から末尾までトリム (W)",
+  "delete": "選択範囲を削除 (Del / Backspace)",
   "split": "再生位置で分割 (Ctrl/Cmd + B)",
   "play": "再生",
   "pause": "一時停止",

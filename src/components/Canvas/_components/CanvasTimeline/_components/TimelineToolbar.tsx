@@ -5,14 +5,18 @@ import {
   IconPlayerPauseFilled,
   IconPlayerStopFilled,
   IconScissors,
+  IconTrash,
+  IconTrimStart,
+  IconTrimEnd,
   IconZoomIn,
   IconZoomOut,
 } from 'src/lib/icons';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '../../../../../lib/ui';
 import { formatTime } from '../../../../../lib/utils';
 import { useStore } from '../../../../../store';
+import { findTrimmableSegment } from '../../../../../lib/helpers/segments';
 import { TOOLBAR_H, SCALE_MIN, SCALE_MAX } from '../constants';
 
 interface Props {
@@ -24,6 +28,10 @@ interface Props {
   onTogglePlay: () => void;
   onStop: () => void;
   onSplit: () => void;
+  onTrimStart: () => void;
+  onTrimEnd: () => void;
+  onDelete: () => void;
+  canDelete: boolean;
   onUndo: () => void;
   onRedo: () => void;
   onZoomIn: () => void;
@@ -39,6 +47,33 @@ const PlaybackTimeLabel = () => {
   return <span style={{ color: 'var(--color-primary)' }}>{text}</span>;
 };
 
+interface EditButtonProps {
+  icon: ReactNode;
+  label: string;
+  tooltip: string;
+  disabled: boolean;
+  onClick: () => void;
+}
+
+const EditButton = ({ icon, label, tooltip, disabled, onClick }: EditButtonProps) => (
+  <Tooltip>
+    <TooltipTrigger asChild>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="gap-1 px-2 text-xs"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onClick}
+        disabled={disabled}
+      >
+        {icon}
+        {label}
+      </Button>
+    </TooltipTrigger>
+    <TooltipContent side="bottom">{tooltip}</TooltipContent>
+  </Tooltip>
+);
+
 export const TimelineToolbar = ({
   playing,
   totalDur,
@@ -48,12 +83,26 @@ export const TimelineToolbar = ({
   onTogglePlay,
   onStop,
   onSplit,
+  onTrimStart,
+  onTrimEnd,
+  onDelete,
+  canDelete,
   onUndo,
   onRedo,
   onZoomIn,
   onZoomOut,
 }: Props) => {
   const { t } = useTranslation('timeline');
+  // Booleans, so playback only re-renders the toolbar when one of them flips.
+  const canTrim = useStore((s) => !!findTrimmableSegment(s.mediaSegments, s.currentTime));
+  // A selected overlay or audio clip is what Split cuts; otherwise the video.
+  const canSplit = useStore((s) => {
+    const clip = s.selectedClip;
+    if (clip && clip.effectId !== 'video') {
+      return s.currentTime > clip.start + 0.1 && s.currentTime < clip.end - 0.1;
+    }
+    return !!findTrimmableSegment(s.mediaSegments, s.currentTime);
+  });
   const preventMouseFocus = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
   };
@@ -96,20 +145,34 @@ export const TimelineToolbar = ({
           <TooltipContent side="bottom">{t('redo')}</TooltipContent>
         </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onMouseDown={preventMouseFocus}
-              onClick={onSplit}
-              aria-label={t('split')}
-            >
-              <IconScissors size={14} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{t('split')}</TooltipContent>
-        </Tooltip>
+        <EditButton
+          icon={<IconScissors size={14} />}
+          label={t('splitLabel')}
+          tooltip={t('split')}
+          disabled={!canSplit}
+          onClick={onSplit}
+        />
+        <EditButton
+          icon={<IconTrimStart size={14} />}
+          label={t('trimStartLabel')}
+          tooltip={t('trimStart')}
+          disabled={!canTrim}
+          onClick={onTrimStart}
+        />
+        <EditButton
+          icon={<IconTrimEnd size={14} />}
+          label={t('trimEndLabel')}
+          tooltip={t('trimEnd')}
+          disabled={!canTrim}
+          onClick={onTrimEnd}
+        />
+        <EditButton
+          icon={<IconTrash size={14} />}
+          label={t('deleteLabel')}
+          tooltip={t('delete')}
+          disabled={!canDelete}
+          onClick={onDelete}
+        />
       </div>
 
       <div className="flex-1" />

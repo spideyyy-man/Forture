@@ -145,6 +145,36 @@ describe('appending a clip to a cropped project', () => {
     vi.clearAllMocks();
   });
 
+  it.each([0, 1])(
+    'keeps the audio when only clip %i has it, padding the other',
+    async (audible) => {
+      exportServiceMock.probeExportSource.mockResolvedValue({ width: 1920, height: 1080 });
+      childProcessMock.spawn.mockImplementation((_bin: string, args: string[]) => {
+        const proc = Object.assign(new EventEmitter(), { stderr: new EventEmitter() });
+        const hasAudio = args.at(-1) === ['/first.mp4', '/second.mp4'][audible];
+        queueMicrotask(() => {
+          proc.stderr.emit(
+            'data',
+            Buffer.from(`Duration: 00:00:02.50\n${hasAudio ? 'Stream #0:1: Audio: aac' : ''}`),
+          );
+          proc.emit('close', 0);
+        });
+        return proc;
+      });
+
+      await concatRecordings('/first.mp4', '/second.mp4');
+
+      const args = lastFFmpegArgs();
+      const filter = argAfter(args, '-filter_complex');
+      expect(filter).toContain(`[${audible}:a]aresample=44100`);
+      expect(filter).toContain(
+        `anullsrc=r=44100:cl=stereo,atrim=duration=2.5,aformat=sample_fmts=fltp[a${1 - audible}]`,
+      );
+      expect(filter).toContain('[v0][a0][v1][a1]concat=n=2:v=1:a=1');
+      expect(args).not.toContain('-an');
+    },
+  );
+
   it('cuts an appended area recording to its area and fits it into the project crop', async () => {
     exportServiceMock.probeExportSource.mockResolvedValue({ width: 3024, height: 1964 });
 

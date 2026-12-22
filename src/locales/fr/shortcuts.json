@@ -6,6 +6,8 @@
   "undo": "Annuler",
   "redo": "Rétablir",
   "splitAtPlayhead": "Couper à la tête de lecture",
+  "trimStart": "Rogner le début jusqu’à la tête de lecture",
+  "trimEnd": "Rogner la fin depuis la tête de lecture",
   "deleteSelected": "Supprimer la sélection",
   "view": "Affichage",
   "toggleFocusMode": "Basculer le mode focus",
