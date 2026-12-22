@@ -3,6 +3,7 @@ import {
   createAudioTimelineClips,
   findAudioTimelineClipAtTime,
   getAudioTimelineClipPlayback,
+  getAudioTimelineClipFadeGain,
   moveAudioTimelineClip,
   splitAudioTimelineClipsAtTime,
   trimAudioTimelineClip,
@@ -164,4 +165,36 @@ describe('audio timeline clips', () => {
       sourceEnd: 16,
     });
   });
+  it('calculates recording clip fade-in and fade-out envelopes', () => {
+    const clip = {
+      id: 'faded-mic',
+      timelineStart: 2,
+      timelineEnd: 12,
+      sourceStart: 0,
+      sourceEnd: 10,
+      fadeInDuration: 2,
+      fadeOutDuration: 4,
+    };
+    expect(getAudioTimelineClipFadeGain(clip, 2)).toBe(0);
+    expect(getAudioTimelineClipFadeGain(clip, 3)).toBeCloseTo(0.5);
+    expect(getAudioTimelineClipFadeGain(clip, 5)).toBe(1);
+    expect(getAudioTimelineClipFadeGain(clip, 10)).toBeCloseTo(0.5);
+    expect(getAudioTimelineClipFadeGain(clip, 12)).toBe(0);
+    expect(getAudioTimelineClipFadeGain(clip, 1.9)).toBe(0);
+  });
+
+  it('clamps overlapping recording fades to half the clip duration', () => {
+    const clip = {
+      id: 'short-mic',
+      timelineStart: 4,
+      timelineEnd: 6,
+      sourceStart: 0,
+      sourceEnd: 2,
+      fadeInDuration: 10,
+      fadeOutDuration: 10,
+    };
+    expect(getAudioTimelineClipFadeGain(clip, 4.5)).toBeCloseTo(0.5);
+    expect(getAudioTimelineClipFadeGain(clip, 5.5)).toBeCloseTo(0.5);
+  });
+
 });
