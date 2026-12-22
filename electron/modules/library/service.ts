@@ -59,7 +59,9 @@ async function persistProjectAsset(
   sourcePath: string | undefined,
 ): Promise<string | undefined> {
   // Keep the managed file: removing a track is undoable. deleteProject reclaims it.
-  if (!sourcePath) return undefined;
+  if (!sourcePath) {
+    return undefined;
+  }
 
   await fs.mkdir(projectAssetsDir(), { recursive: true });
 
