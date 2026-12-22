@@ -1822,6 +1822,13 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       videoRef.current?.pause();
       setPlaying(false);
     } else {
+      // Resume Web Audio contexts directly from the user's playback gesture.
+      // The animation-frame sync loop is not a reliable autoplay-policy gesture.
+      for (const graph of recordingAudioGraphsRef.current.values()) {
+        if (graph.context.state === 'suspended') {
+          void graph.context.resume().catch(Object);
+        }
+      }
       const startTime = currentTime >= totalDur - EDGE_EPSILON ? 0 : currentTime;
       playFrom(startTime);
     }
