@@ -38,6 +38,30 @@ describe('audio timeline clips', () => {
     ]);
   });
 
+  it('aligns a delayed microphone source without shifting desktop audio', () => {
+    const initial: MediaSegment[] = [
+      { id: 'initial', timelineStart: 0, timelineEnd: 5, sourceStart: 0, sourceEnd: 5 },
+    ];
+    expect(createAudioTimelineClips(initial, 'microphone', 0.25)).toEqual([
+      {
+        id: 'microphone-initial',
+        timelineStart: 0.25,
+        timelineEnd: 5,
+        sourceStart: 0,
+        sourceEnd: 4.75,
+      },
+    ]);
+    expect(createAudioTimelineClips(initial, 'systemAudio', 0.25)).toEqual([
+      {
+        id: 'systemAudio-initial',
+        timelineStart: 0,
+        timelineEnd: 5,
+        sourceStart: 0,
+        sourceEnd: 5,
+      },
+    ]);
+  });
+
   it('moves a clip without changing its source range or duration', () => {
     const clips = createAudioTimelineClips(segments, 'microphone');
     expect(moveAudioTimelineClip(clips, clips[0].id, 8)[0]).toMatchObject({
