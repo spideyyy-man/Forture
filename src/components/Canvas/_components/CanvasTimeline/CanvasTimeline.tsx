@@ -369,8 +369,16 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
   const microphoneAudioClips = useMemo(
     () =>
       recordingResult?.audioTimelineClips?.microphone ??
-      createAudioTimelineClips(orderedSegments, 'microphone'),
-    [recordingResult?.audioTimelineClips?.microphone, orderedSegments],
+      createAudioTimelineClips(
+        orderedSegments,
+        'microphone',
+        recordingResult?.microphoneStartOffsetSeconds ?? 0,
+      ),
+    [
+      recordingResult?.audioTimelineClips?.microphone,
+      recordingResult?.microphoneStartOffsetSeconds,
+      orderedSegments,
+    ],
   );
   const segmentsById = useMemo(
     () => new Map(orderedSegments.map((segment) => [segment.id, segment])),
@@ -1401,7 +1409,11 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           }
           const current =
             state.recordingResult.audioTimelineClips?.[sourceKey] ??
-            createAudioTimelineClips(sortMediaSegments(state.mediaSegments), sourceKey);
+            createAudioTimelineClips(
+              sortMediaSegments(state.mediaSegments),
+              sourceKey,
+              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+            );
           return {
             recordingResult: {
               ...state.recordingResult,
@@ -1830,7 +1842,11 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           }
           const current =
             state.recordingResult.audioTimelineClips?.[sourceKey] ??
-            createAudioTimelineClips(sortMediaSegments(state.mediaSegments), sourceKey);
+            createAudioTimelineClips(
+              sortMediaSegments(state.mediaSegments),
+              sourceKey,
+              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+            );
           return {
             recordingResult: {
               ...state.recordingResult,
@@ -2031,7 +2047,11 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             if (nextRecordingResult) {
               const current =
                 nextRecordingResult.audioTimelineClips?.[sourceKey] ??
-                createAudioTimelineClips(state.mediaSegments, sourceKey);
+                createAudioTimelineClips(
+                  state.mediaSegments,
+                  sourceKey,
+                  sourceKey === 'microphone' ? nextRecordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+                );
               nextRecordingResult = {
                 ...nextRecordingResult,
                 audioTimelineClips: {
@@ -2254,7 +2274,11 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           }
           const current =
             state.recordingResult.audioTimelineClips?.[sourceKey] ??
-            createAudioTimelineClips(sortMediaSegments(state.mediaSegments), sourceKey);
+            createAudioTimelineClips(
+              sortMediaSegments(state.mediaSegments),
+              sourceKey,
+              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+            );
           let next = current;
           if (Math.abs(snappedStart - action.start) > EDGE_EPSILON) {
             next = trimAudioTimelineClip(next, clipId, 'start', snappedStart);
@@ -2640,7 +2664,11 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           }
           const current =
             state.recordingResult.audioTimelineClips?.[sourceKey] ??
-            createAudioTimelineClips(sortMediaSegments(state.mediaSegments), sourceKey);
+            createAudioTimelineClips(
+              sortMediaSegments(state.mediaSegments),
+              sourceKey,
+              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+            );
           return {
             recordingResult: {
               ...state.recordingResult,
