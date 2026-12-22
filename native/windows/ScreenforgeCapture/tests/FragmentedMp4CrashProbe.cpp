@@ -222,7 +222,9 @@ std::wstring Q(const std::wstring&s);
 bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
                     const char*label,bool recoveringIncomplete,
                     DWORD*recoveredVideoCount=nullptr,DWORD*recoveredAudioCount=nullptr,
-                    bool verifyPauseBoundary=false,bool expectAudio=true);
+                    bool verifyPauseBoundary=false,bool expectAudio=true,
+                    LONGLONG*recoveredVideoLastTimestamp=nullptr,
+                    LONGLONG*recoveredAudioLastTimestamp=nullptr);
 bool RunFinalized(const wchar_t*executable,const wchar_t*mode,const char*label,
                   const wchar_t*ffmpegPath=nullptr,bool remuxForPlayback=false){
  wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
@@ -262,7 +264,9 @@ bool RunFinalized(const wchar_t*executable,const wchar_t*mode,const char*label,
 bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
                     const char*label,bool recoveringIncomplete,
                     DWORD*recoveredVideoCount,DWORD*recoveredAudioCount,
-                    bool verifyPauseBoundary,bool expectAudio){
+                    bool verifyPauseBoundary,bool expectAudio,
+                    LONGLONG*recoveredVideoLastTimestamp,
+                    LONGLONG*recoveredAudioLastTimestamp){
  wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
  if(!GetTempPathW(MAX_PATH,dir)||!GetTempFileNameW(dir,L"sfr",0,temp)){
   std::fprintf(stderr,"%s: could not create temp path\n",label);return false;
@@ -287,11 +291,17 @@ bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
  }
  DWORD video=0,audio=0;LONGLONG startDelta=0,durationDelta=0;
  std::vector<LONGLONG>videoPts,audioPts;
+ const bool collectVideoPts=verifyPauseBoundary||recoveredVideoLastTimestamp!=nullptr;
+ const bool collectAudioPts=expectAudio&&(verifyPauseBoundary||recoveredAudioLastTimestamp!=nullptr);
  const bool readable=Decode(outputPath,video,audio,startDelta,durationDelta,
-     verifyPauseBoundary?&videoPts:nullptr,verifyPauseBoundary?&audioPts:nullptr,expectAudio);
+     collectVideoPts?&videoPts:nullptr,collectAudioPts?&audioPts:nullptr,expectAudio);
  const bool timelineOk=!verifyPauseBoundary||VerifyPauseTimeline(videoPts,audioPts,"recovered pause timeline");
  if(recoveredVideoCount)*recoveredVideoCount=video;
  if(recoveredAudioCount)*recoveredAudioCount=audio;
+ if(recoveredVideoLastTimestamp)*recoveredVideoLastTimestamp=
+     videoPts.empty()?-1:*std::max_element(videoPts.begin(),videoPts.end());
+ if(recoveredAudioLastTimestamp)*recoveredAudioLastTimestamp=
+     audioPts.empty()?-1:*std::max_element(audioPts.begin(),audioPts.end());
  DeleteFileW(outputPath.c_str());
  const DWORD minVideoSamples=recoveringIncomplete?120:5;
  const DWORD minAudioSamples=recoveringIncomplete?160:5;
@@ -473,7 +483,9 @@ int wmain(int argc,wchar_t**argv){
  WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);Sleep(200);
  DWORD videoSamples=0,audioSamples=0;
  LONGLONG avStartDelta=0,avDurationDelta=0;
- bool ok=Decode(path,videoSamples,audioSamples,avStartDelta,avDurationDelta);
+ std::vector<LONGLONG>inputVideoPts,inputAudioPts;
+ bool ok=Decode(path,videoSamples,audioSamples,avStartDelta,avDurationDelta,
+     &inputVideoPts,&inputAudioPts);
  if(!ok){
   std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or timing: video=%lu audio=%lu startDelta=%lld durationDelta=%lld hns\n",
                videoSamples,audioSamples,avStartDelta,avDurationDelta);
@@ -485,7 +497,19 @@ int wmain(int argc,wchar_t**argv){
  const DWORD ffmpegPathLength=GetEnvironmentVariableW(L"SCREENFORGE_FFMPEG_PATH",ffmpegPath,MAX_PATH);
  bool recoveryPassed=true;
  if(ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH){
-  recoveryPassed=RunFfmpegRemux(path,ffmpegPath,"FFmpeg interrupted-capture recovery",true);
+  LONGLONG recoveredVideoLast=-1,recoveredAudioLast=-1;
+  recoveryPassed=RunFfmpegRemux(path,ffmpegPath,"FFmpeg interrupted-capture recovery",true,
+      nullptr,nullptr,false,true,&recoveredVideoLast,&recoveredAudioLast);
+  if(recoveryPassed){
+   const LONGLONG inputVideoLast=*std::max_element(inputVideoPts.begin(),inputVideoPts.end());
+   const LONGLONG inputAudioLast=*std::max_element(inputAudioPts.begin(),inputAudioPts.end());
+   const LONGLONG videoLoss=inputVideoLast-recoveredVideoLast;
+   const LONGLONG audioLoss=inputAudioLast-recoveredAudioLast;
+   std::printf("RECOVERY ENDPOINTS: video input=%lld recovered=%lld delta=%lld hns; "
+               "audio input=%lld recovered=%lld delta=%lld hns\n",
+               inputVideoLast,recoveredVideoLast,videoLoss,
+               inputAudioLast,recoveredAudioLast,audioLoss);
+  }
  }else{
   std::printf("SKIP: SCREENFORGE_FFMPEG_PATH is not configured; FFmpeg recovery remux was not exercised\n");
  }
