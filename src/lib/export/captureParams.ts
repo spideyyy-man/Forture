@@ -75,7 +75,7 @@ export async function prepareExportCapture(
     throw new Error('No recording loaded');
   }
 
-  const sourceInfo = await window.screenforge.probeExportSource(recordingResult.filePath);
+  const sourceInfo = await window.forture.probeExportSource(recordingResult.filePath);
   assertNotCancelled();
   const effectiveFps = normalizeExportFpsForFormat(settings.format, settings.fps);
   const sourceFps = sourceInfo.fps != null && sourceInfo.fps > 0 ? sourceInfo.fps : effectiveFps;

@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 const electronMock = vi.hoisted(() => ({
   app: {
     isPackaged: false,
-    getAppPath: vi.fn(() => '/Users/dev/projects/screenforge/app'),
+    getAppPath: vi.fn(() => '/Users/dev/projects/forture/app'),
   },
   desktopCapturerGetSources: vi.fn(),
   getMediaAccessStatus: vi.fn(),

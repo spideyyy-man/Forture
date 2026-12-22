@@ -11,6 +11,6 @@ export function shouldUseNativeCapture(): boolean {
   if (process.platform === 'darwin') {
     return parseInt(os.release(), 10) >= 22;
   }
-  // Windows: always use ScreenforgeCapture.exe (WGC + Media Foundation).
+  // Windows: always use FortureCapture.exe (WGC + Media Foundation).
   return process.platform === 'win32';
 }

@@ -92,7 +92,7 @@ export const ShortcutsModal = ({ open, onClose }: ShortcutsModalProps) => {
     if (!open) {
       return;
     }
-    window.screenforge
+    window.forture
       .getCaptureShortcuts()
       .then(setLiveCaptureShortcuts)
       .catch(() => setLiveCaptureShortcuts({}));

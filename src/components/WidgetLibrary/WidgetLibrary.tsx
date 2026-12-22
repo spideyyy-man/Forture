@@ -16,7 +16,6 @@ import {
   IconChatFeedback,
   IconCommand,
   IconFolder,
-  IconHeart,
   IconKeyboard,
   IconFilm,
   IconMotion,
@@ -67,8 +66,6 @@ import { CreateScenesModal } from './_components/CreateScenesModal';
 import { OVERLAY_SCENES_KEY } from './_components/SceneOverlay';
 import { SettingsModal } from './_components/SettingsModal';
 import { WhatsNewButton } from '../WhatsNew/WhatsNewButton';
-
-const KOFI_URL = 'https://ko-fi.com/mohibarshi';
 
 const COMING_SOON_NAV_ITEMS: { icon: React.ReactNode; label: string }[] = [
   // { icon: <IconPencil className="size-5" />, label: 'Text' },
@@ -159,7 +156,7 @@ export const WidgetLibrary = () => {
 
   // Forward scene mutations coming from the overlay window into the store
   useEffect(() => {
-    const unsub = window.screenforge.onSceneUpdatedFromOverlay(({ id, patch }) => {
+    const unsub = window.forture.onSceneUpdatedFromOverlay(({ id, patch }) => {
       updateScene(id, patch);
     });
     return unsub;
@@ -252,7 +249,7 @@ export const WidgetLibrary = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
-                  onClick={() => void window.screenforge.takeScreenshot().catch(() => undefined)}
+                  onClick={() => void window.forture.takeScreenshot().catch(() => undefined)}
                 >
                   <IconCamera size={11} style={{ position: 'relative', top: '-0.5px' }} />
                   <span>{t('takeScreenshot')}</span>
@@ -347,26 +344,6 @@ export const WidgetLibrary = () => {
           </div>
 
           <div className="flex flex-col items-center gap-1">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('kofiSupport')}
-                  className="flex size-9 items-center justify-center rounded-md text-sf-secondary transition-colors hover:bg-secondary hover:text-primary"
-                  onClick={() => {
-                    trackEvent('kofi_clicked', { source: 'sidebar' });
-                    window.screenforge.openExternalUrl(KOFI_URL);
-                  }}
-                >
-                  <IconHeart className="size-4.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t('kofiSupport')}</TooltipContent>
-            </Tooltip>
-
-            <div aria-hidden="true" className="my-1 h-px w-5 rounded-full bg-sf-border" />
-
             <WhatsNewButton />
 
             <Tooltip>
@@ -463,7 +440,7 @@ export const WidgetLibrary = () => {
         onStartRecording={() => {
           setCreateScenesOpen(false);
           localStorage.setItem(OVERLAY_SCENES_KEY, JSON.stringify(scenes));
-          window.screenforge.openSceneOverlay();
+          window.forture.openSceneOverlay();
           void openNewRecording();
         }}
       />

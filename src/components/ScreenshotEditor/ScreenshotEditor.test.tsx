@@ -78,7 +78,7 @@ vi.mock('src/lib/effects/frame', async (importOriginal) => {
 
 const capture: ScreenshotCapture = {
   kind: 'area',
-  imageUrl: 'blob:screenforge/source',
+  imageUrl: 'blob:forture/source',
   width: 800,
   height: 600,
 };
@@ -143,12 +143,12 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) =>
     cb(new Blob([OUTPUT], { type: 'image/png' })),
   );
-  window.screenforge = {
-    saveScreenshot: vi.fn().mockResolvedValue('/Users/me/Pictures/Screenforge/shot.png'),
+  window.forture = {
+    saveScreenshot: vi.fn().mockResolvedValue('/Users/me/Pictures/Forture/shot.png'),
     copyScreenshotToClipboard: vi.fn().mockResolvedValue(undefined),
     getPresets: vi.fn().mockResolvedValue(presets),
     revealExportInFolder: vi.fn(),
-  } as unknown as typeof window.screenforge;
+  } as unknown as typeof window.forture;
 });
 
 afterEach(() => {
@@ -306,7 +306,7 @@ describe('ScreenshotEditor', () => {
       const renderer = await opened();
       await waitFor(() => expect(renderer.setScreen).toHaveBeenCalled());
       await user.click(screen.getByRole('button', { name: /^copy$/i }));
-      await waitFor(() => expect(window.screenforge.copyScreenshotToClipboard).toHaveBeenCalled());
+      await waitFor(() => expect(window.forture.copyScreenshotToClipboard).toHaveBeenCalled());
       expect(renderer.renderStill).toHaveBeenCalled();
     });
 
@@ -503,7 +503,7 @@ describe('ScreenshotEditor', () => {
       expect(screen.getByRole('switch', { name: /^frame$/i })).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: /^copy$/i }));
       await waitFor(() =>
-        expect(window.screenforge.copyScreenshotToClipboard).toHaveBeenCalledWith(OUTPUT),
+        expect(window.forture.copyScreenshotToClipboard).toHaveBeenCalledWith(OUTPUT),
       );
     });
   });
@@ -539,7 +539,7 @@ describe('ScreenshotEditor', () => {
     await renderEditor();
     await user.click(screen.getByRole('button', { name: /^copy$/i }));
     await waitFor(() =>
-      expect(window.screenforge.copyScreenshotToClipboard).toHaveBeenCalledWith(OUTPUT),
+      expect(window.forture.copyScreenshotToClipboard).toHaveBeenCalledWith(OUTPUT),
     );
   });
 
@@ -572,18 +572,18 @@ describe('ScreenshotEditor', () => {
     await user.keyboard('{Control>}c{/Control}');
     await user.keyboard('{Meta>}c{/Meta}');
     expect(screen.getByRole('button', { name: /^copy$/i })).toBeDisabled();
-    expect(window.screenforge.copyScreenshotToClipboard).not.toHaveBeenCalled();
+    expect(window.forture.copyScreenshotToClipboard).not.toHaveBeenCalled();
 
     fireEvent.pointerUp(canvas, at(canvas.width * 0.6, canvas.height * 0.6));
     await user.click(screen.getByRole('button', { name: /^copy$/i }));
-    await waitFor(() => expect(window.screenforge.copyScreenshotToClipboard).toHaveBeenCalled());
+    await waitFor(() => expect(window.forture.copyScreenshotToClipboard).toHaveBeenCalled());
   });
 
   it('saves the rendered PNG', async () => {
     const user = userEvent.setup();
     await renderEditor();
     await user.click(screen.getByRole('button', { name: /save png/i }));
-    await waitFor(() => expect(window.screenforge.saveScreenshot).toHaveBeenCalledWith(OUTPUT));
+    await waitFor(() => expect(window.forture.saveScreenshot).toHaveBeenCalledWith(OUTPUT));
   });
 
   it('closes from the close button', async () => {
@@ -608,6 +608,6 @@ describe('ScreenshotEditor', () => {
 
   it('loads saved style presets', async () => {
     await renderEditor();
-    expect(window.screenforge.getPresets).toHaveBeenCalled();
+    expect(window.forture.getPresets).toHaveBeenCalled();
   });
 });

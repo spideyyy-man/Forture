@@ -27,8 +27,6 @@
   "cancel": "Cancel",
   "export": "Export",
   "selectOutputPath": "Select an output path before exporting.",
-  "freeForever": "Forture is free forever —",
-  "supportUs": "Support us.",
   "exportedTo": "Saved to {{path}}",
   "showInFolder": "Show in folder",
   "done": "Done",

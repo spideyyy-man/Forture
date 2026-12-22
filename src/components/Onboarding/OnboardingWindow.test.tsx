@@ -72,7 +72,7 @@ let api: ReturnType<typeof makeApi>;
 
 const mount = (options?: Parameters<typeof makeApi>[0]) => {
   api = makeApi(options);
-  Object.defineProperty(window, 'screenforge', { value: api, configurable: true, writable: true });
+  Object.defineProperty(window, 'forture', { value: api, configurable: true, writable: true });
   return render(<OnboardingWindow />);
 };
 
@@ -91,9 +91,7 @@ describe('OnboardingWindow', () => {
     const user = userEvent.setup();
     mount({ platform: 'win32' });
 
-    expect(
-      await screen.findByRole('heading', { name: 'Welcome to Forture' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome to Forture' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
     await user.click(primary());
 
@@ -170,7 +168,7 @@ describe('OnboardingWindow', () => {
     expect(api.saveSettings).not.toHaveBeenCalled();
   });
 
-  it('fills in the email from a Screenforge Director sign-in', async () => {
+  it('fills in the email from a Forture Director sign-in', async () => {
     const user = userEvent.setup();
     mount({
       account: {
@@ -204,9 +202,7 @@ describe('OnboardingWindow', () => {
     expect(api.requestOnboardingPermission).toHaveBeenCalledWith('screen');
     // macOS hasn't reported the grant yet: keep a way to turn it on, and offer the restart.
     expect(await screen.findByRole('button', { name: 'Open Settings' })).toBeInTheDocument();
-    expect(
-      screen.getByText('Turn on Forture in System Settings, then reopen'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Turn on Forture in System Settings, then reopen')).toBeInTheDocument();
     expect(primary()).toHaveTextContent('Quit and reopen');
 
     await user.click(primary());

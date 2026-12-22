@@ -23,7 +23,7 @@ import { screenshotBridge } from './modules/screenshot/bridge';
 import { captureShortcutsBridge } from './modules/capture-shortcuts/bridge';
 import { onboardingBridge } from './modules/onboarding/bridge';
 
-contextBridge.exposeInMainWorld('screenforge', {
+contextBridge.exposeInMainWorld('forture', {
   ...sourcesBridge,
   ...recordingBridge,
   ...appBridge,

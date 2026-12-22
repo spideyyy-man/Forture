@@ -208,7 +208,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
                 (unsigned long)content.windows.count);
         if (content.windows.count == 0) {
             fprintf(stderr,
-                    "[CaptureEngine] warning: no windows returned; verify Screen Recording permission for ScreenforgeCapture\n");
+                    "[CaptureEngine] warning: no windows returned; verify Screen Recording permission for FortureCapture\n");
         }
         SCDisplay *display = nil;
         SCWindow *targetWindow = nil;
@@ -221,7 +221,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
                 }
             }
             if (!targetWindow) {
-                completion([NSError errorWithDomain:@"ScreenforgeCapture" code:3
+                completion([NSError errorWithDomain:@"FortureCapture" code:3
                     userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:
                         @"Window id %u not found in shareable content",
                         self.windowId]}]);
@@ -231,7 +231,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
             CGRect windowBounds = CGRectZero;
             CGFloat scaleFactor = 1.0;
             if (!getWindowBounds(self.windowId, &windowBounds, &scaleFactor)) {
-                completion([NSError errorWithDomain:@"ScreenforgeCapture" code:4
+                completion([NSError errorWithDomain:@"FortureCapture" code:4
                     userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:
                         @"Window id %u has no readable bounds",
                         self.windowId]}]);
@@ -292,7 +292,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
             input.expectsMediaDataInRealTime = YES;
 
             if (![writer canAddInput:input]) {
-                completion([NSError errorWithDomain:@"ScreenforgeCapture" code:2
+                completion([NSError errorWithDomain:@"FortureCapture" code:2
                     userInfo:@{NSLocalizedDescriptionKey: @"Cannot add video input to AVAssetWriter"}]);
                 return;
             }
@@ -305,7 +305,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
             if ([writer canAddInput:audioInput]) {
                 [writer addInput:audioInput];
             } else {
-                completion([NSError errorWithDomain:@"ScreenforgeCapture" code:5
+                completion([NSError errorWithDomain:@"FortureCapture" code:5
                     userInfo:@{NSLocalizedDescriptionKey: @"Cannot add audio input to AVAssetWriter"}]);
                 return;
             }
@@ -361,7 +361,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
 
         if (!display) {
             if (self.displayIndex < 0 || self.displayIndex >= (NSInteger)displays.count) {
-                completion([NSError errorWithDomain:@"ScreenforgeCapture" code:1
+                completion([NSError errorWithDomain:@"FortureCapture" code:1
                     userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:
                         @"Display index %ld out of range (found %lu)",
                         (long)self.displayIndex, (unsigned long)displays.count]}]);
@@ -422,7 +422,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
             }
             if (matchedTitles.count != excludedTitles.count) {
                 fprintf(stderr, "[CaptureEngine] one or more privacy exclusion windows were not found; refusing to record unmasked content\n");
-                NSError *privacyError = [NSError errorWithDomain:@"ScreenforgeCapture"
+                NSError *privacyError = [NSError errorWithDomain:@"FortureCapture"
                                                               code:6
                                                           userInfo:@{NSLocalizedDescriptionKey: @"One or more privacy exclusion windows could not be found. Recording was stopped to protect privacy."}];
                 completion(privacyError);
@@ -461,7 +461,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
         input.expectsMediaDataInRealTime = YES;
 
         if (![writer canAddInput:input]) {
-            completion([NSError errorWithDomain:@"ScreenforgeCapture" code:2
+            completion([NSError errorWithDomain:@"FortureCapture" code:2
                 userInfo:@{NSLocalizedDescriptionKey: @"Cannot add video input to AVAssetWriter"}]);
             return;
         }
@@ -474,7 +474,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
         if ([writer canAddInput:audioInput]) {
             [writer addInput:audioInput];
         } else {
-            completion([NSError errorWithDomain:@"ScreenforgeCapture" code:5
+            completion([NSError errorWithDomain:@"FortureCapture" code:5
                 userInfo:@{NSLocalizedDescriptionKey: @"Cannot add audio input to AVAssetWriter"}]);
             return;
         }

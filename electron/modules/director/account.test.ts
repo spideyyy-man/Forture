@@ -5,8 +5,8 @@ import type { SignedInAccount } from './sign-in';
 
 const ACCOUNT: SignedInAccount = {
   accessToken: 'sfd_token',
-  user: { id: 'u1', email: 'mohib@screenforge.co' },
-  workspace: { id: 'w1', name: 'Screenforge' },
+  user: { id: 'u1', email: 'dev@forture.invalid' },
+  workspace: { id: 'w1', name: 'Forture' },
 };
 
 const setup = ({ stored = null as SignedInAccount | null, canPersist = true } = {}) => {
@@ -20,7 +20,7 @@ const setup = ({ stored = null as SignedInAccount | null, canPersist = true } = 
     createLoginCode: vi.fn().mockResolvedValue({
       code: 'CODE',
       expiresInMinutes: 10,
-      approveUrl: 'https://director.screenforge.co/desktop-login/CODE',
+      approveUrl: 'https://director.forture.invalid/desktop-login/CODE',
     }),
     pollLoginCode: vi.fn().mockResolvedValue({ status: 'approved', ...ACCOUNT }),
     signOut: vi.fn().mockResolvedValue(null),
@@ -59,10 +59,12 @@ describe('Director account', () => {
   it('signs in through the browser and remembers it in the keychain', async () => {
     const { account, store, openExternal, states } = setup();
     await account.signIn();
-    expect(openExternal).toHaveBeenCalledWith('https://director.screenforge.co/desktop-login/CODE');
+    expect(openExternal).toHaveBeenCalledWith(
+      'https://director.forture.invalid/desktop-login/CODE',
+    );
     expect(states).toContainEqual({
       status: 'signing-in',
-      approveUrl: 'https://director.screenforge.co/desktop-login/CODE',
+      approveUrl: 'https://director.forture.invalid/desktop-login/CODE',
     });
     expect(store.save).toHaveBeenCalledWith(ACCOUNT);
     expect(account.getState()).toMatchObject({ status: 'signed-in', remembered: true });

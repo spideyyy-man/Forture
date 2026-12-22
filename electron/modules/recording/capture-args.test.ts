@@ -27,7 +27,7 @@ describe('fitH264FrameSize', () => {
   });
 
   it('scales a 5K frame down to the largest 16:9 size H.264 allows', () => {
-    // VideoToolbox refused 5120x2880 when joining clips (Sentry SCREENFORGE-APP-7X).
+    // VideoToolbox refused 5120x2880 when joining clips (Sentry FORTURE-APP-7X).
     expect(fitH264FrameSize(5120, 2880)).toEqual({ width: 4096, height: 2304, scaled: true });
     expect(fitH264FrameSize(6016, 3384)).toEqual({ width: 4096, height: 2304, scaled: true });
   });
@@ -540,7 +540,7 @@ describe('buildNativeCaptureArgs', () => {
         displayIndex: 1,
         displayId: 2779098405,
         windowId: null,
-        excludeWindowTitle: 'Screenforge Toolbar',
+        excludeWindowTitle: 'Forture Toolbar',
         dipToScreenRect,
       }),
     ).toEqual([
@@ -555,7 +555,7 @@ describe('buildNativeCaptureArgs', () => {
       '--display-bounds',
       '-1920,0,1920,1080',
       '--exclude-window-title',
-      'Screenforge Toolbar',
+      'Forture Toolbar',
     ]);
     expect(dipToScreenRect).toHaveBeenCalledWith(left.bounds);
   });
@@ -611,7 +611,7 @@ describe('buildNativeCaptureArgs', () => {
         displayIndex: 0,
         displayId: 69733382,
         windowId: null,
-        excludeWindowTitle: 'Screenforge Toolbar',
+        excludeWindowTitle: 'Forture Toolbar',
         dipToScreenRect,
       }),
     ).toEqual([
@@ -624,7 +624,7 @@ describe('buildNativeCaptureArgs', () => {
       '--display-id',
       '69733382',
       '--exclude-window-title',
-      'Screenforge Toolbar',
+      'Forture Toolbar',
     ]);
     expect(dipToScreenRect).not.toHaveBeenCalled();
   });
@@ -657,7 +657,7 @@ describe('buildNativeCaptureArgs', () => {
         displayIndex: 0,
         displayId: 1,
         windowId: 131330,
-        excludeWindowTitle: 'Screenforge Toolbar',
+        excludeWindowTitle: 'Forture Toolbar',
         dipToScreenRect,
       }),
     ).toEqual(['--output', 'C:\\out.mp4', '--fps', '60', '--window-id', '131330']);

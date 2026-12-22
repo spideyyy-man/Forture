@@ -18,7 +18,7 @@ const SplashScreen = () => {
   const percent = useMemo(() => getPreloadPercent(preloadProgress), [preloadProgress]);
 
   useEffect(() => {
-    const unsub = window.screenforge.onPreloadProgress((progress) => {
+    const unsub = window.forture.onPreloadProgress((progress) => {
       setPreloadProgress(progress);
     });
     return unsub;

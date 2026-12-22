@@ -86,7 +86,7 @@ describe('uploadRendererSourcemaps', () => {
         '--directory',
         path.join(buildPath, '.vite', 'renderer'),
         '--release-name',
-        'screenforge',
+        'forture',
         '--release-version',
         '1.2.3',
         '--release-mode',

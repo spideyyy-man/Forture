@@ -88,8 +88,8 @@ export async function runExportHarness(
       motionClips: manifest.motionClips ?? [],
     });
 
-    // SCREENFORGE_EXPORT_CHUNKED=1 runs the export through the chunk cache.
-    const chunked = process.env.SCREENFORGE_EXPORT_CHUNKED === '1';
+    // FORTURE_EXPORT_CHUNKED=1 runs the export through the chunk cache.
+    const chunked = process.env.FORTURE_EXPORT_CHUNKED === '1';
     const captureParams: CaptureWindowParams = {
       workspaceId,
       jobId: `export-test-${manifest.id}`,
@@ -113,20 +113,17 @@ export async function runExportHarness(
       chunking: chunked ? 'export' : null,
     };
 
-    // SCREENFORGE_PRERENDER_PROBE=1 measures editor smoothness during a
+    // FORTURE_PRERENDER_PROBE=1 measures editor smoothness during a
     // pre-render instead of exporting.
-    if (
-      process.env.SCREENFORGE_PRERENDER_PROBE === '1' &&
-      process.env.SCREENFORGE_EXPORT_CACHE_DIR
-    ) {
-      const duties = (process.env.SCREENFORGE_PRERENDER_PROBE_DUTIES ?? '1,0.5,0.33')
+    if (process.env.FORTURE_PRERENDER_PROBE === '1' && process.env.FORTURE_EXPORT_CACHE_DIR) {
+      const duties = (process.env.FORTURE_PRERENDER_PROBE_DUTIES ?? '1,0.5,0.33')
         .split(',')
         .map(Number)
         .filter((d) => d > 0 && d <= 1);
       const probe = await runPrerenderProbe(
         captureParams,
         preloadPath,
-        process.env.SCREENFORGE_EXPORT_CACHE_DIR,
+        process.env.FORTURE_EXPORT_CACHE_DIR,
         duties,
         8000,
       );
@@ -139,10 +136,10 @@ export async function runExportHarness(
       return 0;
     }
 
-    // SCREENFORGE_EXPORT_PRERENDER=1 fills the chunk cache with a background
+    // FORTURE_EXPORT_PRERENDER=1 fills the chunk cache with a background
     // pre-render first, as the editor does while idle.
     let prerendered: boolean | undefined;
-    if (chunked && process.env.SCREENFORGE_EXPORT_PRERENDER === '1') {
+    if (chunked && process.env.FORTURE_EXPORT_PRERENDER === '1') {
       // At the pace the editor uses while it is still, as the app's would be.
       prerendered = await runExportPrerender(
         { ...captureParams, dutyCycle: PRERENDER_IDLE_DUTY_CYCLE },

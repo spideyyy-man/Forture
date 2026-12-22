@@ -16,7 +16,6 @@ import {
   IconPointer,
   IconX,
 } from '../../lib/icons';
-import { PRIVACY_POLICY_URL } from '../../lib/siteLinks';
 import { SUPPORTED_LANGUAGES, detectBrowserLanguage } from '../../lib/userProfile';
 import {
   canDismissOnboarding,
@@ -65,7 +64,7 @@ const formatBytes = (bytes: number): string =>
 export const OnboardingWindow = () => {
   const { t } = useTranslation('onboarding');
   const { t: tCommon } = useTranslation('common');
-  const api = window.screenforge;
+  const api = window.forture;
 
   const [ready, setReady] = useState(false);
   const [still, setStill] = useState(true);
@@ -516,16 +515,7 @@ export const OnboardingWindow = () => {
           <>
             <div className="ob-copy">
               <h1 className="ob-title">{t('about_title')}</h1>
-              <p className="ob-desc">
-                {t('about_desc')}{' '}
-                <button
-                  type="button"
-                  className="ob-link"
-                  onClick={() => api.openExternalUrl(PRIVACY_POLICY_URL)}
-                >
-                  {t('privacyPolicy')}
-                </button>
-              </p>
+              <p className="ob-desc">{t('about_desc')}</p>
             </div>
             <div className="ob-fields">
               <div className="ob-pair">

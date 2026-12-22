@@ -4,7 +4,7 @@ set -euo pipefail
 # Uploads Linux release artifacts (.deb, .rpm, AppImage, .zip) and SHA256SUMS
 # to R2 under <prefix>/<tag>/. Linux can't update itself, so unlike macOS and
 # Windows there is no update feed to publish: the app only compares its version
-# with the latest Linux release on screenforge.co/api/builds.
+# with the latest Linux release on forture.invalid/api/builds.
 
 if ! command -v aws >/dev/null 2>&1; then
   echo "aws CLI is required but was not found." >&2
@@ -37,7 +37,7 @@ if [[ -z "$tag" || ! "$tag" =~ ^linux-v[0-9A-Za-z._-]+$ ]]; then
   exit 1
 fi
 
-prefix="${R2_RELEASE_PREFIX:-screenforge}"
+prefix="${R2_RELEASE_PREFIX:-forture}"
 if ! is_safe_path_component "$prefix"; then
   echo "R2_RELEASE_PREFIX is invalid. Use only letters, numbers, '.', '_', '-', '/'." >&2
   exit 1

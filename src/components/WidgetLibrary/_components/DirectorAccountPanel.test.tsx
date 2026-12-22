@@ -19,7 +19,7 @@ const showing = (state: DirectorAccountState) => {
 };
 
 beforeEach(() => {
-  Object.defineProperty(window, 'screenforge', { value: api, writable: true, configurable: true });
+  Object.defineProperty(window, 'forture', { value: api, writable: true, configurable: true });
 });
 
 afterEach(() => {
@@ -55,7 +55,7 @@ describe('DirectorAccountPanel', () => {
     api.cancelDirectorSignIn.mockRejectedValueOnce(new Error('no handler'));
     showing({
       status: 'signing-in',
-      approveUrl: 'https://director.screenforge.co/desktop-login/C',
+      approveUrl: 'https://director.forture.invalid/desktop-login/C',
     });
     fireEvent.click(await screen.findByRole('button', { name: /cancel/i }));
     await waitFor(() =>
@@ -68,12 +68,12 @@ describe('DirectorAccountPanel', () => {
   it('says to approve in the browser while waiting, and can cancel or reopen the page', async () => {
     showing({
       status: 'signing-in',
-      approveUrl: 'https://director.screenforge.co/desktop-login/C',
+      approveUrl: 'https://director.forture.invalid/desktop-login/C',
     });
     expect(await screen.findByText(/approve the sign-in in your browser/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /open the page again/i }));
     expect(api.openExternalUrl).toHaveBeenCalledWith(
-      'https://director.screenforge.co/desktop-login/C',
+      'https://director.forture.invalid/desktop-login/C',
     );
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(api.cancelDirectorSignIn).toHaveBeenCalled();
@@ -82,12 +82,12 @@ describe('DirectorAccountPanel', () => {
   it('shows who is signed in to which workspace, and signs out', async () => {
     showing({
       status: 'signed-in',
-      user: { id: 'u', email: 'mohib@screenforge.co' },
-      workspace: { id: 'w', name: 'Screenforge' },
+      user: { id: 'u', email: 'dev@forture.invalid' },
+      workspace: { id: 'w', name: 'Forture' },
       remembered: true,
     });
-    expect(await screen.findByText(/mohib@screenforge\.co/)).toBeInTheDocument();
-    expect(screen.getByText(/Screenforge$/)).toBeInTheDocument();
+    expect(await screen.findByText(/dev@forture\.invalid/)).toBeInTheDocument();
+    expect(screen.getByText(/Forture$/)).toBeInTheDocument();
     expect(screen.queryByText(/sign in again after quitting/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
     await waitFor(() => expect(api.signOutOfDirector).toHaveBeenCalled());
@@ -97,8 +97,8 @@ describe('DirectorAccountPanel', () => {
     api.signOutOfDirector.mockRejectedValueOnce(new Error('EPERM'));
     showing({
       status: 'signed-in',
-      user: { id: 'u', email: 'mohib@screenforge.co' },
-      workspace: { id: 'w', name: 'Screenforge' },
+      user: { id: 'u', email: 'dev@forture.invalid' },
+      workspace: { id: 'w', name: 'Forture' },
       remembered: true,
     });
     fireEvent.click(await screen.findByRole('button', { name: /sign out/i }));

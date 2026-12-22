@@ -1,4 +1,4 @@
-import { createScreenforgeFileUrl } from 'src/lib/screenforge-url';
+import { createFortureFileUrl } from 'src/lib/forture-url';
 import { IconInfo, IconPlus, IconVideo, IconCamera } from 'src/lib/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
@@ -58,7 +58,7 @@ const ScreenshotToast = ({ id, thumbnail, filePath, onAnnotate }: ScreenshotToas
           className="mt-.5 truncate text-xs text-white/[0.32]"
           style={{ WebkitFontSmoothing: 'antialiased' }}
         >
-          ~/Pictures/Screenforge
+          ~/Pictures/Forture
         </p>
       </div>
 
@@ -81,7 +81,7 @@ const ScreenshotToast = ({ id, thumbnail, filePath, onAnnotate }: ScreenshotToas
         size="sm"
         className="shrink-0"
         onClick={() => {
-          void window.screenforge.revealExportInFolder(filePath);
+          void window.forture.revealExportInFolder(filePath);
           toast.dismiss(id);
         }}
       >
@@ -154,7 +154,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
 
       try {
         const png = await pngPromise;
-        const filePath = await window.screenforge.saveScreenshot(png);
+        const filePath = await window.forture.saveScreenshot(png);
         trackEvent('screenshot_captured', { source });
         const openInEditor = () => {
           useStore
@@ -235,7 +235,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
     let repairing = false;
     const handleError = () => {
       const err = video.error;
-      window.screenforge.writeDiagnosticLog('canvas-preview.video-error', {
+      window.forture.writeDiagnosticLog('canvas-preview.video-error', {
         filePath: recordingResult.filePath,
         currentSrc: video.currentSrc,
         readyState: video.readyState,
@@ -247,19 +247,19 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
       // Re-encode the file in-place to a clean H.264 stream, then reload.
       if (err?.code === 3 && !repairing) {
         repairing = true;
-        window.screenforge.writeDiagnosticLog('canvas-preview.video-repair-start', {
+        window.forture.writeDiagnosticLog('canvas-preview.video-repair-start', {
           filePath: recordingResult.filePath,
         });
-        window.screenforge
+        window.forture
           .reencodeRecording(recordingResult.filePath)
           .then(() => {
-            window.screenforge.writeDiagnosticLog('canvas-preview.video-repair-done', {
+            window.forture.writeDiagnosticLog('canvas-preview.video-repair-done', {
               filePath: recordingResult.filePath,
             });
             video.load();
           })
           .catch((repairErr: unknown) => {
-            window.screenforge.writeDiagnosticLog('canvas-preview.video-repair-failed', {
+            window.forture.writeDiagnosticLog('canvas-preview.video-repair-failed', {
               filePath: recordingResult.filePath,
               message: repairErr instanceof Error ? repairErr.message : String(repairErr),
             });
@@ -320,10 +320,10 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
                the buffer for 1×1 elements and cause first-play stutter). */}
           <video
             ref={videoRef}
-            // screenforge:// is cross-origin to the app page; CORS mode keeps
+            // forture:// is cross-origin to the app page; CORS mode keeps
             // the frames untainted so the WebGL preview can upload them.
             crossOrigin="anonymous"
-            src={createScreenforgeFileUrl(recordingResult.filePath)}
+            src={createFortureFileUrl(recordingResult.filePath)}
             preload="auto"
             style={{
               position: 'absolute',
@@ -439,11 +439,11 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
             size="md"
             className="mt-3 gap-1 flex items-center"
             onClick={() => {
-              void window.screenforge
+              void window.forture
                 .clearAppendMode()
                 .catch(() => undefined)
                 .then(() => {
-                  window.screenforge.showToolbar();
+                  window.forture.showToolbar();
                 });
             }}
           >

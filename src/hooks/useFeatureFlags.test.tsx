@@ -15,7 +15,7 @@ beforeEach(() => {
     fastExportEdges: true,
     betaUpdates: true,
   });
-  Object.defineProperty(window, 'screenforge', {
+  Object.defineProperty(window, 'forture', {
     value: {
       getFeatureFlags,
       onFeatureFlagsChanged: vi.fn((cb: (flags: FeatureFlags) => void) => {

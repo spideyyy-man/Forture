@@ -27,7 +27,7 @@ async function requestPermission(
   permission: OnboardingPermission,
 ): Promise<StartupPermissionStatus> {
   if (permission === 'screen') {
-    // Registers Screenforge in Screen Recording and shows macOS's own prompt.
+    // Registers Forture in Screen Recording and shows macOS's own prompt.
     return requestMacScreenCaptureAccess();
   }
   const status = await requestAccessibilityAccess();

@@ -1,5 +1,5 @@
 /*
- * screenforge-wayland-capture: records a screen on a Wayland desktop, with the
+ * forture-wayland-capture: records a screen on a Wayland desktop, with the
  * pointer kept out of the picture and reported on its own.
  *
  * Wayland lets an app see the screen only through a screen-cast session from
@@ -127,7 +127,7 @@ static void on_request_response(GDBusConnection *bus, const gchar *sender, const
 
 static char *new_token(void) {
   static guint counter = 0;
-  return g_strdup_printf("screenforge_%u_%u", (guint)getpid(), ++counter);
+  return g_strdup_printf("forture_%u_%u", (guint)getpid(), ++counter);
 }
 
 /*
@@ -673,7 +673,7 @@ static void on_param_changed(void *data, uint32_t id, const struct spa_pod *para
   if (video_announced && (info.size.width != video_width || info.size.height != video_height ||
                           info.format != video_format)) {
     /* The screen changed size: what was recorded so far is kept. */
-    fprintf(stderr, "screenforge-wayland-capture: the screen changed size\n");
+    fprintf(stderr, "forture-wayland-capture: the screen changed size\n");
     quit();
     emit_simple("ended");
     return;
@@ -705,7 +705,7 @@ static void on_param_changed(void *data, uint32_t id, const struct spa_pod *para
 static void on_writer_failed(void *data, uint64_t count) {
   (void)data; (void)count;
   if (quitting || !recording) return;
-  fprintf(stderr, "screenforge-wayland-capture: the encoder stopped taking frames\n");
+  fprintf(stderr, "forture-wayland-capture: the encoder stopped taking frames\n");
   quit();
   emit_simple("ended");
 }
@@ -715,7 +715,7 @@ static void on_state_changed(void *data, enum pw_stream_state old, enum pw_strea
   (void)data; (void)old;
   /* The share ended from outside (stopped from the system, screen gone). */
   if (!quitting && (state == PW_STREAM_STATE_ERROR || state == PW_STREAM_STATE_UNCONNECTED)) {
-    if (error) fprintf(stderr, "screenforge-wayland-capture: share stopped: %s\n", error);
+    if (error) fprintf(stderr, "forture-wayland-capture: share stopped: %s\n", error);
     quit();
     emit_simple("ended");
   }
@@ -819,7 +819,7 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  stream = pw_stream_new(core, "Screenforge screen",
+  stream = pw_stream_new(core, "Forture screen",
                          pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY,
                                            "Capture", PW_KEY_MEDIA_ROLE, "Screen", NULL));
   if (!stream) {

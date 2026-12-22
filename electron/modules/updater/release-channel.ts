@@ -7,7 +7,7 @@
 export type UpdateChannel = 'stable' | 'beta';
 
 type ChannelInputs = {
-  /** SCREENFORGE_UPDATE_CHANNEL, for testing a build against either feed. */
+  /** FORTURE_UPDATE_CHANNEL, for testing a build against either feed. */
   override?: string;
   /** The "Get early updates" setting. */
   earlyUpdates: boolean;
@@ -60,7 +60,7 @@ export function latestMacFeedVersion(manifest: unknown): string | undefined {
     : undefined;
 }
 
-// "<sha1> Screenforge-0.11.0-full.nupkg <size>"; delta packages need a full one anyway.
+// "<sha1> Forture-0.11.0-full.nupkg <size>"; delta packages need a full one anyway.
 const FULL_PACKAGE = /-(\d+(?:\.\d+)+)-full\.nupkg\b/;
 
 /** The newest full package in a Squirrel.Windows RELEASES file. */

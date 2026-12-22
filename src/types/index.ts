@@ -750,7 +750,7 @@ export interface TextClip {
 
 /** This release's feature flags (PostHog), as the renderer sees them. */
 export interface FeatureFlags {
-  /** Screenforge Director sign-in, share links and their UI. */
+  /** Forture Director sign-in, share links and their UI. */
   directorSharing: boolean;
   /** Chunked export, background prerendering and its progress in the top bar. */
   chunkedExport: boolean;
@@ -771,7 +771,7 @@ export type DirectorAccountState =
       status: 'signed-in';
       user: { id: string; email: string };
       workspace: { id: string; name: string | null };
-      /** False where there's no OS keychain: signed in until Screenforge quits. */
+      /** False where there's no OS keychain: signed in until Forture quits. */
       remembered: boolean;
     };
 
@@ -880,7 +880,7 @@ export interface AreaSelectorStill {
 /** Global capture shortcuts that registered, as accelerators; one another app holds is missing. */
 export type RegisteredCaptureShortcuts = Partial<Record<CaptureShortcutAction, string>>;
 
-export interface ScreenforgeAPI {
+export interface FortureAPI {
   onPreloadProgress: (cb: (p: PreloadProgress) => void) => () => void;
   onUpdaterStateChanged: (cb: (state: UpdaterState) => void) => () => void;
   getUpdaterState: () => Promise<UpdaterState>;
@@ -1134,7 +1134,7 @@ export interface ScreenforgeAPI {
   identifyUser: (profile: { name?: string; email?: string }) => void;
   captureException: (error: SerializedError, properties?: Record<string, unknown>) => void;
   submitFeedback: (feedback: FeedbackSubmission) => void;
-  /** Writes PNG bytes to Pictures/Screenforge; resolves with the file path. */
+  /** Writes PNG bytes to Pictures/Forture; resolves with the file path. */
   saveScreenshot: (png: Uint8Array) => Promise<string>;
   /** 'cancelled': the share dialog was closed without a pick (Wayland). */
   captureScreenshot: (request: ScreenshotCaptureRequest) => Promise<ScreenshotCaptureOutcome>;
@@ -1191,6 +1191,6 @@ export interface ScreenforgeAPI {
 
 declare global {
   interface Window {
-    screenforge: ScreenforgeAPI;
+    forture: FortureAPI;
   }
 }

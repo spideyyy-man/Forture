@@ -353,7 +353,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
         setWallpapersReady((n) => n + 1);
       }
     });
-    void window.screenforge
+    void window.forture
       .getPresets()
       .then((list) => {
         if (!cancelled) {
@@ -1141,7 +1141,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
       if (!png) {
         throw new Error('Nothing to render');
       }
-      await window.screenforge.copyScreenshotToClipboard(png);
+      await window.forture.copyScreenshotToClipboard(png);
       trackEvent('screenshot_copied', exportProps());
       toast.success(t('copied'));
     } catch {
@@ -1161,12 +1161,12 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
       if (!png) {
         throw new Error('Nothing to render');
       }
-      const filePath = await window.screenforge.saveScreenshot(png);
+      const filePath = await window.forture.saveScreenshot(png);
       trackEvent('screenshot_saved', exportProps());
       toast.success(t('saved'), {
         action: {
           label: tCommon('showInFinder'),
-          onClick: () => void window.screenforge.revealExportInFolder(filePath),
+          onClick: () => void window.forture.revealExportInFolder(filePath),
         },
       });
     } catch {

@@ -41,7 +41,7 @@ export const SettingsDropdown = () => {
   const isPro = false;
 
   const handleSignOut = () => {
-    // void window.screenforge.signOut();
+    // void window.forture.signOut();
   };
 
   return (

@@ -16,7 +16,7 @@ const consume = vi.fn();
 
 beforeEach(() => {
   consume.mockReset();
-  Object.defineProperty(window, 'screenforge', {
+  Object.defineProperty(window, 'forture', {
     value: { consumeWhatsNewOnLaunch: consume },
     writable: true,
     configurable: true,

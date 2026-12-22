@@ -3,7 +3,7 @@ import { canvasToPng, createPngUrl, releaseImageUrl } from './png';
 
 describe('screenshot PNG helpers', () => {
   beforeEach(() => {
-    URL.createObjectURL = vi.fn(() => 'blob:screenforge/1');
+    URL.createObjectURL = vi.fn(() => 'blob:forture/1');
     URL.revokeObjectURL = vi.fn();
   });
 
@@ -28,17 +28,17 @@ describe('screenshot PNG helpers', () => {
   });
 
   it('wraps PNG bytes in a blob URL', () => {
-    expect(createPngUrl(new Uint8Array([1, 2, 3]))).toBe('blob:screenforge/1');
+    expect(createPngUrl(new Uint8Array([1, 2, 3]))).toBe('blob:forture/1');
     const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
     expect(blob.type).toBe('image/png');
     expect(blob.size).toBe(3);
   });
 
   it('revokes blob URLs and leaves data URLs alone', () => {
-    releaseImageUrl('blob:screenforge/1');
+    releaseImageUrl('blob:forture/1');
     releaseImageUrl('data:image/png;base64,AAAA');
     releaseImageUrl(null);
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:screenforge/1');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:forture/1');
   });
 });

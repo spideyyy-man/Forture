@@ -5,8 +5,8 @@ import { DirectorApiError } from './client';
 const APPROVED = {
   status: 'approved' as const,
   accessToken: 'sfd_token',
-  user: { id: 'u1', email: 'mohib@screenforge.co' },
-  workspace: { id: 'w1', name: 'Screenforge' },
+  user: { id: 'u1', email: 'dev@forture.invalid' },
+  workspace: { id: 'w1', name: 'Forture' },
 };
 
 const setup = (polls: unknown[]) => {
@@ -14,7 +14,7 @@ const setup = (polls: unknown[]) => {
     createLoginCode: vi.fn().mockResolvedValue({
       code: 'CODE',
       expiresInMinutes: 10,
-      approveUrl: 'https://director.screenforge.co/desktop-login/CODE',
+      approveUrl: 'https://director.forture.invalid/desktop-login/CODE',
     }),
     pollLoginCode: vi.fn(),
   };
@@ -50,11 +50,11 @@ describe('runSignIn', () => {
 
     expect(s.client.createLoginCode).toHaveBeenCalledWith('MacBook');
     expect(s.openExternal).toHaveBeenCalledWith(
-      'https://director.screenforge.co/desktop-login/CODE',
+      'https://director.forture.invalid/desktop-login/CODE',
     );
     expect(s.onCode).toHaveBeenCalledWith({
       code: 'CODE',
-      approveUrl: 'https://director.screenforge.co/desktop-login/CODE',
+      approveUrl: 'https://director.forture.invalid/desktop-login/CODE',
     });
     expect(s.client.pollLoginCode).toHaveBeenCalledTimes(3);
     expect(result).toEqual({

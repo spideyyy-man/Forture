@@ -18,14 +18,14 @@ export default defineConfig(({ mode }) => {
       // process.env is not populated from a .env file.
       'process.env.POSTHOG_API_KEY': JSON.stringify(env.POSTHOG_API_KEY ?? ''),
       'process.env.POSTHOG_HOST': JSON.stringify(env.POSTHOG_HOST ?? ''),
-      'process.env.SCREENFORGE_MAC_UPDATE_BASE_URL': JSON.stringify(
-        env.SCREENFORGE_MAC_UPDATE_BASE_URL ?? '',
+      'process.env.FORTURE_MAC_UPDATE_BASE_URL': JSON.stringify(
+        env.FORTURE_MAC_UPDATE_BASE_URL ?? '',
       ),
-      'process.env.SCREENFORGE_WIN_UPDATE_BASE_URL': JSON.stringify(
-        env.SCREENFORGE_WIN_UPDATE_BASE_URL ?? '',
+      'process.env.FORTURE_WIN_UPDATE_BASE_URL': JSON.stringify(
+        env.FORTURE_WIN_UPDATE_BASE_URL ?? '',
       ),
-      'process.env.SCREENFORGE_LINUX_RELEASES_URL': JSON.stringify(
-        env.SCREENFORGE_LINUX_RELEASES_URL ?? '',
+      'process.env.FORTURE_LINUX_RELEASES_URL': JSON.stringify(
+        env.FORTURE_LINUX_RELEASES_URL ?? '',
       ),
     },
   };

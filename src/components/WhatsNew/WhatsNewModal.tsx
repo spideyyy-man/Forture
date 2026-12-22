@@ -250,7 +250,7 @@ export const WhatsNewModal = ({ open, releases, onClose }: WhatsNewModalProps) =
             variant="ghost"
             size="sm"
             className="gap-1 px-2 text-sf-secondary"
-            onClick={() => window.screenforge.openExternalUrl(CHANGELOG_URL)}
+            onClick={() => window.forture.openExternalUrl(CHANGELOG_URL)}
           >
             {t('fullChangelog')}
             <IconArrowUpRight size={14} />

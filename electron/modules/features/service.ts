@@ -15,10 +15,10 @@ function flags(): FeatureFlagStore {
   store ??= createFeatureFlags({
     isPackaged: app.isPackaged,
     overrides: {
-      directorSharing: process.env.SCREENFORGE_FEATURE_DIRECTOR_SHARING?.trim(),
-      chunkedExport: process.env.SCREENFORGE_FEATURE_CHUNKED_EXPORT?.trim(),
-      fastExportEdges: process.env.SCREENFORGE_FEATURE_FAST_EXPORT_EDGES?.trim(),
-      betaUpdates: process.env.SCREENFORGE_FEATURE_BETA_UPDATES?.trim(),
+      directorSharing: process.env.FORTURE_FEATURE_DIRECTOR_SHARING?.trim(),
+      chunkedExport: process.env.FORTURE_FEATURE_CHUNKED_EXPORT?.trim(),
+      fastExportEdges: process.env.FORTURE_FEATURE_FAST_EXPORT_EDGES?.trim(),
+      betaUpdates: process.env.FORTURE_FEATURE_BETA_UPDATES?.trim(),
     },
     evaluate: evaluateFeatureFlag,
     async readCache() {

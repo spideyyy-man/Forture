@@ -95,7 +95,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
       return;
     }
     let live = true;
-    void window.screenforge.getAreaSelectorStill().then((next) => {
+    void window.forture.getAreaSelectorStill().then((next) => {
       if (live) {
         stillRef.current = next;
         setStill(next);
@@ -110,7 +110,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
   const confirm = useCallback(
     (rect: SelectionRect) => {
       if (!onStill) {
-        void window.screenforge.confirmAreaSelection(rect);
+        void window.forture.confirmAreaSelection(rect);
         return;
       }
       const shown = stillRef.current;
@@ -123,7 +123,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
         shown,
       );
       if (onImage) {
-        void window.screenforge.confirmAreaSelection(onImage);
+        void window.forture.confirmAreaSelection(onImage);
       }
     },
     [onStill],
@@ -166,7 +166,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
   }, [confirm, confirmedRect]);
 
   const handleCancel = useCallback(() => {
-    window.screenforge.cancelAreaSelection();
+    window.forture.cancelAreaSelection();
   }, []);
 
   useEffect(() => {

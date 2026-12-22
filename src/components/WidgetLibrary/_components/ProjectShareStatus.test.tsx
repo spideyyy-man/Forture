@@ -18,7 +18,7 @@ const IDLE: ShareJobState = { status: 'idle' };
 const link = (over: Partial<ProjectShareLink> = {}): ProjectShareLink => ({
   shareId: 's1',
   title: 'Demo',
-  watchUrl: 'https://director.screenforge.co/s/s1',
+  watchUrl: 'https://director.forture.invalid/s/s1',
   expiresAt: '2099-12-06T10:00:00.000Z',
   status: 'live',
   sharedAt: null,
@@ -26,7 +26,7 @@ const link = (over: Partial<ProjectShareLink> = {}): ProjectShareLink => ({
 });
 
 beforeEach(() => {
-  Object.defineProperty(window, 'screenforge', { value: api, writable: true, configurable: true });
+  Object.defineProperty(window, 'forture', { value: api, writable: true, configurable: true });
 });
 
 afterEach(() => {
@@ -50,7 +50,7 @@ describe('ProjectShareStatus', () => {
         <ProjectShareStatus projectId="p1" link={link()} job={IDLE} onRemove={onRemove} />
       </div>,
     );
-    expect(screen.getByText('https://director.screenforge.co/s/s1')).toBeInTheDocument();
+    expect(screen.getByText('https://director.forture.invalid/s/s1')).toBeInTheDocument();
     expect(screen.getByText(/^expires /i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /copy link/i }));

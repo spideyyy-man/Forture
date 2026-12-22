@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const electronMock = vi.hoisted(() => ({
   app: {
-    getPath: vi.fn(() => '/tmp/screenforge-telemetry-test'),
+    getPath: vi.fn(() => '/tmp/forture-telemetry-test'),
     getVersion: vi.fn(() => '0.0.22'),
     isPackaged: false,
   },

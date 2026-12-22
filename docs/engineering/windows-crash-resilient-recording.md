@@ -41,7 +41,7 @@ Production integration is applied in `CaptureEngine::InitSinkWriter()` and the E
 2. The synthetic probe now covers pause/resume timestamp continuity, audio-disabled and missing-device recovery, and rejection of a crash before the first committed fragment. Still test abrupt termination at additional points within a fragment and validate the same behavior against actual Windows capture hardware. Normal one-second finalization is covered; sub-two-second abrupt-crash recovery remains unproven.
 3. Measure the last readable timestamp before and after recovery to quantify actual lost media; the two-second minimum fragment duration is not yet a proven upper bound on loss because encoder/muxer buffering also matters.
 4. Exercise actual Windows hardware capture, including screen + WASAPI audio, long sessions, pause/resume, and abrupt process termination.
-5. Validate the resulting conventional MP4 in ScreenForge preview, export, upload, and representative external players.
+5. Validate the resulting conventional MP4 in Forture preview, export, upload, and representative external players.
 
 ## Adoption criteria and risks
 

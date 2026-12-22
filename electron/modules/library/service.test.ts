@@ -16,7 +16,7 @@ describe('library service', () => {
   let tempDir: string;
 
   beforeEach(async () => {
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'screenforge-library-'));
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'forture-library-'));
     electronMock.app.getPath.mockReturnValue(tempDir);
   });
 

@@ -18,7 +18,7 @@ import { prepareExportCapture } from '../lib/export/captureParams';
  */
 async function isChunkedExportOn(): Promise<boolean> {
   try {
-    return (await window.screenforge.getFeatureFlags()).chunkedExport === true;
+    return (await window.forture.getFeatureFlags()).chunkedExport === true;
   } catch {
     return false;
   }
@@ -68,7 +68,7 @@ export function useVideoExport() {
 
   // Rendering-phase progress forwarded from the hidden capture window
   useEffect(() => {
-    return window.screenforge.onCaptureProgress((value) => {
+    return window.forture.onCaptureProgress((value) => {
       setState((prev) =>
         prev.status === 'rendering'
           ? { ...prev, progress: Math.min(0.99, Math.max(0, value)) }
@@ -78,7 +78,7 @@ export function useVideoExport() {
   }, []);
 
   useEffect(() => {
-    return window.screenforge.onExportProgress((progress) => {
+    return window.forture.onExportProgress((progress) => {
       if (progress.jobId !== activeJobIdRef.current) {
         return;
       }
@@ -101,7 +101,7 @@ export function useVideoExport() {
 
     const poll = async (): Promise<void> => {
       try {
-        const stats = await window.screenforge.getExportStats(activeJobIdRef.current ?? undefined);
+        const stats = await window.forture.getExportStats(activeJobIdRef.current ?? undefined);
         if (!active) {
           return;
         }
@@ -156,7 +156,7 @@ export function useVideoExport() {
     try {
       // cancelExport in service.ts aborts the hidden capture window (rendering phase)
       // and cancels the FFmpeg job (encoding phase) — works for both phases.
-      await window.screenforge.cancelExport(jobId);
+      await window.forture.cancelExport(jobId);
     } finally {
       activeJobIdRef.current = null;
       setState((prev) =>
@@ -212,7 +212,7 @@ export function useVideoExport() {
       const renderAndMux = async (
         chunking: CaptureWindowParams['chunking'],
       ): Promise<ExportResult> => {
-        const workspace = await window.screenforge.createExportWorkspace(jobId);
+        const workspace = await window.forture.createExportWorkspace(jobId);
         workspaceId = workspace.workspaceId;
         assertNotCancelled();
 
@@ -225,7 +225,7 @@ export function useVideoExport() {
 
         // Run captureTimeline() in a hidden BrowserWindow off the UI thread.
         // Progress is forwarded to the main window via onCaptureProgress subscription above.
-        const captureResult = await window.screenforge.runCapture(captureParams);
+        const captureResult = await window.forture.runCapture(captureParams);
         assertNotCancelled();
 
         // GIF has no audio track — skip writing audio even if includeAudio was set.
@@ -235,7 +235,7 @@ export function useVideoExport() {
           settings.format !== 'gif' &&
           captureResult.audioWavBuffer
         ) {
-          await window.screenforge.writeExportAudio(workspaceId, captureResult.audioWavBuffer);
+          await window.forture.writeExportAudio(workspaceId, captureResult.audioWavBuffer);
           assertNotCancelled();
         }
 
@@ -252,7 +252,7 @@ export function useVideoExport() {
         }
 
         // startExport calls finalizeMuxer (or joins the cached chunks) on the main process side
-        const exportResult = await window.screenforge.startExport({
+        const exportResult = await window.forture.startExport({
           jobId,
           workspaceId,
           effectiveFps,
@@ -290,7 +290,7 @@ export function useVideoExport() {
           message: chunkedMessage,
         });
         if (workspaceId) {
-          await window.screenforge.cleanupExportWorkspace(workspaceId).catch(() => undefined);
+          await window.forture.cleanupExportWorkspace(workspaceId).catch(() => undefined);
           workspaceId = null;
         }
         assertNotCancelled();
@@ -337,7 +337,7 @@ export function useVideoExport() {
       }
 
       if (workspaceId) {
-        await window.screenforge.cleanupExportWorkspace(workspaceId).catch(() => undefined);
+        await window.forture.cleanupExportWorkspace(workspaceId).catch(() => undefined);
       }
 
       // If superseded by a newer export, exit silently so we don't clobber its state.

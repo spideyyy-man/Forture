@@ -6,22 +6,12 @@ import processTree from '../shared/process-tree.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DEFAULT_MANIFEST = 'mp4-smoke.json';
-const DEFAULT_APP_BUNDLE = path.join(
-  ROOT,
-  'out',
-  'screenforge-darwin-arm64',
-  'screenforge.app',
-);
+const DEFAULT_APP_BUNDLE = path.join(ROOT, 'out', 'forture-darwin-arm64', 'forture.app');
 const PACKAGED_EXPORT_HARNESS_REQUEST_PATH = path.join(
   os.tmpdir(),
-  'screenforge-packaged-export-harness.json',
+  'forture-packaged-export-harness.json',
 );
-const DEFAULT_BINARY = path.join(
-  DEFAULT_APP_BUNDLE,
-  'Contents',
-  'MacOS',
-  'screenforge',
-);
+const DEFAULT_BINARY = path.join(DEFAULT_APP_BUNDLE, 'Contents', 'MacOS', 'forture');
 
 function parseArgs(argv) {
   let manifestName = DEFAULT_MANIFEST;
@@ -133,7 +123,7 @@ function createLaunchSpec(targetPath, manifestPath, resultPath) {
         command: '/bin/zsh',
         args: ['-lc', `open ${shellEscape(openTarget)}`],
         launchTargetDescription: appBundlePath,
-        executablePath: path.join(appBundlePath, 'Contents', 'MacOS', 'screenforge'),
+        executablePath: path.join(appBundlePath, 'Contents', 'MacOS', 'forture'),
         usesPackagedHarnessRequestFile: true,
         childExitIsFatal: false,
       };
@@ -166,7 +156,7 @@ async function terminateExistingPackagedInstance(executablePath) {
 async function main() {
   const { manifestName, launchTarget } = parseArgs(process.argv.slice(2));
   const manifestPath = path.join(ROOT, 'test', 'fixtures', 'export', 'manifests', manifestName);
-  const resultDir = await fs.mkdtemp(path.join(os.tmpdir(), 'screenforge-export-packaged-'));
+  const resultDir = await fs.mkdtemp(path.join(os.tmpdir(), 'forture-export-packaged-'));
   const resultPath = path.join(resultDir, 'result.json');
   const launchSpec = createLaunchSpec(launchTarget, manifestPath, resultPath);
 

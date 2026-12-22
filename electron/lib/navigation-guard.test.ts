@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { installNavigationGuards, isAppPageUrl } from './navigation-guard';
 
 const PACKAGED_PAGE =
-  'file:///opt/Screenforge/resources/app.asar/.vite/renderer/main_window/index.html';
+  'file:///opt/Forture/resources/app.asar/.vite/renderer/main_window/index.html';
 const DEV_PAGE = 'http://localhost:5173';
 
 type NavigateListener = (details: { url: string; preventDefault: () => void }) => void;

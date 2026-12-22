@@ -79,10 +79,10 @@ export class RecordingStreamManager {
 
     const prefix =
       kind === 'microphone'
-        ? 'screenforge-audio'
+        ? 'forture-audio'
         : kind === 'camera'
-          ? 'screenforge-camera'
-          : 'screenforge-wayland';
+          ? 'forture-camera'
+          : 'forture-wayland';
     const filePath = this.createTempPath(prefix, 'webm');
     const stream = fsSync.createWriteStream(filePath, {
       flags: 'wx',

@@ -148,7 +148,7 @@
   border-radius: var(--ob-r-ctl) var(--ob-r-ctl) 0 0;
 }
 
-/* One real piece of Screenforge floats on the wallpaper per step. */
+/* One real piece of Forture floats on the wallpaper per step. */
 .ob-scene {
   position: absolute;
   inset: 22px 0 0 0;

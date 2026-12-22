@@ -6,8 +6,8 @@ import { createTokenStore, type SafeStorageLike } from './token-store';
 
 const ACCOUNT = {
   accessToken: 'sfd_secret_token',
-  user: { id: 'u1', email: 'mohib@screenforge.co' },
-  workspace: { id: 'w1', name: 'Screenforge' },
+  user: { id: 'u1', email: 'dev@forture.invalid' },
+  workspace: { id: 'w1', name: 'Forture' },
 };
 
 // Reversible stand-in for the OS keychain's encryption.

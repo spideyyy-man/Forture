@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createScreenforgeFileUrl } from 'src/lib/screenforge-url';
+import { createFortureFileUrl } from 'src/lib/forture-url';
 
 const FRAME_WIDTH = 480;
 const GRAB_TIMEOUT_MS = 8000;
@@ -54,7 +54,7 @@ function grabFrame(videoPath: string, time: number): Promise<string | null> {
         done(null);
       }
     };
-    video.src = createScreenforgeFileUrl(videoPath);
+    video.src = createFortureFileUrl(videoPath);
   });
   cache.set(key, promise);
   return promise;

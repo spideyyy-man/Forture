@@ -15,9 +15,7 @@ import {
   SwitchThumb,
 } from '../../../lib/ui';
 import type { WidgetTab } from '../../../store';
-import { IconHeart, IconX } from 'src/lib/icons';
-
-const KOFI_URL = 'https://ko-fi.com/mohibarshi';
+import { IconX } from 'src/lib/icons';
 
 const MIN_MESSAGE_LENGTH = 10;
 
@@ -30,7 +28,6 @@ type FeedbackModalProps = {
   customTitle?: string;
   customDescription?: string;
   source?: string;
-  showKofiAfterSubmit?: boolean;
 };
 
 const FEEDBACK_TYPE_CLASSES: Record<FeedbackReportType, string> = {
@@ -48,7 +45,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 async function getFeedbackContext(activeWidget: WidgetTab) {
-  const appVersion = await window.screenforge.getAppVersion().catch(() => 'unknown');
+  const appVersion = await window.forture.getAppVersion().catch(() => 'unknown');
   return {
     app_version: appVersion,
     active_widget: activeWidget,
@@ -65,7 +62,6 @@ export const FeedbackModal = ({
   customTitle,
   customDescription,
   source = 'widget_library_feedback_modal',
-  showKofiAfterSubmit = false,
 }: FeedbackModalProps) => {
   const { t } = useTranslation('feedback');
   const feedbackTypes: { id: FeedbackReportType; label: string; description: string }[] = [
@@ -73,7 +69,6 @@ export const FeedbackModal = ({
     { id: 'idea', label: t('ideaLabel'), description: t('ideaDesc') },
     { id: 'help', label: t('helpLabel'), description: t('helpDesc') },
   ];
-  const [step, setStep] = useState<'form' | 'kofi'>('form');
   const [reportType, setReportType] = useState<FeedbackReportType>('bug');
   const [message, setMessage] = useState('');
   const [name, setName] = useState('');
@@ -84,7 +79,7 @@ export const FeedbackModal = ({
 
   useEffect(() => {
     if (open) {
-      window.screenforge.getSettings().then((s) => {
+      window.forture.getSettings().then((s) => {
         setName(s.profile.name);
         setEmail(s.profile.email);
       });
@@ -94,7 +89,6 @@ export const FeedbackModal = ({
   const selectedType = feedbackTypes.find((item) => item.id === reportType) ?? feedbackTypes[0];
 
   const resetForm = () => {
-    setStep('form');
     setReportType('bug');
     setMessage('');
     setName('');
@@ -107,13 +101,6 @@ export const FeedbackModal = ({
     if (submitting) {
       return;
     }
-    resetForm();
-    onClose();
-  };
-
-  const handleKofiClick = () => {
-    trackEvent('kofi_clicked', { source });
-    window.screenforge.openExternalUrl(KOFI_URL);
     resetForm();
     onClose();
   };
@@ -140,9 +127,7 @@ export const FeedbackModal = ({
     try {
       const context = await getFeedbackContext(activeWidget);
       const logContent =
-        reportType === 'bug' && shareLogs
-          ? await window.screenforge.readLogFile().catch(() => '')
-          : '';
+        reportType === 'bug' && shareLogs ? await window.forture.readLogFile().catch(() => '') : '';
 
       submitFeedback({
         message: trimmedMessage,
@@ -155,21 +140,17 @@ export const FeedbackModal = ({
       });
 
       if (trimmedName || trimmedEmail) {
-        void window.screenforge.saveSettings({
+        void window.forture.saveSettings({
           profile: { name: trimmedName, email: trimmedEmail },
         });
-        window.screenforge.identifyUser({
+        window.forture.identifyUser({
           name: trimmedName || undefined,
           email: trimmedEmail || undefined,
         });
       }
       toast.success(t('toastSuccess'));
       resetForm();
-      if (showKofiAfterSubmit) {
-        setStep('kofi');
-      } else {
-        onClose();
-      }
+      onClose();
       // No trackEvent here: the main process records submitFeedback() as
       // feedback_submitted, with logs_attached in place of share_logs.
     } catch (error) {
@@ -184,52 +165,6 @@ export const FeedbackModal = ({
       setSubmitting(false);
     }
   };
-
-  if (step === 'kofi') {
-    return (
-      <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && handleClose()}>
-        <DialogContent
-          showCloseButton={false}
-          className="max-w-sm gap-0 overflow-hidden rounded-lg border-sf-border bg-sf-bg p-0 shadow-none"
-        >
-          <DialogHeader className="gap-0 border-b border-sf-border/70 px-6 py-5">
-            <div className="flex items-center justify-between">
-              <DialogTitle className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-sf-primary">
-                <IconHeart size={16} className="shrink-0 text-sf-red" />
-                {t('kofi_title')}
-              </DialogTitle>
-              <Button type="button" variant="ghost" size="icon-sm" onClick={handleClose}>
-                <IconX size={14} />
-              </Button>
-            </div>
-          </DialogHeader>
-
-          <div className="px-6 py-4">
-            <DialogDescription className="text-sm leading-relaxed text-sf-secondary">
-              {t('kofi_body')}
-            </DialogDescription>
-          </div>
-
-          <DialogFooter className="items-center justify-end border-t border-sf-border/60 px-6 py-4">
-            <div className="flex shrink-0 items-center gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={handleClose}>
-                {t('kofi_dismiss')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="gap-1.5 shadow-none transition-transform active:scale-[0.98]"
-                onClick={handleKofiClick}
-              >
-                <IconHeart size={13} className="text-sf-red" />
-                {t('kofi_cta')}
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && handleClose()}>

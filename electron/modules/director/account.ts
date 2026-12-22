@@ -19,7 +19,7 @@ export interface DirectorAccountDeps {
 }
 
 /**
- * The optional Director sign-in (screenforgeai/screenforge#25): Screenforge
+ * The optional Director sign-in (forture/forture#25): Forture
  * works without it; with it, hosted share links, the brand kit and opening
  * Director recordings turn on.
  */

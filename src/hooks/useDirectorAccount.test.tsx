@@ -8,7 +8,7 @@ const unsubscribe = vi.fn();
 
 beforeEach(() => {
   listener = null;
-  Object.defineProperty(window, 'screenforge', {
+  Object.defineProperty(window, 'forture', {
     value: {
       getDirectorAccount: vi.fn().mockResolvedValue({ status: 'signed-out' }),
       onDirectorAccountChanged: vi.fn((cb: (state: DirectorAccountState) => void) => {
@@ -44,7 +44,7 @@ describe('useDirectorAccount', () => {
 
   it('keeps a pushed change over a slower snapshot', async () => {
     let resolve: (s: DirectorAccountState) => void = () => undefined;
-    vi.mocked(window.screenforge.getDirectorAccount).mockReturnValue(
+    vi.mocked(window.forture.getDirectorAccount).mockReturnValue(
       new Promise((r) => {
         resolve = r;
       }),

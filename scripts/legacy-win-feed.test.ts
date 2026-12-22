@@ -9,24 +9,24 @@ const DELTA_SHA = '0123456789abcdef0123456789abcdef01234567';
 
 describe('pointReleasesAtFeed', () => {
   it('turns each package name into a full URL in the feed folder', () => {
-    const releases = `${SHA} Screenforge-0.11.0-full.nupkg 272394138\n${DELTA_SHA} Screenforge-0.11.0-delta.nupkg 1024\n`;
+    const releases = `${SHA} Forture-0.11.0-full.nupkg 272394138\n${DELTA_SHA} Forture-0.11.0-delta.nupkg 1024\n`;
 
     expect(pointReleasesAtFeed(releases, FEED)).toBe(
-      `${SHA} ${FEED}/Screenforge-0.11.0-full.nupkg 272394138\n` +
-        `${DELTA_SHA} ${FEED}/Screenforge-0.11.0-delta.nupkg 1024\n`,
+      `${SHA} ${FEED}/Forture-0.11.0-full.nupkg 272394138\n` +
+        `${DELTA_SHA} ${FEED}/Forture-0.11.0-delta.nupkg 1024\n`,
     );
   });
 
   it('keeps the byte order mark and Windows line endings Squirrel wrote', () => {
-    const releases = `\uFEFF${SHA} Screenforge-0.11.0-full.nupkg 272394138\r\n`;
+    const releases = `\uFEFF${SHA} Forture-0.11.0-full.nupkg 272394138\r\n`;
 
     expect(pointReleasesAtFeed(releases, `${FEED}/`)).toBe(
-      `\uFEFF${SHA} ${FEED}/Screenforge-0.11.0-full.nupkg 272394138\r\n`,
+      `\uFEFF${SHA} ${FEED}/Forture-0.11.0-full.nupkg 272394138\r\n`,
     );
   });
 
   it('leaves entries that already have a full URL alone', () => {
-    const releases = `${SHA} https://cdn.example.com/Screenforge-0.11.0-full.nupkg 272394138`;
+    const releases = `${SHA} https://cdn.example.com/Forture-0.11.0-full.nupkg 272394138`;
 
     expect(pointReleasesAtFeed(releases, FEED)).toBe(releases);
   });

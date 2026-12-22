@@ -114,9 +114,15 @@ process.on('unhandledRejection', (reason) => {
   log.error('[app] unhandled rejection', reason);
 });
 
-// Keep the existing Screenforge profile path so Forture upgrades preserve projects,
-// settings, presets, models, and account state instead of creating an empty profile.
-app.setPath('userData', path.join(app.getPath('appData'), 'Screenforge'));
+// Profiles created under the app's previous folder name keep being used, so upgrades
+// never open an empty library. New installs get "Forture".
+const previousProfile = path.join(app.getPath('appData'), 'Screenforge');
+app.setPath(
+  'userData',
+  fsSync.existsSync(previousProfile)
+    ? previousProfile
+    : path.join(app.getPath('appData'), 'Forture'),
+);
 
 if (started) {
   app.quit();
@@ -141,7 +147,7 @@ if (process.platform === 'linux') {
 
 // Tests on machines without a GPU (Linux CI runners): render WebGL in
 // software. Chromium no longer falls back to SwiftShader on its own.
-if (process.env.SCREENFORGE_SOFTWARE_GL === '1') {
+if (process.env.FORTURE_SOFTWARE_GL === '1') {
   app.commandLine.appendSwitch('use-angle', 'swiftshader');
   app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 }
@@ -169,7 +175,7 @@ const TRAY_ICON_PATH = app.isPackaged
   : path.join(app.getAppPath(), 'src/assets/tray-icon-dark.png');
 const PACKAGED_EXPORT_HARNESS_REQUEST_PATH = path.join(
   os.tmpdir(),
-  'screenforge-packaged-export-harness.json',
+  'forture-packaged-export-harness.json',
 );
 
 function getCliArgumentValue(flag: string): string | null {
@@ -244,13 +250,13 @@ function getCommandLineSwitchValue(flag: string): string | null {
 const PACKAGED_EXPORT_HARNESS_REQUEST = readPackagedExportHarnessRequest();
 
 const EXPORT_HARNESS_MANIFEST =
-  process.env.SCREENFORGE_EXPORT_TEST_MANIFEST ??
+  process.env.FORTURE_EXPORT_TEST_MANIFEST ??
   getCliArgumentValue('--export-harness-manifest') ??
   getCommandLineSwitchValue('--export-harness-manifest') ??
   PACKAGED_EXPORT_HARNESS_REQUEST?.manifestPath ??
   null;
 const EXPORT_HARNESS_RESULT =
-  process.env.SCREENFORGE_EXPORT_TEST_RESULT ??
+  process.env.FORTURE_EXPORT_TEST_RESULT ??
   getCliArgumentValue('--export-harness-result') ??
   getCommandLineSwitchValue('--export-harness-result') ??
   PACKAGED_EXPORT_HARNESS_REQUEST?.resultPath ??
@@ -272,8 +278,8 @@ if (IS_EXPORT_HARNESS_MODE && EXPORT_HARNESS_RESULT) {
   }
 }
 
-// ── App links (screenforge-app://) ─────────────────────────────────────────────
-// One Screenforge handles links: a second launch (how Windows and Linux
+// ── App links (forture-app://) ─────────────────────────────────────────────
+// One Forture handles links: a second launch (how Windows and Linux
 // deliver a clicked link) hands its link to the first and quits. The export
 // harness runs headless next to a normal instance, so it never takes the lock.
 const HAS_SINGLE_INSTANCE_LOCK = IS_EXPORT_HARNESS_MODE || app.requestSingleInstanceLock();
@@ -302,11 +308,11 @@ function handleAppLink(url: string): void {
   }
   const link = parseAppLink(url);
   log.info('[app-link] received', { type: link?.type ?? 'unknown' });
-  // Any page can open a screenforge-app:// URL: only links we know bring the app forward.
+  // Any page can open a forture-app:// URL: only links we know bring the app forward.
   if (!link) {
     return;
   }
-  // Every link we handle today brings Screenforge forward: after a Director
+  // Every link we handle today brings Forture forward: after a Director
   // sign-in the app finishes it on its own, by polling.
   mainWindow.show();
   mainWindow.focus();
@@ -808,7 +814,7 @@ app.on('ready', async () => {
 
   setToolbarWindowTitle('FortureToolbar');
 
-  // Exclude Screenforge's own overlay windows from click/scroll recording.
+  // Exclude Forture's own overlay windows from click/scroll recording.
   setExcludedWindowBoundsProvider(() => {
     const rects = [];
     const overlay = getOverlayWindow();
@@ -830,7 +836,7 @@ app.on('ready', async () => {
     isAppBusy: () => isRecordingBusy() || isExportBusy(),
     getChannel: () =>
       resolveUpdateChannel({
-        override: process.env.SCREENFORGE_UPDATE_CHANNEL,
+        override: process.env.FORTURE_UPDATE_CHANNEL,
         earlyUpdates: getSettingsSync().earlyUpdates === true,
         betaFlag: getFeatureFlags().betaUpdates,
       }),

@@ -37,7 +37,7 @@ type OnboardingHeroProps = {
   screenOn: boolean;
 };
 
-/** The picture at the top: a Mac screen with one piece of Screenforge on it per step. */
+/** The picture at the top: a Mac screen with one piece of Forture on it per step. */
 export const OnboardingHero = ({
   step,
   language,
