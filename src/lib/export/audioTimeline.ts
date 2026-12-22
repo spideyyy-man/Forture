@@ -303,11 +303,25 @@ export async function renderTimelineAudio(
       if (playableTimelineDuration <= 0 || playableSourceDuration <= 0) {
         continue;
       }
+      const clipGain = offline.createGain();
+      const fadeIn = Math.min(Math.max(0, clip.fadeInDuration ?? 0), playableTimelineDuration / 2);
+      const fadeOut = Math.min(Math.max(0, clip.fadeOutDuration ?? 0), playableTimelineDuration / 2);
+      const clipStart = Math.max(0, clip.timelineStart);
+      const clipEnd = clipStart + playableTimelineDuration;
+      clipGain.gain.setValueAtTime(fadeIn > 0 ? 0 : 1, clipStart);
+      if (fadeIn > 0) {
+        clipGain.gain.linearRampToValueAtTime(1, clipStart + fadeIn);
+      }
+      if (fadeOut > 0) {
+        clipGain.gain.setValueAtTime(1, Math.max(clipStart, clipEnd - fadeOut));
+        clipGain.gain.linearRampToValueAtTime(0, clipEnd);
+      }
+      clipGain.connect(sourceGain);
       if (Math.abs(speed - 1) < 0.001) {
         const sourceNode = offline.createBufferSource();
         sourceNode.buffer = decoded;
-        sourceNode.connect(sourceGain);
-        sourceNode.start(Math.max(0, clip.timelineStart), sourceStart, playableSourceDuration);
+        sourceNode.connect(clipGain);
+        sourceNode.start(clipStart, sourceStart, playableSourceDuration);
       } else {
         const srcStart = Math.round(sourceStart * decoded.sampleRate);
         const srcLen = Math.min(
@@ -326,8 +340,8 @@ export async function renderTimelineAudio(
         }
         const sourceNode = offline.createBufferSource();
         sourceNode.buffer = stretchedBuf;
-        sourceNode.connect(sourceGain);
-        sourceNode.start(Math.max(0, clip.timelineStart));
+        sourceNode.connect(clipGain);
+        sourceNode.start(clipStart);
       }
     }
   }
