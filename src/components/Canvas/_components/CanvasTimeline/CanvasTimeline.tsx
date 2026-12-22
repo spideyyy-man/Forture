@@ -1,4 +1,5 @@
 import { createScreenforgeFileUrl } from 'src/lib/screenforge-url';
+import { getMusicClipFadeGain } from '../../../../lib/timeline';
 import { Timeline } from '@xzdarcy/react-timeline-editor';
 import type { TimelineState } from '@xzdarcy/react-timeline-editor';
 import '@xzdarcy/react-timeline-editor/dist/react-timeline-editor.css';
@@ -1489,7 +1490,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       ) {
         audio.currentTime = targetTime;
       }
-      audio.volume = Math.max(0, Math.min(1, clip.volume));
+      audio.volume = Math.max(0, Math.min(1, clip.volume)) * getMusicClipFadeGain(clip, timelineTime, clip.fitToVideo ? totalDurRef.current : clip.timelineEnd);
       if (shouldPlay && audio.paused && audio.readyState >= 2) {
         void audio.play().catch(Object);
       } else if (!shouldPlay && !audio.paused) {
@@ -1629,7 +1630,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           audio.src = src;
         }
         audio.loop = true;
-        audio.volume = Math.max(0, Math.min(1, clip.volume));
+        audio.volume = Math.max(0, Math.min(1, clip.volume)) * getMusicClipFadeGain(clip, useStore.getState().currentTime, clip.fitToVideo ? totalDurRef.current : clip.timelineEnd);
       } else {
         audio.pause();
         audio.removeAttribute('src');
