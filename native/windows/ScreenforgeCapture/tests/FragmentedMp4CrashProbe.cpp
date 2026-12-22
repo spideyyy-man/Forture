@@ -199,10 +199,10 @@ bool VerifyPauseTimeline(const std::vector<LONGLONG>&videoPts,
      strictAndContinuous(audioPts,400'000)&&balancedVideo&&balancedAudio&&
      videoBoundaryGap<=500'000&&audioBoundaryGap<=400'000&&
      videoPts.back()<65'000'000&&audioPts.back()<65'000'000;
- std::printf("%s: video before/after=%lu/%lu (boundary gap=%lld hns), "
-             "audio before/after=%lu/%lu (boundary gap=%lld hns)\n",
-             label,videoBefore,videoAfter,videoBoundaryGap,
-             audioBefore,audioAfter,audioBoundaryGap);
+ std::printf("%s: video before/after=%lu/%lu (last-before=%lld first-after=%lld gap=%lld hns), "
+             "audio before/after=%lu/%lu (last-before=%lld first-after=%lld gap=%lld hns)\n",
+             label,videoBefore,videoAfter,*(videoBoundary-1),*videoBoundary,videoBoundaryGap,
+             audioBefore,audioAfter,*(audioBoundary-1),*audioBoundary,audioBoundaryGap);
  return valid;
 }
 std::wstring Q(const std::wstring&s);
