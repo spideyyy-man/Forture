@@ -33,7 +33,12 @@ describe('library service', () => {
       id: 'project-1',
       title: 'Demo',
       savedAt: '2026-01-01T00:00:00.000Z',
-      result: { filePath, cameraPath, duration: 1 },
+      result: {
+        filePath,
+        cameraPath,
+        duration: 1,
+        recordingArea: { x: 0, y: 0, width: 640, height: 360 },
+      },
     } as SavedProject;
   }
 
