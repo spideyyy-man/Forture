@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { trackEvent } from 'src/lib/analytics';
 import { useStore } from 'src/store';
 import type { MusicClip } from 'src/store';
+import type { AudioTimelineClip } from 'src/types/timeline';
+import { createAudioTimelineClips } from 'src/lib/audioTimelineClips';
 import { Button, Slider } from 'src/lib/ui';
 import { IconFileMusic, IconMusic3, IconPlus, IconX } from 'src/lib/icons';
 import {
@@ -32,6 +34,7 @@ export const MusicWidget = () => {
     setSelectedClip,
     beginHistoryGroup,
     endHistoryGroup,
+    commitEdit,
     playheadClipId,
   } = useStore(
     useShallow((s) => ({
@@ -44,6 +47,7 @@ export const MusicWidget = () => {
       setSelectedClip: s.setSelectedClip,
       beginHistoryGroup: s.beginHistoryGroup,
       endHistoryGroup: s.endHistoryGroup,
+      commitEdit: s.commitEdit,
       // Only the clip under the playhead, not the time itself: playback
       // updates currentTime every frame, the panel only changes with this.
       playheadClipId:
@@ -148,6 +152,44 @@ export const MusicWidget = () => {
     setMusicClips(musicClips.map((c) => (c.id === clipId ? { ...c, ...patch } : c)));
   };
 
+  const updateRecordingAudioClip = (
+    source: 'systemAudio' | 'microphone',
+    clipId: string,
+    patch: Partial<AudioTimelineClip>,
+  ) => {
+    commitEdit('Adjust recording audio fade', (state) => {
+      if (!state.recordingResult) {
+        return {};
+      }
+      const existing = state.recordingResult.audioTimelineClips?.[source] ??
+        createAudioTimelineClips(
+          state.mediaSegments,
+          source,
+          source === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+        );
+      return {
+        recordingResult: {
+          ...state.recordingResult,
+          audioTimelineClips: {
+            ...state.recordingResult.audioTimelineClips,
+            [source]: existing.map((clip) => clip.id === clipId ? { ...clip, ...patch } : clip),
+          },
+        },
+      };
+    });
+  };
+
+  const recordedAudioClips = {
+    systemAudio: recordingResult?.audioTimelineClips?.systemAudio ??
+      createAudioTimelineClips(mediaSegments, 'systemAudio'),
+    microphone: recordingResult?.audioTimelineClips?.microphone ??
+      createAudioTimelineClips(
+        mediaSegments,
+        'microphone',
+        recordingResult?.microphoneStartOffsetSeconds ?? 0,
+      ),
+  };
+
   if (!recordingResult) {
     return (
       <div className="flex h-full min-h-0 flex-col">
@@ -191,6 +233,48 @@ export const MusicWidget = () => {
           {uploading ? t('saving') : t('addMusic')}
         </Button>
       </div>
+
+      {/* Independent recording audio fades */}
+      {(recordingResult.systemAudioPath || recordingResult.microphonePath) && (
+        <div className="mt-3 shrink-0 space-y-3 overflow-y-auto px-3">
+          {(['systemAudio', 'microphone'] as const).map((source) => {
+            const sourcePath = source === 'systemAudio'
+              ? recordingResult.systemAudioPath
+              : recordingResult.microphonePath;
+            const clips = recordedAudioClips[source];
+            if (!sourcePath || clips.length === 0) return null;
+            const label = source === 'systemAudio' ? 'System audio' : 'Microphone';
+            return (
+              <section key={source} className="rounded-md border border-sf-border bg-sf-panel p-2.5">
+                <div className={WIDGET_SECTION_HEADING_CLASS}>{label} fades</div>
+                {clips.map((clip, index) => (
+                  <div key={clip.id} className="mt-2 space-y-2">
+                    <div className="text-xs text-sf-secondary">Clip {index + 1}</div>
+                    <Slider
+                      min={0}
+                      max={10}
+                      step={0.1}
+                      inlineLabel="Fade in"
+                      valueLabel={`${(clip.fadeInDuration ?? 0).toFixed(1)}s`}
+                      value={[clip.fadeInDuration ?? 0]}
+                      onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { fadeInDuration: v })}
+                    />
+                    <Slider
+                      min={0}
+                      max={10}
+                      step={0.1}
+                      inlineLabel="Fade out"
+                      valueLabel={`${(clip.fadeOutDuration ?? 0).toFixed(1)}s`}
+                      value={[clip.fadeOutDuration ?? 0]}
+                      onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { fadeOutDuration: v })}
+                    />
+                  </div>
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       {/* Clip list */}
       <div className="mt-4 min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 pb-6">
