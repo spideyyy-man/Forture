@@ -37,6 +37,8 @@
   "startingIn": "Starting in",
   "micSource": "Microphone source",
   "cameraSourceLabel": "Camera source: {{label}}",
+  "micDisconnected": "Microphone disconnected. The screen is still recording; audio captured so far is kept.",
+  "cameraDisconnected": "Camera disconnected. The screen is still recording; footage captured so far is kept.",
   "cameraCaptureFailed": "Camera capture failed. Continuing without camera track.",
   "moreOptions": "More options",
   "teleprompter": "Teleprompter",

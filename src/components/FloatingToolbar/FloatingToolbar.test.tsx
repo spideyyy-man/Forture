@@ -418,6 +418,36 @@ describe('FloatingToolbar recording widget', () => {
       expect(screenforge.recordingFailed).not.toHaveBeenCalled();
     });
 
+    it('warns and keeps the footage when the camera is unplugged mid-recording', async () => {
+      const cameraTrack = new FakeVideoTrack();
+      Object.assign(navigator.mediaDevices, {
+        getUserMedia: vi.fn().mockResolvedValue(new FakeMediaStream(cameraTrack)),
+      });
+      render(<FloatingToolbar />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Camera On' }));
+      await screen.findByRole('button', { name: 'Camera Off' });
+      fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+      await finishCountdown();
+      await waitForRecordingState();
+
+      const recorder = FakeMediaRecorder.instances[0];
+      await act(async () => {
+        recorder.requestData();
+        cameraTrack.dispatch('ended');
+        recorder.stop();
+      });
+      expect(screenforge.systemWarning).toHaveBeenCalledWith(
+        expect.stringContaining('Camera disconnected'),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      await waitFor(() => expect(screenforge.recordingFinished).toHaveBeenCalled());
+      expect(screenforge.abortRecordingStream).not.toHaveBeenCalled();
+      expect(screenforge.recordingFinished).toHaveBeenCalledWith(
+        expect.objectContaining({ cameraPath: '/tmp/portal-capture.webm' }),
+      );
+    });
+
     it('extracts desktop audio separately instead of merging it into the recording', async () => {
       screenforge.stopRecording.mockResolvedValue({
         mouseData: [],

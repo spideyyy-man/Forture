@@ -37,6 +37,8 @@
   "startingIn": "開始まで",
   "micSource": "マイクソース",
   "cameraSourceLabel": "カメラソース: {{label}}",
+  "micDisconnected": "マイクが切断されました。画面の録画は続いています。ここまでの音声は保持されます。",
+  "cameraDisconnected": "カメラが切断されました。画面の録画は続いています。ここまでの映像は保持されます。",
   "cameraCaptureFailed": "カメラキャプチャに失敗しました。カメラトラックなしで続行します。",
   "moreOptions": "その他のオプション",
   "teleprompter": "テレプロンプター",

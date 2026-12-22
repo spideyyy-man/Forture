@@ -37,6 +37,8 @@
   "startingIn": "Démarrage dans",
   "micSource": "Source du microphone",
   "cameraSourceLabel": "Source de la caméra : {{label}}",
+  "micDisconnected": "Micro déconnecté. L’écran continue d’être enregistré ; l’audio déjà capturé est conservé.",
+  "cameraDisconnected": "Caméra déconnectée. L’écran continue d’être enregistré ; les images déjà capturées sont conservées.",
   "cameraCaptureFailed": "Échec de la capture de la caméra. Continuation sans piste caméra.",
   "moreOptions": "Plus d'options",
   "teleprompter": "Téléprompteur",

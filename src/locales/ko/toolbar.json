@@ -37,6 +37,8 @@
   "startingIn": "시작까지",
   "micSource": "마이크 소스",
   "cameraSourceLabel": "카메라 소스: {{label}}",
+  "micDisconnected": "마이크 연결이 끊어졌습니다. 화면은 계속 녹화 중이며 지금까지의 오디오는 보존됩니다.",
+  "cameraDisconnected": "카메라 연결이 끊어졌습니다. 화면은 계속 녹화 중이며 지금까지의 영상은 보존됩니다.",
   "cameraCaptureFailed": "카메라 캡처 실패. 카메라 트랙 없이 계속합니다.",
   "moreOptions": "더 많은 옵션",
   "teleprompter": "텔레프롬프터",

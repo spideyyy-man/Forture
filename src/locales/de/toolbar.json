@@ -37,6 +37,8 @@
   "startingIn": "Startet in",
   "micSource": "Mikrofonquelle",
   "cameraSourceLabel": "Kameraquelle: {{label}}",
+  "micDisconnected": "Mikrofon getrennt. Der Bildschirm wird weiter aufgenommen; der bisherige Ton bleibt erhalten.",
+  "cameraDisconnected": "Kamera getrennt. Der Bildschirm wird weiter aufgenommen; das bisherige Kameramaterial bleibt erhalten.",
   "cameraCaptureFailed": "Kameraaufnahme fehlgeschlagen. Fortsetzung ohne Kameraspur.",
   "moreOptions": "Weitere Optionen",
   "teleprompter": "Teleprompter",

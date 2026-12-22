@@ -1041,6 +1041,30 @@ export const FloatingToolbar = () => {
     }
   });
 
+  const handleCaptureDeviceLost = useEffectEvent(
+    (message: 'micDisconnected' | 'cameraDisconnected') => {
+      window.screenforge.systemWarning(t(message));
+    },
+  );
+
+  // `ended` fires when a device is unplugged or revoked, not when the app stops its own track.
+  const capturing = recordState === 'recording' || recordState === 'paused';
+  useEffect(() => {
+    if (!capturing) {
+      return;
+    }
+    const mic = micStreamRef.current?.getAudioTracks()[0];
+    const camera = cameraStreamRef.current?.getVideoTracks()[0];
+    const onMicEnded = () => handleCaptureDeviceLost('micDisconnected');
+    const onCameraEnded = () => handleCaptureDeviceLost('cameraDisconnected');
+    mic?.addEventListener('ended', onMicEnded);
+    camera?.addEventListener('ended', onCameraEnded);
+    return () => {
+      mic?.removeEventListener('ended', onMicEnded);
+      camera?.removeEventListener('ended', onCameraEnded);
+    };
+  }, [capturing]);
+
   useEffect(() => {
     if (!screenTrack) {
       return;
@@ -2057,8 +2081,8 @@ export const FloatingToolbar = () => {
     const queue = audioCaptureQueueRef.current;
     if (!recorder || recorder.state === 'inactive') {
       audioCaptureQueueRef.current = null;
-      await queue?.abort().catch(() => undefined);
-      return null;
+      // A recorder stops by itself when its device goes away: keep what it captured.
+      return recorder && queue ? queue.finish().catch(() => null) : null;
     }
 
     return new Promise<string | null>((resolve) => {
@@ -2091,8 +2115,7 @@ export const FloatingToolbar = () => {
     const queue = cameraCaptureQueueRef.current;
     if (!recorder || recorder.state === 'inactive') {
       cameraCaptureQueueRef.current = null;
-      await queue?.abort().catch(() => undefined);
-      return null;
+      return recorder && queue ? queue.finish().catch(() => null) : null;
     }
 
     return new Promise<string | null>((resolve) => {
@@ -2764,6 +2787,7 @@ export const FloatingToolbar = () => {
                                     void handleCameraToggle();
                                   }}
                                   disabled={cameraLocked || cameraLoading}
+                                  aria-label={cameraEnabled ? t('cameraOff') : t('cameraOn')}
                                   className={`${toolbarButtonCls} cursor-pointer rounded-full transition-colors ${
                                     cameraEnabled
                                       ? 'bg-[#1e1e22] text-sf-primary'

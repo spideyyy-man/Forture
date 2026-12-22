@@ -37,6 +37,8 @@
   "startingIn": "Iniciando em",
   "micSource": "Fonte do microfone",
   "cameraSourceLabel": "Fonte da câmera: {{label}}",
+  "micDisconnected": "Microfone desconectado. A tela continua sendo gravada; o áudio capturado até agora foi mantido.",
+  "cameraDisconnected": "Câmera desconectada. A tela continua sendo gravada; o que foi capturado até agora foi mantido.",
   "cameraCaptureFailed": "Falha na captura da câmera. Continuando sem faixa de câmera.",
   "moreOptions": "Mais opções",
   "teleprompter": "Teleprompter",
