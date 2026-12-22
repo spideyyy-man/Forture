@@ -138,4 +138,11 @@ describe('getTimelineAudioSourceGain', () => {
     expect(getTimelineAudioSourceGain('microphone', { microphoneVolume: -20 }, 1)).toBe(0);
     expect(getTimelineAudioSourceGain('legacy', {}, 1)).toBe(1);
   });
+
+  it('falls back safely for non-finite persisted volume and source counts', () => {
+    expect(getTimelineAudioSourceGain('system', { systemAudioVolume: Number.NaN }, 2)).toBe(0.5);
+    expect(getTimelineAudioSourceGain('microphone', { microphoneVolume: Number.POSITIVE_INFINITY }, 2)).toBe(0.5);
+    expect(getTimelineAudioSourceGain('system', {}, Number.NaN)).toBe(1);
+    expect(getTimelineAudioSourceGain('system', {}, Number.POSITIVE_INFINITY)).toBe(1);
+  });
 });

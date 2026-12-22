@@ -21,8 +21,11 @@ export function getTimelineAudioSourceGain(
       : sourceId === 'microphone'
         ? (recording.microphoneVolume ?? 100)
         : 100;
-  const normalizedVolume = Math.max(0, Math.min(100, configuredVolume)) / 100;
-  return normalizedVolume / Math.max(1, sourceCount);
+  // Persisted settings can be malformed; never poison the export gain graph.
+  const safeVolume = Number.isFinite(configuredVolume) ? configuredVolume : 100;
+  const normalizedVolume = Math.max(0, Math.min(100, safeVolume)) / 100;
+  const safeSourceCount = Number.isFinite(sourceCount) ? Math.max(1, Math.floor(sourceCount)) : 1;
+  return normalizedVolume / safeSourceCount;
 }
 
 export interface TimelineAudioSource {
