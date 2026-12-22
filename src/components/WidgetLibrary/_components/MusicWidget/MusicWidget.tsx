@@ -309,6 +309,38 @@ export const MusicWidget = () => {
                           }}
                         />
                       </div>
+                      <div className="flex flex-col gap-2">
+                        <div className={WIDGET_SECTION_HEADING_CLASS}>Fade in</div>
+                        <Slider
+                          min={0}
+                          max={10}
+                          step={0.1}
+                          inlineLabel="Fade in"
+                          valueLabel={`${(clip.fadeInDuration ?? 0).toFixed(1)}s`}
+                          value={[clip.fadeInDuration ?? 0]}
+                          onPointerDown={() =>
+                            beginHistoryGroup(`music-fade-in-${clip.id}`, 'Adjust music fade in')
+                          }
+                          onValueChange={([v]) => updateClip(clip.id, { fadeInDuration: v })}
+                          onValueCommit={() => endHistoryGroup(`music-fade-in-${clip.id}`)}
+                        />
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <div className={WIDGET_SECTION_HEADING_CLASS}>Fade out</div>
+                        <Slider
+                          min={0}
+                          max={10}
+                          step={0.1}
+                          inlineLabel="Fade out"
+                          valueLabel={`${(clip.fadeOutDuration ?? 0).toFixed(1)}s`}
+                          value={[clip.fadeOutDuration ?? 0]}
+                          onPointerDown={() =>
+                            beginHistoryGroup(`music-fade-out-${clip.id}`, 'Adjust music fade out')
+                          }
+                          onValueChange={([v]) => updateClip(clip.id, { fadeOutDuration: v })}
+                          onValueCommit={() => endHistoryGroup(`music-fade-out-${clip.id}`)}
+                        />
+                      </div>
                     </div>
                   </motion.div>
                 )}
