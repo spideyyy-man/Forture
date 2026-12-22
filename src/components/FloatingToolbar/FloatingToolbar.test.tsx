@@ -424,8 +424,17 @@ describe('FloatingToolbar recording widget', () => {
         getUserMedia: vi.fn().mockResolvedValue(new FakeMediaStream(cameraTrack)),
       });
       render(<FloatingToolbar />);
-      fireEvent.click(await screen.findByRole('button', { name: 'Camera On' }));
-      await screen.findByRole('button', { name: 'Camera Off' });
+      // Mount-time data can replace the button between finding and clicking it (see clickRecord).
+      await waitFor(
+        () => {
+          const off = screen.queryByRole('button', { name: 'Camera On' });
+          if (off) {
+            fireEvent.click(off);
+          }
+          expect(screenforge.openCameraPreview).toHaveBeenCalled();
+        },
+        { timeout: ASYNC_UI_TIMEOUT_MS },
+      );
       fireEvent.click(screen.getByRole('button', { name: 'Record' }));
       await finishCountdown();
       await waitForRecordingState();
