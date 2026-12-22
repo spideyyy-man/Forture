@@ -238,7 +238,7 @@ struct Args {
     std::wstring badDisplayBounds;
     UINT64      windowId         = 0;
     bool        hasWindowId      = false;
-    std::wstring excludeTitle;
+    std::vector<std::wstring> excludeTitles;
 };
 
 // "x,y,w,h" in physical pixels (x and y may be negative) -> RECT.
@@ -284,7 +284,8 @@ static Args ParseArgs(int argc, wchar_t* argv[]) {
             a.windowId    = std::stoull(WideToUtf8(next()));
             a.hasWindowId = true;
         } else if (arg == L"--exclude-window-title") {
-            a.excludeTitle = next();
+            const std::wstring title = next();
+            if (!title.empty()) a.excludeTitles.push_back(title);
         }
     }
     return a;
@@ -363,7 +364,7 @@ int wmain(int argc, wchar_t* argv[]) {
     cfg.hasDisplayBounds = args.hasDisplayBounds;
     cfg.windowId      = args.windowId;
     cfg.hasWindowId   = args.hasWindowId;
-    cfg.excludeTitle  = args.excludeTitle;
+    cfg.excludeTitles = args.excludeTitles;
     cfg.outputPath    = Utf8ToWide(args.outputPath);
     cfg.fps           = args.fps;
 

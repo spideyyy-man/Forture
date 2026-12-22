@@ -11,7 +11,7 @@
                         hasDisplayId:(BOOL)hasDisplayId
                             windowId:(CGWindowID)windowId
                          hasWindowId:(BOOL)hasWindowId
-                 excludeWindowTitle:(NSString * _Nullable)title
+                excludeWindowTitles:(NSArray<NSString *> *)titles
                          outputPath:(NSString *)outputPath
                                 fps:(NSInteger)fps;
 

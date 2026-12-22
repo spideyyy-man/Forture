@@ -362,6 +362,7 @@ export function buildNativeCaptureArgs(options: {
   displayId: number | null;
   windowId: number | null;
   excludeWindowTitle?: string | null;
+  excludeWindowTitles?: string[];
   /** Electron's screen.dipToScreenRect, needed on Windows. */
   dipToScreenRect?: (rect: CaptureBounds) => CaptureBounds;
 }): string[] {
@@ -385,8 +386,16 @@ export function buildNativeCaptureArgs(options: {
     }
   }
 
-  if (options.excludeWindowTitle && windowId === null) {
-    args.push('--exclude-window-title', options.excludeWindowTitle);
+  if (windowId === null) {
+    const titles = [
+      ...(options.excludeWindowTitle ? [options.excludeWindowTitle] : []),
+      ...(options.excludeWindowTitles ?? []),
+    ]
+      .map((title) => title.trim())
+      .filter((title, index, all) => title.length > 0 && all.indexOf(title) === index);
+    for (const title of titles) {
+      args.push('--exclude-window-title', title);
+    }
   }
 
   return args;

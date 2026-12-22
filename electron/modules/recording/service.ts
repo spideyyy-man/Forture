@@ -1009,6 +1009,7 @@ async function startNativeCapture(
   outPath: string,
   sourceDisplayId: number | null,
   sourceWindowId: number | null,
+  excludeWindowTitles: string[] = [],
 ): Promise<void> {
   const helperPath = getNativeHelperPath();
   const displayIndex = resolveDisplayIndex(display);
@@ -1021,7 +1022,10 @@ async function startNativeCapture(
     displayIndex,
     displayId,
     windowId: sourceWindowId,
-    excludeWindowTitle: toolbarWindowTitleForCapture,
+    excludeWindowTitles: [
+      ...(toolbarWindowTitleForCapture ? [toolbarWindowTitleForCapture] : []),
+      ...excludeWindowTitles,
+    ],
     dipToScreenRect:
       process.platform === 'win32' ? (rect) => screen.dipToScreenRect(null, rect) : undefined,
   });
@@ -1790,7 +1794,11 @@ function resolveAreaDisplay(selectedOn: SelectedArea['display']): Electron.Displ
 export async function startRecording(
   sourceId: string,
   cropArea?: SelectedArea | null,
-  options?: { rendererCapture?: boolean; rendererCaptureStartTime?: number },
+  options?: {
+    rendererCapture?: boolean;
+    rendererCaptureStartTime?: number;
+    excludeWindowTitles?: string[];
+  },
 ): Promise<void> {
   const startedAt = Date.now();
   log.info('[recording] start requested', {
@@ -1958,7 +1966,13 @@ export async function startRecording(
   async function startCapture(): Promise<void> {
     if (shouldUseNativeCapture()) {
       log.info('[recording] using native capture helper');
-      await startNativeCapture(display, outPath, sourceDisplayId, sourceWindowId);
+      await startNativeCapture(
+        display,
+        outPath,
+        sourceDisplayId,
+        sourceWindowId,
+        options?.excludeWindowTitles,
+      );
       recordingStartTime = Date.now();
       log.info('[recording:native] recordingStartTime set after "Recording started"', {
         recordingStartTime,

@@ -10,7 +10,7 @@
 @property (nonatomic) BOOL hasDisplayId;
 @property (nonatomic) CGWindowID windowId;
 @property (nonatomic) BOOL hasWindowId;
-@property (nonatomic, copy, nullable) NSString *excludeWindowTitle;
+@property (nonatomic, copy) NSArray<NSString *> *excludeWindowTitles;
 @property (nonatomic, copy) NSString *outputPath;
 @property (nonatomic) NSInteger fps;
 
@@ -160,7 +160,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
                         hasDisplayId:(BOOL)hasDisplayId
                             windowId:(CGWindowID)windowId
                          hasWindowId:(BOOL)hasWindowId
-                 excludeWindowTitle:(NSString * _Nullable)title
+                excludeWindowTitles:(NSArray<NSString *> *)titles
                          outputPath:(NSString *)outputPath
                                 fps:(NSInteger)fps {
     self = [super init];
@@ -170,7 +170,7 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
         _hasDisplayId = hasDisplayId;
         _windowId = windowId;
         _hasWindowId = hasWindowId;
-        _excludeWindowTitle = title;
+        _excludeWindowTitles = [titles copy] ?: @[];
         _outputPath = outputPath;
         _fps = fps;
         _pauseOffset = kCMTimeZero;
@@ -411,15 +411,22 @@ static NSDictionary *CaptureVideoSettings(size_t width, size_t height, NSInteger
                 (unsigned long)displays.count);
 
         NSMutableArray<SCWindow *> *excludedWindows = [NSMutableArray array];
-        if (self.excludeWindowTitle) {
+        if (self.excludeWindowTitles.count > 0) {
+            NSSet<NSString *> *excludedTitles = [NSSet setWithArray:self.excludeWindowTitles];
+            NSMutableSet<NSString *> *matchedTitles = [NSMutableSet set];
             for (SCWindow *win in content.windows) {
-                if ([win.title isEqualToString:self.excludeWindowTitle]) {
+                if (win.title.length > 0 && [excludedTitles containsObject:win.title]) {
                     [excludedWindows addObject:win];
+                    [matchedTitles addObject:win.title];
                 }
             }
-            if (excludedWindows.count == 0) {
-                fprintf(stderr, "[CaptureEngine] warning: no window found with title '%s'\n",
-                        self.excludeWindowTitle.UTF8String);
+            if (matchedTitles.count != excludedTitles.count) {
+                fprintf(stderr, "[CaptureEngine] one or more privacy exclusion windows were not found; refusing to record unmasked content\n");
+                NSError *privacyError = [NSError errorWithDomain:@"ScreenforgeCapture"
+                                                              code:6
+                                                          userInfo:@{NSLocalizedDescriptionKey: @"One or more privacy exclusion windows could not be found. Recording was stopped to protect privacy."}];
+                completion(privacyError);
+                return;
             }
         }
 

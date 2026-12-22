@@ -404,6 +404,7 @@ export const FloatingToolbar = () => {
   const [sources, setSources] = useState<DesktopSource[]>([]);
   const [sourcesLoading, setSourcesLoading] = useState(false);
   const [selectedSource, setSelectedSource] = useState<DesktopSource | null>(null);
+  const [excludedWindowTitles, setExcludedWindowTitles] = useState<string[]>([]);
   // Several monitors (macOS, Windows, X11): Record and Screenshot ask which one, on an overlay
   // over each. Wayland asks in the system share dialog instead.
   /** The display picked for the recording about to start. */
@@ -599,6 +600,13 @@ export const FloatingToolbar = () => {
     logToolbarDiagnostic('toolbar.display.resolved', { displayId, sourceId });
     return sourceId;
   };
+
+  useEffect(() => {
+    const availableTitles = new Set(
+      windowSources.map((source) => source.windowTitle ?? source.name),
+    );
+    setExcludedWindowTitles((current) => current.filter((title) => availableTitles.has(title)));
+  }, [windowSources]);
 
   const duplicateWindowAppCounts = useMemo(
     () =>
@@ -1155,7 +1163,9 @@ export const FloatingToolbar = () => {
           if (helperShareRef.current) {
             // The main process records the picked screen through the capture helper.
             captureSourceRef.current = { kind: tab, displaySurface: 'monitor' };
-            await window.screenforge.startRecording(sourceId, cropArea);
+            await window.screenforge.startRecording(sourceId, cropArea, {
+              excludeWindowTitles,
+            });
           } else {
             const rendererCaptureStartTime = await startWaylandRecorder();
             await window.screenforge.startRecording(sourceId, cropArea, {
@@ -1168,7 +1178,9 @@ export const FloatingToolbar = () => {
           throw err;
         }
       } else {
-        await window.screenforge.startRecording(sourceId, cropArea);
+        await window.screenforge.startRecording(sourceId, cropArea, {
+          excludeWindowTitles,
+        });
       }
     } catch (err) {
       startingRecordingRef.current = false;
@@ -2898,6 +2910,44 @@ export const FloatingToolbar = () => {
                                     <IconCheck size={12} className="shrink-0 text-primary" />
                                   ))}
                               </DropdownMenuItem>
+                              {windowSources.length > 0 &&
+                                !navigator.platform.startsWith('Linux') && (
+                                  <>
+                                    <div className="my-1 h-px bg-sf-border" />
+                                    <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-sf-secondary">
+                                      Capture privacy: exclude windows
+                                    </div>
+                                    {windowSources.map((source) => {
+                                      const title = source.windowTitle ?? source.name;
+                                      const checked = excludedWindowTitles.includes(title);
+                                      return (
+                                        <DropdownMenuItem
+                                          key={source.id}
+                                          className="gap-2.5"
+                                          onSelect={(event) => {
+                                            event.preventDefault();
+                                            setExcludedWindowTitles((current) =>
+                                              checked
+                                                ? current.filter((value) => value !== title)
+                                                : [...current, title],
+                                            );
+                                          }}
+                                        >
+                                          <span className="flex-1 truncate">{title}</span>
+                                          {checked && (
+                                            <IconCheck
+                                              size={12}
+                                              className="shrink-0 text-primary"
+                                            />
+                                          )}
+                                        </DropdownMenuItem>
+                                      );
+                                    })}
+                                    <div className="px-2 pb-1.5 pt-1 text-[10px] leading-tight text-sf-secondary">
+                                      Hidden before saving on Windows and macOS display recordings.
+                                    </div>
+                                  </>
+                                )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </motion.div>

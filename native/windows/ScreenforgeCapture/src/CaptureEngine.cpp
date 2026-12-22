@@ -349,16 +349,18 @@ HRESULT CaptureEngine::BuildCaptureItem(
 }
 
 HRESULT CaptureEngine::ResolveExcludedWindows() {
-    if (m_cfg.excludeTitle.empty()) return S_OK;
+    if (m_cfg.excludeTitles.empty()) return S_OK;
     if (!m_hasCaptureBounds) {
         LogFmt("[CaptureEngine] privacy exclusion requires a display capture with known bounds\n");
         return E_INVALIDARG;
     }
 
+    std::vector<std::wstring> matchedTitles;
     struct SearchContext {
-        const std::wstring* title;
+        const std::vector<std::wstring>* titles;
         std::vector<HWND>* matches;
-    } context{ &m_cfg.excludeTitle, &m_excludedWindows };
+        std::vector<std::wstring>* matchedTitles;
+    } context{ &m_cfg.excludeTitles, &m_excludedWindows, &matchedTitles };
 
     EnumWindows([](HWND hwnd, LPARAM parameter) -> BOOL {
         auto* search = reinterpret_cast<SearchContext*>(parameter);
@@ -370,27 +372,32 @@ HRESULT CaptureEngine::ResolveExcludedWindows() {
         const int copied = GetWindowTextW(hwnd, title.data(), length + 1);
         if (copied <= 0) return TRUE;
         title.resize(static_cast<std::size_t>(copied));
-        if (title == *search->title) {
+        if (std::find(search->titles->begin(), search->titles->end(), title) != search->titles->end()) {
             search->matches->push_back(hwnd);
+            if (std::find(search->matchedTitles->begin(), search->matchedTitles->end(), title) ==
+                search->matchedTitles->end()) {
+                search->matchedTitles->push_back(title);
+            }
         }
         return TRUE;
     }, reinterpret_cast<LPARAM>(&context));
 
-    if (m_excludedWindows.empty()) {
-        LogFmt("[CaptureEngine] privacy exclusion target not found: %ls; refusing to record unmasked content\n",
-               m_cfg.excludeTitle.c_str());
+    if (matchedTitles.size() != m_cfg.excludeTitles.size()) {
+        LogFmt("[CaptureEngine] only %zu of %zu privacy exclusion title(s) were found; refusing to record unmasked content\n",
+               matchedTitles.size(), m_cfg.excludeTitles.size());
+        m_excludedWindows.clear();
         return HRESULT_FROM_WIN32(ERROR_NOT_FOUND);
     }
 
-    LogFmt("[CaptureEngine] privacy exclusion armed for %zu window(s) titled '%ls'\n",
-           m_excludedWindows.size(), m_cfg.excludeTitle.c_str());
+    LogFmt("[CaptureEngine] privacy exclusion armed for %zu matching window(s) across %zu title(s)\n",
+           m_excludedWindows.size(), matchedTitles.size());
     return S_OK;
 }
 
 HRESULT CaptureEngine::ApplyPrivacyMask(
     ID3D11Texture2D* texture,
     ID3D11RenderTargetView* target) {
-    if (m_cfg.excludeTitle.empty()) return S_OK;
+    if (m_cfg.excludeTitles.empty()) return S_OK;
     if (!texture || !target || !m_d3dCtx1 || !m_hasCaptureBounds) return E_POINTER;
 
     D3D11_TEXTURE2D_DESC textureDesc{};

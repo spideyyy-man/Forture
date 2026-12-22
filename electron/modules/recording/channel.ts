@@ -34,7 +34,14 @@ export function registerRecordingChannels(): void {
     [
       string,
       SelectedArea | null | undefined,
-      { rendererCapture?: boolean; rendererCaptureStartTime?: number } | undefined,
+      (
+        | {
+            rendererCapture?: boolean;
+            rendererCaptureStartTime?: number;
+            excludeWindowTitles?: string[];
+          }
+        | undefined
+      ),
     ],
     void
   >(CH.recording.START, (sourceId, cropArea, options) =>

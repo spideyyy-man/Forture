@@ -23,7 +23,11 @@ export const recordingBridge = {
     [
       string,
       SelectedArea | null | undefined,
-      { rendererCapture?: boolean; rendererCaptureStartTime?: number }?,
+      {
+        rendererCapture?: boolean;
+        rendererCaptureStartTime?: number;
+        excludeWindowTitles?: string[];
+      }?,
     ],
     void
   >(CH.recording.START),

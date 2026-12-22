@@ -41,7 +41,7 @@ struct CaptureConfig {
     bool        hasDisplayBounds = false;
     UINT64      windowId       = 0;
     bool        hasWindowId    = false;
-    std::wstring excludeTitle;
+    std::vector<std::wstring> excludeTitles;
     std::wstring outputPath;
     int         fps            = 60;
 };

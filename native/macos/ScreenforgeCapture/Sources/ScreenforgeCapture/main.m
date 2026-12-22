@@ -25,7 +25,7 @@ typedef struct {
     BOOL        listWindows;
     BOOL        checkScreenAccess;
     BOOL        requestScreenAccess;
-    NSString   *excludeWindowTitle;
+    NSMutableArray<NSString *> *excludeWindowTitles;
     NSString   *outputPath;
     NSInteger   fps;
 } Config;
@@ -40,7 +40,7 @@ static Config parseArgs(int argc, const char *argv[]) {
         .listWindows = NO,
         .checkScreenAccess = NO,
         .requestScreenAccess = NO,
-        .excludeWindowTitle = nil,
+        .excludeWindowTitles = [NSMutableArray array],
         .outputPath = nil,
         .fps = 60
     };
@@ -62,7 +62,8 @@ static Config parseArgs(int argc, const char *argv[]) {
         } else if (strcmp(argv[i], "--request-screen-access") == 0) {
             cfg.requestScreenAccess = YES;
         } else if (strcmp(argv[i], "--exclude-window-title") == 0 && i + 1 < argc) {
-            cfg.excludeWindowTitle = [NSString stringWithUTF8String:argv[++i]];
+            NSString *title = [NSString stringWithUTF8String:argv[++i]];
+            if (title.length > 0) [cfg.excludeWindowTitles addObject:title];
         } else if (strcmp(argv[i], "--output") == 0 && i + 1 < argc) {
             cfg.outputPath = [NSString stringWithUTF8String:argv[++i]];
         } else if (strcmp(argv[i], "--fps") == 0 && i + 1 < argc) {
@@ -311,7 +312,7 @@ int main(int argc, const char *argv[]) {
                                                    hasDisplayId:cfg.hasDisplayId
                                                        windowId:cfg.windowId
                                                     hasWindowId:cfg.hasWindowId
-                                            excludeWindowTitle:cfg.excludeWindowTitle
+                                           excludeWindowTitles:cfg.excludeWindowTitles
                                                     outputPath:cfg.outputPath
                                                            fps:cfg.fps];
         gMonitor = [[EventMonitor alloc] init];

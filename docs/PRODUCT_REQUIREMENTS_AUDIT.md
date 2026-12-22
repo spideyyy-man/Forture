@@ -28,7 +28,7 @@ Forture should be a capable creator recording and editing studio with a low-fric
 | Single-window capture                                                 | Source enumeration and window capture paths                                                                          | Implemented                                                 |
 | Single-area capture/crop                                              | AreaSelector and area crop pipeline                                                                                  | Implemented                                                 |
 | Multiple simultaneous regions/windows                                 | Area selector confirms one rectangle; no multi-source region composition contract found                              | **Gap**                                                     |
-| Capture-time region exclusion                                         | Native capture excludes the ScreenForge toolbar; user-configurable region/window exclusions are not exposed          | **Partial**                                                 |
+| Capture-time region exclusion                                         | User-selectable window-title exclusions are applied before frames are saved on Windows/macOS display capture; missing targets fail closed. Region exclusions and Linux parity remain open          | **Partial**                                                 |
 | Editable post-capture privacy masks                                   | MaskClip, MaskWidget, Canvas/Pixi mask rendering                                                                     | Implemented                                                 |
 | Webcam video overlay                                                  | Separate camera MediaRecorder stream and CameraWidget                                                                | Implemented                                                 |
 | Webcam audio as a separate source                                     | Camera stream is requested with audio disabled                                                                       | **Not implemented**                                         |
@@ -63,7 +63,7 @@ Forture should be a capable creator recording and editing studio with a low-fric
 
 1. Keep source media separate: screen video, system audio, microphone audio, camera video, and any camera audio must have explicit identities and timestamps.
 2. Store source gain/mute settings as project state and apply them during preview/export. Do not destructively mix sources at record-stop.
-3. Apply capture exclusions before media is persisted. Editable masks remain a separate editor feature; explain the privacy distinction in the UI.
+3. Extend capture-time privacy exclusions to selected regions and Linux backends. Windows/macOS display capture now supports user-selected window-title exclusions before frames are persisted and fails closed if a selected title is missing. Editable masks remain a separate editor feature.
 4. Model multi-region capture as one composed recording canvas with explicit region geometry, source identity and coordinate mapping. Preserve cursor alignment and monitor/DPI correctness.
 5. Keep OS-specific capture and permission logic inside platform adapters. The renderer should consume a stable recording contract.
 6. Use FFmpeg for fallback capture, stream extraction/muxing, and post-processing where appropriate—not as a reason to require external user setup.

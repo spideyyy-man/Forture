@@ -629,6 +629,25 @@ describe('buildNativeCaptureArgs', () => {
     expect(dipToScreenRect).not.toHaveBeenCalled();
   });
 
+  it('passes multiple distinct exclusion titles for display capture', () => {
+    const args = buildNativeCaptureArgs({
+      platform: 'win32',
+      outPath: 'C:\\\\out.mp4',
+      display: main,
+      displayIndex: 0,
+      displayId: 1,
+      windowId: null,
+      excludeWindowTitles: [' Password Manager ', 'Chat', 'Chat', ''],
+      dipToScreenRect,
+    });
+    expect(args.slice(-4)).toEqual([
+      '--exclude-window-title',
+      'Password Manager',
+      '--exclude-window-title',
+      'Chat',
+    ]);
+  });
+
   it('names only the window for a window capture, on Windows too', () => {
     expect(
       buildNativeCaptureArgs({
