@@ -482,6 +482,7 @@ export const FloatingToolbar = () => {
   }, []);
 
   const startTimeRef = useRef(0);
+  const microphoneStartedAtRef = useRef<number | null>(null);
   // What this recording captures, kept for its window bar (RecordingResult.captureSource).
   const captureSourceRef = useRef<RecordingCaptureSource | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -1200,6 +1201,7 @@ export const FloatingToolbar = () => {
     });
 
     startTimeRef.current = Date.now();
+    microphoneStartedAtRef.current = null;
     setElapsed(0);
     setRecordState('recording');
     localStorage.setItem('sf:recording-start', Date.now().toString());
@@ -1234,9 +1236,11 @@ export const FloatingToolbar = () => {
           }
         };
         mediaRecorderRef.current = recorder;
+        microphoneStartedAtRef.current = Date.now();
         recorder.start(1000);
       } catch (error) {
         audioCaptureQueueRef.current = null;
+        microphoneStartedAtRef.current = null;
         await queue?.abort().catch(() => undefined);
         console.error('[audio] could not start disk-backed recording:', error);
         window.screenforge.systemWarning(getErrorMessage(error));
@@ -1627,6 +1631,10 @@ export const FloatingToolbar = () => {
       // jump to the end as soon as video.ended fires.
       const duration = durationMs > 0 ? durationMs / 1000 : elapsed;
       const audioPath = micResult.status === 'fulfilled' ? micResult.value : null;
+      const microphoneStartOffsetSeconds =
+        audioPath && microphoneStartedAtRef.current !== null
+          ? Math.max(0, (microphoneStartedAtRef.current - startTime) / 1000)
+          : undefined;
       const cameraPath = cameraResult.status === 'fulfilled' ? cameraResult.value : null;
 
       if (micResult.status === 'rejected') {
@@ -1665,6 +1673,7 @@ export const FloatingToolbar = () => {
         duration,
         audioPath,
         systemAudioPath,
+        microphoneStartOffsetSeconds,
         hasEmbeddedAudio: sourceHasEmbeddedAudio,
         cameraPath,
       });
@@ -1684,6 +1693,7 @@ export const FloatingToolbar = () => {
         areaCrop,
         hasEmbeddedAudio: sourceHasEmbeddedAudio,
         microphonePath: audioPath ?? undefined,
+        microphoneStartOffsetSeconds,
         systemAudioPath: systemAudioPath ?? undefined,
         cameraPath: cameraPath ?? undefined,
         ...(captureSource && { captureSource }),
