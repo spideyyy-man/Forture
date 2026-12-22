@@ -483,31 +483,6 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     };
   }, [recordingMicrophonePath, recordingSystemAudioSourcePath]);
 
-  useEffect(() => {
-    const audios = recordingAudiosRef.current;
-    const hiddenLayers = useStore.getState().hiddenLayers;
-    const volumeBySource = {
-      systemAudio: recordingResult?.systemAudioVolume ?? 100,
-      microphone: recordingResult?.microphoneVolume ?? 100,
-    };
-    const clipsBySource = { systemAudio: systemAudioClips, microphone: microphoneAudioClips };
-    const activeCount =
-      [...audios.keys()].filter(
-        (id) => !hiddenLayers[id] && clipsBySource[id].length > 0 && volumeBySource[id] > 0,
-      ).length || 1;
-    for (const [id, audio] of audios) {
-      // eslint-disable-next-line react-hooks/immutability -- HTMLMediaElement playback state is synchronized imperatively.
-      audio.volume = 1;
-    }
-  }, [
-    recordingResult?.systemAudioVolume,
-    recordingResult?.microphoneVolume,
-    recordingSystemAudioSourcePath,
-    recordingMicrophonePath,
-    systemAudioClips,
-    microphoneAudioClips,
-  ]);
-
   useEffect(
     () => () => {
       for (const audio of recordingAudiosRef.current.values()) {
