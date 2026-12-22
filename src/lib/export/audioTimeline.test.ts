@@ -60,7 +60,39 @@ class FakeOfflineAudioContext {
         gainAutomation.push({ type: 'ramp', value, time });
       },
     };
-    return { gain, connect: () => undefined };
+    return {
+      gain,
+      next: null as { gain?: { value: number }; next?: unknown } | null,
+      connect(next: { gain?: { value: number }; next?: unknown }) {
+        this.next = next;
+      },
+    };
+  }
+
+  createBiquadFilter() {
+    return {
+      type: 'lowpass',
+      frequency: { value: 350 },
+      gain: { value: 0 },
+      Q: { value: 1 },
+      next: null as unknown,
+      connect(next: unknown) {
+        this.next = next;
+      },
+    };
+  }
+
+  createDynamicsCompressor() {
+    return {
+      threshold: { value: -24 },
+      ratio: { value: 1 },
+      attack: { value: 0.003 },
+      release: { value: 0.25 },
+      next: null as unknown,
+      connect(next: unknown) {
+        this.next = next;
+      },
+    };
   }
 
   createBuffer(_channels: number, length: number, sampleRate: number): FakeBuffer {
@@ -78,13 +110,19 @@ class FakeOfflineAudioContext {
     const source: {
       buffer: FakeBuffer | null;
       gain: number;
-      connect: (node: { gain?: { value: number } }) => void;
+      connect: (node: { gain?: { value: number }; next?: unknown }) => void;
       start: (when: number, offset?: number, duration?: number) => void;
     } = {
       buffer: null,
       gain: 1,
       connect: (node) => {
-        source.gain = node.gain?.value ?? 1;
+        let current: { gain?: { value: number }; next?: unknown } | undefined = node;
+        while (current) {
+          if (current.gain && typeof current.gain.value === 'number') {
+            source.gain = current.gain.value;
+          }
+          current = current.next as typeof current;
+        }
       },
       start: (when, offset = 0, duration = Number.POSITIVE_INFINITY) => {
         if (source.buffer) {
