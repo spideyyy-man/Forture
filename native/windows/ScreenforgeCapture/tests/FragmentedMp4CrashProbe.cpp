@@ -173,6 +173,11 @@ bool VerifyPauseTimeline(const std::vector<LONGLONG>&videoPts,
                          const std::vector<LONGLONG>&audioPts,
                          const char*label){
  constexpr LONGLONG boundary=30'000'000; // 3 seconds of active recording
+ // H.264 samples can be delivered in decode order (B-frame reordering), so
+ // validate the presentation timeline after sorting the Source Reader PTS.
+ std::vector<LONGLONG>sortedVideo=videoPts,sortedAudio=audioPts;
+ std::sort(sortedVideo.begin(),sortedVideo.end());
+ std::sort(sortedAudio.begin(),sortedAudio.end());
  auto strictAndContinuous=[](const std::vector<LONGLONG>&pts,LONGLONG maxGap){
   if(pts.size()<2)return false;
   for(size_t i=1;i<pts.size();++i){
@@ -181,38 +186,28 @@ bool VerifyPauseTimeline(const std::vector<LONGLONG>&videoPts,
   }
   return true;
  };
- const auto videoBoundary=std::lower_bound(videoPts.begin(),videoPts.end(),boundary);
- const auto audioBoundary=std::lower_bound(audioPts.begin(),audioPts.end(),boundary);
- if(videoBoundary==videoPts.begin()||videoBoundary==videoPts.end()||
-    audioBoundary==audioPts.begin()||audioBoundary==audioPts.end())return false;
- const auto videoBefore=static_cast<DWORD>(videoBoundary-videoPts.begin());
- const auto videoAfter=static_cast<DWORD>(videoPts.end()-videoBoundary);
- const auto audioBefore=static_cast<DWORD>(audioBoundary-audioPts.begin());
- const auto audioAfter=static_cast<DWORD>(audioPts.end()-audioBoundary);
+ const auto videoBoundary=std::lower_bound(sortedVideo.begin(),sortedVideo.end(),boundary);
+ const auto audioBoundary=std::lower_bound(sortedAudio.begin(),sortedAudio.end(),boundary);
+ if(videoBoundary==sortedVideo.begin()||videoBoundary==sortedVideo.end()||
+    audioBoundary==sortedAudio.begin()||audioBoundary==sortedAudio.end())return false;
+ const auto videoBefore=static_cast<DWORD>(videoBoundary-sortedVideo.begin());
+ const auto videoAfter=static_cast<DWORD>(sortedVideo.end()-videoBoundary);
+ const auto audioBefore=static_cast<DWORD>(audioBoundary-sortedAudio.begin());
+ const auto audioAfter=static_cast<DWORD>(sortedAudio.end()-audioBoundary);
  const LONGLONG videoBoundaryGap=*videoBoundary-*(videoBoundary-1);
  const LONGLONG audioBoundaryGap=*audioBoundary-*(audioBoundary-1);
  const bool balancedVideo=videoBefore>=89&&videoAfter>=89&&
      (videoBefore>videoAfter?videoBefore-videoAfter:videoAfter-videoBefore)<=2;
  const bool balancedAudio=audioBefore>=130&&audioAfter>=130&&
      (audioBefore>audioAfter?audioBefore-audioAfter:audioAfter-audioBefore)<=4;
- const bool valid=strictAndContinuous(videoPts,500'000)&&
-     strictAndContinuous(audioPts,400'000)&&balancedVideo&&balancedAudio&&
+ const bool valid=strictAndContinuous(sortedVideo,500'000)&&
+     strictAndContinuous(sortedAudio,400'000)&&balancedVideo&&balancedAudio&&
      videoBoundaryGap<=500'000&&audioBoundaryGap<=400'000&&
-     videoPts.back()<65'000'000&&audioPts.back()<65'000'000;
+     sortedVideo.back()<65'000'000&&sortedAudio.back()<65'000'000;
  std::printf("%s: video before/after=%lu/%lu (last-before=%lld first-after=%lld gap=%lld hns), "
              "audio before/after=%lu/%lu (last-before=%lld first-after=%lld gap=%lld hns)\n",
              label,videoBefore,videoAfter,*(videoBoundary-1),*videoBoundary,videoBoundaryGap,
              audioBefore,audioAfter,*(audioBoundary-1),*audioBoundary,audioBoundaryGap);
- for (std::ptrdiff_t i = std::max<std::ptrdiff_t>(0, videoBoundary-videoPts.begin()-3);
-      i < std::min<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(videoPts.size()),
-                                  videoBoundary-videoPts.begin()+4); ++i) {
-  std::printf("%s video[%td]=%lld\n",label,i,videoPts[static_cast<size_t>(i)]);
- }
- for (std::ptrdiff_t i = std::max<std::ptrdiff_t>(0, audioBoundary-audioPts.begin()-3);
-      i < std::min<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(audioPts.size()),
-                                  audioBoundary-audioPts.begin()+4); ++i) {
-  std::printf("%s audio[%td]=%lld\n",label,i,audioPts[static_cast<size_t>(i)]);
- }
  return valid;
 }
 std::wstring Q(const std::wstring&s);
