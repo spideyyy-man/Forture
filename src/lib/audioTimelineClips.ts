@@ -42,6 +42,34 @@ export function getAudioTimelineClipVolumeGain(clip: AudioTimelineClip): number 
   return Number.isFinite(volume) ? Math.max(0, Math.min(100, volume)) / 100 : 1;
 }
 /** Returns the linear fade envelope for an independently edited recording clip. */
+export interface AudioTimelineClipProcessingSettings {
+  eq: { bass: number; mid: number; treble: number };
+  compressor: { threshold: number; ratio: number; attack: number; release: number };
+}
+
+/** Normalize persisted clip processing settings to safe Web Audio parameter ranges. */
+export function getAudioTimelineClipProcessingSettings(
+  clip: AudioTimelineClip,
+): AudioTimelineClipProcessingSettings {
+  const eq = clip.processing?.eq;
+  const compressor = clip.processing?.compressor;
+  const clamp = (value: number | undefined, min: number, max: number, fallback: number) =>
+    Number.isFinite(value) ? Math.max(min, Math.min(max, value as number)) : fallback;
+  return {
+    eq: {
+      bass: clamp(eq?.bass, -12, 12, 0),
+      mid: clamp(eq?.mid, -12, 12, 0),
+      treble: clamp(eq?.treble, -12, 12, 0),
+    },
+    compressor: {
+      threshold: clamp(compressor?.threshold, -60, 0, -24),
+      ratio: clamp(compressor?.ratio, 1, 20, 1),
+      attack: clamp(compressor?.attack, 0.001, 1, 0.003),
+      release: clamp(compressor?.release, 0.01, 1, 0.25),
+    },
+  };
+}
+
 export function getAudioTimelineClipFadeGain(
   clip: AudioTimelineClip,
   timelineTime: number,

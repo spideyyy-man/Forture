@@ -14,6 +14,7 @@ import {
   createAudioTimelineClips,
   getAudioTimelineClipPlayback,
   getAudioTimelineClipVolumeGain,
+  getAudioTimelineClipProcessingSettings,
 } from '../audioTimelineClips';
 
 function assertNotAborted(signal?: AbortSignal): void {
@@ -307,7 +308,30 @@ export async function renderTimelineAudio(
       if (playableTimelineDuration <= 0 || playableSourceDuration <= 0) {
         continue;
       }
+      const processing = getAudioTimelineClipProcessingSettings(clip);
+      const lowShelf = offline.createBiquadFilter();
+      lowShelf.type = 'lowshelf';
+      lowShelf.frequency.value = 250;
+      lowShelf.gain.value = processing.eq.bass;
+      const mid = offline.createBiquadFilter();
+      mid.type = 'peaking';
+      mid.frequency.value = 1000;
+      mid.Q.value = 0.8;
+      mid.gain.value = processing.eq.mid;
+      const highShelf = offline.createBiquadFilter();
+      highShelf.type = 'highshelf';
+      highShelf.frequency.value = 4000;
+      highShelf.gain.value = processing.eq.treble;
+      const compressor = offline.createDynamicsCompressor();
+      compressor.threshold.value = processing.compressor.threshold;
+      compressor.ratio.value = processing.compressor.ratio;
+      compressor.attack.value = processing.compressor.attack;
+      compressor.release.value = processing.compressor.release;
       const clipGain = offline.createGain();
+      lowShelf.connect(mid);
+      mid.connect(highShelf);
+      highShelf.connect(compressor);
+      compressor.connect(clipGain);
       const fadeIn = Math.min(Math.max(0, clip.fadeInDuration ?? 0), playableTimelineDuration / 2);
       const fadeOut = Math.min(Math.max(0, clip.fadeOutDuration ?? 0), playableTimelineDuration / 2);
       const clipStart = Math.max(0, clip.timelineStart);
@@ -325,7 +349,7 @@ export async function renderTimelineAudio(
       if (Math.abs(speed - 1) < 0.001) {
         const sourceNode = offline.createBufferSource();
         sourceNode.buffer = decoded;
-        sourceNode.connect(clipGain);
+        sourceNode.connect(lowShelf);
         sourceNode.start(clipStart, sourceStart, playableSourceDuration);
       } else {
         const srcStart = Math.round(sourceStart * decoded.sampleRate);
@@ -345,7 +369,7 @@ export async function renderTimelineAudio(
         }
         const sourceNode = offline.createBufferSource();
         sourceNode.buffer = stretchedBuf;
-        sourceNode.connect(clipGain);
+        sourceNode.connect(lowShelf);
         sourceNode.start(clipStart);
       }
     }

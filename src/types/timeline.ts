@@ -50,6 +50,11 @@ export interface AudioTimelineClip {
   fadeOutDuration?: number;
   /** Per-clip playback gain (0-100 percent); absent values preserve legacy unity gain. */
   volume?: number;
+  /** Optional per-clip tone and dynamics processing; absent settings preserve legacy audio. */
+  processing?: {
+    eq?: { bass?: number; mid?: number; treble?: number };
+    compressor?: { threshold?: number; ratio?: number; attack?: number; release?: number };
+  };
 }
 
 export interface MediaSegment {

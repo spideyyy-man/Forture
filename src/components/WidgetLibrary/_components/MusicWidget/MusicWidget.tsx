@@ -246,7 +246,7 @@ export const MusicWidget = () => {
             const label = source === 'systemAudio' ? 'System audio' : 'Microphone';
             return (
               <section key={source} className="rounded-md border border-sf-border bg-sf-panel p-2.5">
-                <div className={WIDGET_SECTION_HEADING_CLASS}>{label} fades</div>
+                <div className={WIDGET_SECTION_HEADING_CLASS}>{label} clips</div>
                 {clips.map((clip, index) => (
                   <div key={clip.id} className="mt-2 space-y-2">
                     <div className="text-xs text-sf-secondary">Clip {index + 1}</div>
@@ -259,6 +259,13 @@ export const MusicWidget = () => {
                       value={[clip.volume ?? 100]}
                       onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { volume: v })}
                     />
+                    <Slider min={-12} max={12} step={1} inlineLabel="Bass" valueLabel={`${clip.processing?.eq?.bass ?? 0} dB`} value={[clip.processing?.eq?.bass ?? 0]} onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { processing: { ...clip.processing, eq: { ...clip.processing?.eq, bass: v } } })} />
+                    <Slider min={-12} max={12} step={1} inlineLabel="Mid" valueLabel={`${clip.processing?.eq?.mid ?? 0} dB`} value={[clip.processing?.eq?.mid ?? 0]} onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { processing: { ...clip.processing, eq: { ...clip.processing?.eq, mid: v } } })} />
+                    <Slider min={-12} max={12} step={1} inlineLabel="Treble" valueLabel={`${clip.processing?.eq?.treble ?? 0} dB`} value={[clip.processing?.eq?.treble ?? 0]} onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { processing: { ...clip.processing, eq: { ...clip.processing?.eq, treble: v } } })} />
+                    <Slider min={-60} max={0} step={1} inlineLabel="Compressor threshold" valueLabel={`${clip.processing?.compressor?.threshold ?? -24} dB`} value={[clip.processing?.compressor?.threshold ?? -24]} onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { processing: { ...clip.processing, compressor: { ...clip.processing?.compressor, threshold: v } } })} />
+                    <Slider min={1} max={20} step={0.5} inlineLabel="Compressor ratio" valueLabel={`${clip.processing?.compressor?.ratio ?? 1}:1`} value={[clip.processing?.compressor?.ratio ?? 1]} onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { processing: { ...clip.processing, compressor: { ...clip.processing?.compressor, ratio: v } } })} />
+                    <Slider min={0.001} max={1} step={0.001} inlineLabel="Compressor attack" valueLabel={`${(clip.processing?.compressor?.attack ?? 0.003).toFixed(3)}s`} value={[clip.processing?.compressor?.attack ?? 0.003]} onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { processing: { ...clip.processing, compressor: { ...clip.processing?.compressor, attack: v } } })} />
+                    <Slider min={0.01} max={1} step={0.01} inlineLabel="Compressor release" valueLabel={`${(clip.processing?.compressor?.release ?? 0.25).toFixed(2)}s`} value={[clip.processing?.compressor?.release ?? 0.25]} onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { processing: { ...clip.processing, compressor: { ...clip.processing?.compressor, release: v } } })} />
                     <Slider
                       min={0}
                       max={10}
