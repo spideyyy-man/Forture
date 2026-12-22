@@ -35,6 +35,27 @@ export function createAudioTimelineClips(
     .sort((a, b) => a.timelineStart - b.timelineStart);
 }
 
+
+/** Returns the linear fade envelope for an independently edited recording clip. */
+export function getAudioTimelineClipFadeGain(
+  clip: AudioTimelineClip,
+  timelineTime: number,
+): number {
+  const duration = Math.max(0, clip.timelineEnd - clip.timelineStart);
+  if (
+    duration <= 0 ||
+    timelineTime < clip.timelineStart ||
+    timelineTime > clip.timelineEnd
+  ) {
+    return 0;
+  }
+  const fadeIn = Math.min(Math.max(0, clip.fadeInDuration ?? 0), duration / 2);
+  const fadeOut = Math.min(Math.max(0, clip.fadeOutDuration ?? 0), duration / 2);
+  const fadeInGain = fadeIn > 0 ? Math.min(1, (timelineTime - clip.timelineStart) / fadeIn) : 1;
+  const fadeOutGain = fadeOut > 0 ? Math.min(1, (clip.timelineEnd - timelineTime) / fadeOut) : 1;
+  return Math.max(0, Math.min(1, fadeInGain, fadeOutGain));
+}
+
 export function moveAudioTimelineClip(
   clips: AudioTimelineClip[],
   id: string,
