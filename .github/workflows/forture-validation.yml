@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: forture-validation-${{ github.workflow }}-${{ github.ref }}
+  group: forture-validation-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
