@@ -36,12 +36,12 @@ const FFmpegSetupModal = ({ open, onReady }: FFmpegSetupModalProps) => {
       return;
     }
 
-    const unsubProgress = window.forture.onInstallProgress(({ downloaded: d, total: t }) => {
+    const unsubProgress = window.framewright.onInstallProgress(({ downloaded: d, total: t }) => {
       setDownloaded(d);
       setTotal(t);
     });
 
-    const unsubDone = window.forture.onInstallDone(({ success, error }) => {
+    const unsubDone = window.framewright.onInstallDone(({ success, error }) => {
       if (success) {
         setPhase('success');
       } else {
@@ -61,7 +61,7 @@ const FFmpegSetupModal = ({ open, onReady }: FFmpegSetupModalProps) => {
     setDownloaded(0);
     setTotal(0);
     setErrorMsg('');
-    window.forture.installFFmpeg();
+    window.framewright.installFFmpeg();
   };
 
   const handleRetry = () => {

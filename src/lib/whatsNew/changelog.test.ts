@@ -8,7 +8,7 @@ import {
   splitTitle,
 } from './changelog';
 
-const SAMPLE = `# forture
+const SAMPLE = `# framewright
 
 ## 0.8.0
 
@@ -28,7 +28,7 @@ const SAMPLE = `# forture
 
 - 9907bf8: **Camera — Layout Presets**
   - New layout modes for the camera widget
-  - See [the docs](https://forture.invalid/docs) for details
+  - See [the docs](https://framewright.invalid/docs) for details
 
   **Cursor**
   - Cursor hidden for imported clips
@@ -115,7 +115,7 @@ describe('parseChangelog', () => {
 
   it('returns nothing for an empty or heading-less file', () => {
     expect(parseChangelog('')).toEqual([]);
-    expect(parseChangelog('# forture\n\nNothing yet.')).toEqual([]);
+    expect(parseChangelog('# framewright\n\nNothing yet.')).toEqual([]);
   });
 
   it('accepts Windows line endings', () => {
@@ -197,7 +197,7 @@ describe('splitTitle', () => {
   });
 
   it('has no title without a short label', () => {
-    expect(splitTitle('On Linux, Forture now checks for updates.')).toBeNull();
+    expect(splitTitle('On Linux, Framewright now checks for updates.')).toBeNull();
     expect(
       splitTitle('Exporting a recording whose file is empty now says so: no more 416 errors.'),
     ).toBeNull();

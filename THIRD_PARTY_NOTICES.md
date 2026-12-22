@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Forture is licensed under the GNU Affero General Public License v3.0
+Framewright is licensed under the GNU Affero General Public License v3.0
 (or later) — see [`LICENSE`](./LICENSE). It bundles or links against the
 following third-party components with license terms different from the
 bulk of the codebase's dependency graph (mostly MIT/Apache-2.0/BSD, see
@@ -8,7 +8,7 @@ bulk of the codebase's dependency graph (mostly MIT/Apache-2.0/BSD, see
 
 ## FFmpeg
 
-Forture bundles an FFmpeg (and ffprobe) binary as an external
+Framewright bundles an FFmpeg (and ffprobe) binary as an external
 executable, invoked as a subprocess for capture, muxing, and export.
 
 - **License:** GNU Lesser General Public License (LGPL) v2.1+; the BtbN
@@ -40,7 +40,7 @@ the app as a native Node addon.
   (GPL-3.0) and `node_modules/uiohook-napi/libuiohook/COPYING.LESSER.md`
   (LGPL-3.0), or https://www.gnu.org/licenses/
 - **Compatibility:** GPL-3.0 and AGPL-3.0 are cross-compatible under
-  GPLv3 §13, so combining this component with Forture's AGPL-3.0
+  GPLv3 §13, so combining this component with Framewright's AGPL-3.0
   codebase does not introduce a licensing conflict.
 
 ## Local ML models (Whisper via `@huggingface/transformers`)

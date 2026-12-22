@@ -1,5 +1,5 @@
 /**
- * Screen recording on Wayland through the forture-wayland-capture helper
+ * Screen recording on Wayland through the framewright-wayland-capture helper
  * (native/linux/WaylandCapture).
  *
  * Wayland shows apps the screen only through the system share dialog, and no
@@ -55,7 +55,7 @@ export type CaptureHelperMessage =
 /** How a pick went: the share is ready, the dialog was closed, or the helper can't run here. */
 export type ScreenPick = 'picked' | 'cancelled' | 'unavailable';
 
-const HELPER_NAME = 'forture-wayland-capture';
+const HELPER_NAME = 'framewright-wayland-capture';
 const PIXEL_FORMATS = new Set(['bgr0', 'rgb0', 'bgra', 'rgba']);
 // The dialog waits on the user; past this the helper is taken to be stuck.
 const PICK_TIMEOUT_MS = 5 * 60_000;
@@ -447,7 +447,7 @@ export async function getWaylandShareStill(): Promise<{
   if (!hasWaylandShare()) {
     throw new Error('The screen share has ended.');
   }
-  const stillPath = path.join(os.tmpdir(), `forture-still-${randomUUID()}.bgra`);
+  const stillPath = path.join(os.tmpdir(), `framewright-still-${randomUUID()}.bgra`);
   try {
     const answer = waitFor('still');
     send(['still', stillPath]);

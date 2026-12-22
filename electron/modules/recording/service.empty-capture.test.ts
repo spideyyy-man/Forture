@@ -70,7 +70,7 @@ Object.defineProperty(process, 'platform', { value: 'darwin' });
 const { startRecording, stopRecording } = await import('./service');
 
 /**
- * FortureCapture (native/macos). AVAssetWriter's startWriting creates the
+ * FramewrightCapture (native/macos). AVAssetWriter's startWriting creates the
  * output file up front; "Recording started" is printed on the first complete
  * frame. The app stops it with SIGTERM (its stdin reader only handles pause and
  * resume), and gracefulShutdown() finalizes the writer and exits 0, even with

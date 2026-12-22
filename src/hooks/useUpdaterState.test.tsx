@@ -26,7 +26,7 @@ beforeEach(() => {
     return vi.fn();
   });
 
-  Object.defineProperty(window, 'forture', {
+  Object.defineProperty(window, 'framewright', {
     value: {
       getUpdaterState,
       onUpdaterStateChanged,

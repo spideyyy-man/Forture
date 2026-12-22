@@ -45,7 +45,7 @@ const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(reso
  */
 export async function runSignIn({
   client,
-  deviceName = 'Forture',
+  deviceName = 'Framewright',
   openExternal,
   onCode,
   sleep = realSleep,
@@ -62,7 +62,7 @@ export async function runSignIn({
     !/^https:\/\//i.test(issued.approveUrl) &&
     !/^http:\/\/localhost[:/]/i.test(issued.approveUrl)
   ) {
-    throw new SignInError('failed', 'Director sent an approval link Forture will not open.');
+    throw new SignInError('failed', 'Director sent an approval link Framewright will not open.');
   }
   if (signal?.aborted) {
     throw cancelled();

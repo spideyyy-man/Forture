@@ -122,7 +122,7 @@ export const RecordingWidget = () => {
   const [isRemovingLink, setIsRemovingLink] = useState(false);
 
   const removeLink = async (projectId: string) => {
-    const result: ShareActionResult = await window.forture
+    const result: ShareActionResult = await window.framewright
       .removeShareLink(projectId)
       .catch((): ShareActionResult => ({ ok: false, error: 'failed' }));
     if ('error' in result) {
@@ -182,7 +182,7 @@ export const RecordingWidget = () => {
       }
     }
 
-    await window.forture.deleteProject(pendingDeleteId);
+    await window.framewright.deleteProject(pendingDeleteId);
     trackEvent('project_deleted');
     setPendingDeleteId(null);
   };
@@ -192,7 +192,7 @@ export const RecordingWidget = () => {
     discardPendingSave();
     resetEditorSession();
     for (const project of savedProjects) {
-      await window.forture.deleteProject(project.id);
+      await window.framewright.deleteProject(project.id);
     }
     setSavedProjects([]);
     setIsDeletingAll(false);

@@ -68,10 +68,10 @@ function loadLocalEnvFile(filePath: string): void {
 // Forge reads config before Electron runs, so load the repo's .env here.
 loadLocalEnvFile(path.resolve(__dirname, '.env'));
 
-const enableSigning = process.env.FORTURE_ENABLE_SIGNING === 'true';
-const enableNotarization = enableSigning && process.env.FORTURE_ENABLE_NOTARIZATION !== 'false';
-const APP_BUNDLE_ID = 'ai.forture.app';
-const APP_DISPLAY_NAME = 'Forture';
+const enableSigning = process.env.FRAMEWRIGHT_ENABLE_SIGNING === 'true';
+const enableNotarization = enableSigning && process.env.FRAMEWRIGHT_ENABLE_NOTARIZATION !== 'false';
+const APP_BUNDLE_ID = 'ai.framewright.app';
+const APP_DISPLAY_NAME = 'Framewright';
 const extraResources = [
   './src/assets/tray-icon-dark.png',
   './src/assets/tray-icon-light.png',
@@ -80,21 +80,21 @@ const extraResources = [
   './THIRD_PARTY_NOTICES.md',
 ];
 if (process.platform === 'win32') {
-  extraResources.unshift('./native/bin/win32-x64/FortureCapture.exe');
+  extraResources.unshift('./native/bin/win32-x64/FramewrightCapture.exe');
 } else if (process.platform === 'darwin') {
-  extraResources.unshift('./native/bin/FortureCapture');
+  extraResources.unshift('./native/bin/FramewrightCapture');
 } else if (process.platform === 'linux') {
   // Linux records with bundled FFmpeg on X11. On Wayland its helper records a
   // picked screen with the pointer kept apart, so the editor draws the only
   // cursor; without it, screens are shared through Chromium (no drawn cursor).
-  const waylandCaptureHelper = `./native/bin/linux-${process.arch}/forture-wayland-capture`;
+  const waylandCaptureHelper = `./native/bin/linux-${process.arch}/framewright-wayland-capture`;
   if (fs.existsSync(waylandCaptureHelper)) {
     extraResources.unshift(waylandCaptureHelper);
   }
 }
-const macAppIconPath = path.resolve(__dirname, 'build', 'icons', 'forture.icns');
-const winAppIconPath = path.resolve(__dirname, 'build', 'icons', 'forture.ico');
-const linuxAppIconPath = path.resolve(__dirname, 'build', 'icons', 'forture.png');
+const macAppIconPath = path.resolve(__dirname, 'build', 'icons', 'framewright.icns');
+const winAppIconPath = path.resolve(__dirname, 'build', 'icons', 'framewright.ico');
+const linuxAppIconPath = path.resolve(__dirname, 'build', 'icons', 'framewright.png');
 const appIconPath =
   process.platform === 'win32'
     ? winAppIconPath
@@ -181,13 +181,13 @@ if (stagedUiohookDir && fs.existsSync(stagedUiohookDir)) {
 
 // The feed this build's RELEASES.json is written for: the beta feed in CI, since
 // every release reaches beta first. The app itself keeps the release feed
-// (FORTURE_MAC_UPDATE_BASE_URL) and picks its channel at run time.
+// (FRAMEWRIGHT_MAC_UPDATE_BASE_URL) and picks its channel at run time.
 const macUpdateManifestBaseUrl =
-  process.env.FORTURE_MAC_UPDATE_MANIFEST_BASE_URL?.trim() ||
-  process.env.FORTURE_MAC_UPDATE_BASE_URL?.trim() ||
+  process.env.FRAMEWRIGHT_MAC_UPDATE_MANIFEST_BASE_URL?.trim() ||
+  process.env.FRAMEWRIGHT_MAC_UPDATE_BASE_URL?.trim() ||
   '';
 const macUpdateReleaseNotes = readOptionalConfiguredTextFile(
-  process.env.FORTURE_MAC_UPDATE_RELEASE_NOTES_PATH,
+  process.env.FRAMEWRIGHT_MAC_UPDATE_RELEASE_NOTES_PATH,
 );
 
 const packagerConfig: ForgeConfig['packagerConfig'] = {
@@ -199,10 +199,10 @@ const packagerConfig: ForgeConfig['packagerConfig'] = {
     unpack: '**/node_modules/onnxruntime-node/bin/**',
   },
   appBundleId: APP_BUNDLE_ID,
-  // forture-app:// links (Director sign-in, "Open in Forture"): becomes
+  // framewright-app:// links (Director sign-in, "Open in Framewright"): becomes
   // CFBundleURLTypes on macOS. Windows registers it at runtime
   // (app.setAsDefaultProtocolClient); Linux through the makers' mimeType.
-  protocols: [{ name: 'Forture link', schemes: [APP_LINK_SCHEME] }],
+  protocols: [{ name: 'Framewright link', schemes: [APP_LINK_SCHEME] }],
   icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
   extraResource: extraResources,
   afterCopyExtraResources: [pruneForeignFFmpegBuilds],
@@ -210,17 +210,17 @@ const packagerConfig: ForgeConfig['packagerConfig'] = {
     CFBundleDisplayName: APP_DISPLAY_NAME,
     CFBundleName: APP_DISPLAY_NAME,
     NSScreenRecordingUsageDescription:
-      'Forture needs Screen Recording permission to capture your display.',
+      'Framewright needs Screen Recording permission to capture your display.',
     NSMicrophoneUsageDescription:
-      'Forture needs Microphone access to record your voice and narration.',
+      'Framewright needs Microphone access to record your voice and narration.',
     NSCameraUsageDescription:
-      'Forture needs Camera access to include your camera track in recordings.',
+      'Framewright needs Camera access to include your camera track in recordings.',
     NSDesktopFolderUsageDescription:
-      'Forture needs access to your Desktop folder because screen recordings may capture files visible on your Desktop.',
+      'Framewright needs access to your Desktop folder because screen recordings may capture files visible on your Desktop.',
     NSDocumentsFolderUsageDescription:
-      'Forture needs access to your Documents folder because screen recordings may capture files visible on your screen.',
+      'Framewright needs access to your Documents folder because screen recordings may capture files visible on your screen.',
     NSDownloadsFolderUsageDescription:
-      'Forture needs access to your Downloads folder because screen recordings may capture files visible on your screen.',
+      'Framewright needs access to your Downloads folder because screen recordings may capture files visible on your screen.',
   },
 };
 
@@ -460,8 +460,8 @@ const config: ForgeConfig = {
   makers: [
     new MakerSquirrel(
       {
-        name: 'Forture',
-        setupExe: 'FortureSetup.exe',
+        name: 'Framewright',
+        setupExe: 'FramewrightSetup.exe',
         setupIcon: fs.existsSync(winAppIconPath) ? winAppIconPath : undefined,
         noMsi: true,
       },
@@ -491,7 +491,7 @@ const config: ForgeConfig = {
     new MakerZIP({}, ['win32', 'linux']),
     new MakerRpm({
       options: {
-        name: 'forture',
+        name: 'framewright',
         // The packaged binary is named after productName, not options.name.
         bin: APP_DISPLAY_NAME,
         productName: APP_DISPLAY_NAME,
@@ -504,7 +504,7 @@ const config: ForgeConfig = {
     }),
     new MakerDeb({
       options: {
-        name: 'forture',
+        name: 'framewright',
         // The packaged binary is named after productName, not options.name.
         bin: APP_DISPLAY_NAME,
         productName: APP_DISPLAY_NAME,
@@ -522,7 +522,7 @@ const config: ForgeConfig = {
     // Universal portable build for distros without deb/rpm (Arch, openSUSE, …).
     new MakerAppImage({
       options: {
-        name: 'forture',
+        name: 'framewright',
         // The packaged binary is named after productName, not options.name.
         bin: APP_DISPLAY_NAME,
         productName: APP_DISPLAY_NAME,

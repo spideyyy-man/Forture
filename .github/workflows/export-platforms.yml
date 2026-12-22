@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 90
     env:
       # The Linux runner has no GPU: render WebGL in software there.
-      FORTURE_SOFTWARE_GL: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
+      FRAMEWRIGHT_SOFTWARE_GL: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
 
     steps:
       - name: Check out repository
@@ -96,7 +96,7 @@ jobs:
       - name: Chunked export, end to end
         shell: bash
         env:
-          FORTURE_EXPORT_CACHE_DIR: ${{ runner.temp }}/export-cache-e2e
+          FRAMEWRIGHT_EXPORT_CACHE_DIR: ${{ runner.temp }}/export-cache-e2e
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then
             xvfb-run -a pnpm exec vitest run --config vitest.export.config.ts test/export/chunked.integration.test.ts
@@ -110,7 +110,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         env:
-          FORTURE_EXPORT_CHUNKED: '0'
+          FRAMEWRIGHT_EXPORT_CHUNKED: '0'
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a pnpm test:export test/export/export.integration.test.ts; else pnpm test:export test/export/export.integration.test.ts; fi
 
@@ -118,7 +118,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         env:
-          FORTURE_EXPORT_CHUNKED: '1'
-          FORTURE_EXPORT_CACHE_DIR: ${{ runner.temp }}/export-cache-suite
+          FRAMEWRIGHT_EXPORT_CHUNKED: '1'
+          FRAMEWRIGHT_EXPORT_CACHE_DIR: ${{ runner.temp }}/export-cache-suite
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a pnpm test:export test/export/export.integration.test.ts; else pnpm test:export test/export/export.integration.test.ts; fi

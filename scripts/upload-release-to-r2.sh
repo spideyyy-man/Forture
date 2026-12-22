@@ -32,7 +32,7 @@ if [[ -z "$tag" || ! "$tag" =~ ^([A-Za-z]+-)?v[0-9A-Za-z._-]+$ ]]; then
   exit 1
 fi
 
-prefix="${R2_RELEASE_PREFIX:-forture}"
+prefix="${R2_RELEASE_PREFIX:-framewright}"
 if ! is_safe_path_component "$prefix"; then
   echo "R2_RELEASE_PREFIX is invalid. Use only letters, numbers, '.', '_', '-', '/'." >&2
   exit 1

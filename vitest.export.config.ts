@@ -2,7 +2,7 @@ import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 // Software WebGL (GPU-less CI) renders several times slower.
-const TIMEOUT_MS = process.env.FORTURE_SOFTWARE_GL === '1' ? 1_200_000 : 240_000;
+const TIMEOUT_MS = process.env.FRAMEWRIGHT_SOFTWARE_GL === '1' ? 1_200_000 : 240_000;
 
 export default defineConfig({
   test: {

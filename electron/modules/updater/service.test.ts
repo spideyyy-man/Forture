@@ -101,7 +101,7 @@ describe('updater service', () => {
       });
       const { createUpdaterAdapter } = await loadServiceModule();
       const adapter = createUpdaterAdapter({
-        linuxReleasesUrl: 'https://forture.invalid/api/builds',
+        linuxReleasesUrl: 'https://framewright.invalid/api/builds',
       });
       if (adapter.kind !== 'active') {
         throw new Error('Expected an active Linux adapter.');
@@ -135,7 +135,7 @@ describe('updater service', () => {
       await adapter.checkForUpdates();
 
       expect(fetchMock).toHaveBeenCalledWith(
-        'https://forture.invalid/api/builds',
+        'https://framewright.invalid/api/builds',
         expect.objectContaining({ cache: 'no-store' }),
       );
       expect(listeners.onChecking).toHaveBeenCalledOnce();
@@ -225,7 +225,7 @@ describe('updater service', () => {
 
     expect(
       createUpdaterAdapter({
-        winUpdateBaseUrl: 'https://updates.example.com/forture/updates/release/win32/x64',
+        winUpdateBaseUrl: 'https://updates.example.com/framewright/updates/release/win32/x64',
       }),
     ).toMatchObject({
       kind: 'active',
@@ -262,7 +262,7 @@ describe('updater service', () => {
 
     expect(
       createUpdaterAdapter({
-        macUpdateBaseUrl: 'https://updates.example.com/forture/updates/release/darwin/arm64',
+        macUpdateBaseUrl: 'https://updates.example.com/framewright/updates/release/darwin/arm64',
       }),
     ).toMatchObject({
       kind: 'active',
@@ -270,10 +270,10 @@ describe('updater service', () => {
   });
 
   describe('update channels', () => {
-    const MAC_RELEASE_FEED = 'https://cdn.example.com/forture/updates/release/darwin/arm64';
-    const MAC_BETA_FEED = 'https://cdn.example.com/forture/updates/beta/darwin/arm64';
-    const WIN_RELEASE_FEED = 'https://cdn.example.com/forture/updates/release/win32/x64';
-    const WIN_BETA_FEED = 'https://cdn.example.com/forture/updates/beta/win32/x64';
+    const MAC_RELEASE_FEED = 'https://cdn.example.com/framewright/updates/release/darwin/arm64';
+    const MAC_BETA_FEED = 'https://cdn.example.com/framewright/updates/beta/darwin/arm64';
+    const WIN_RELEASE_FEED = 'https://cdn.example.com/framewright/updates/release/win32/x64';
+    const WIN_BETA_FEED = 'https://cdn.example.com/framewright/updates/beta/win32/x64';
 
     function stubFeed(body: { json?: unknown; text?: string }, ok = true) {
       const fetchMock = vi.fn().mockResolvedValue({
@@ -317,7 +317,7 @@ describe('updater service', () => {
         arch: platform === 'darwin' ? 'arm64' : 'x64',
         macUpdateBaseUrl: MAC_RELEASE_FEED,
         winUpdateBaseUrl: WIN_RELEASE_FEED,
-        linuxReleasesUrl: 'https://forture.invalid/api/builds',
+        linuxReleasesUrl: 'https://framewright.invalid/api/builds',
         updater,
         getChannel,
       });
@@ -399,7 +399,7 @@ describe('updater service', () => {
 
     it('downloads a newer Windows build from the beta feed on the beta channel', async () => {
       const fetchMock = stubFeed({
-        text: '0123456789ABCDEF0123456789ABCDEF01234567 Forture-0.0.23-full.nupkg 1000',
+        text: '0123456789ABCDEF0123456789ABCDEF01234567 Framewright-0.0.23-full.nupkg 1000',
       });
       const { adapter, updater } = await startAdapter('win32', () => 'beta');
 
@@ -416,7 +416,7 @@ describe('updater service', () => {
 
     it('never installs an older Windows build', async () => {
       stubFeed({
-        text: '0123456789ABCDEF0123456789ABCDEF01234567 Forture-0.0.22-full.nupkg 1000',
+        text: '0123456789ABCDEF0123456789ABCDEF01234567 Framewright-0.0.22-full.nupkg 1000',
       });
       const { adapter, updater, listeners } = await startAdapter('win32', () => 'stable');
 
@@ -435,7 +435,7 @@ describe('updater service', () => {
       await adapter.checkForUpdates();
 
       expect(fetchMock).toHaveBeenCalledWith(
-        'https://forture.invalid/api/builds?channel=beta',
+        'https://framewright.invalid/api/builds?channel=beta',
         expect.objectContaining({ cache: 'no-store' }),
       );
       expect(listeners.onManualUpdateAvailable).toHaveBeenCalledWith({ version: '0.0.23' });

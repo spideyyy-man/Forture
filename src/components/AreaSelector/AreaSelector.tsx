@@ -95,7 +95,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
       return;
     }
     let live = true;
-    void window.forture.getAreaSelectorStill().then((next) => {
+    void window.framewright.getAreaSelectorStill().then((next) => {
       if (live) {
         stillRef.current = next;
         setStill(next);
@@ -110,7 +110,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
   const confirm = useCallback(
     (rect: SelectionRect) => {
       if (!onStill) {
-        void window.forture.confirmAreaSelection(rect);
+        void window.framewright.confirmAreaSelection(rect);
         return;
       }
       const shown = stillRef.current;
@@ -123,7 +123,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
         shown,
       );
       if (onImage) {
-        void window.forture.confirmAreaSelection(onImage);
+        void window.framewright.confirmAreaSelection(onImage);
       }
     },
     [onStill],
@@ -166,7 +166,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
   }, [confirm, confirmedRect]);
 
   const handleCancel = useCallback(() => {
-    window.forture.cancelAreaSelection();
+    window.framewright.cancelAreaSelection();
   }, []);
 
   useEffect(() => {

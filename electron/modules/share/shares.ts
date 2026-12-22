@@ -129,10 +129,10 @@ const isTransient = (err: unknown): boolean => {
 };
 
 const cleanTitle = (title: string) =>
-  title.trim().slice(0, MAX_TITLE_LENGTH) || 'Forture recording';
+  title.trim().slice(0, MAX_TITLE_LENGTH) || 'Framewright recording';
 
 /**
- * Hosted share links (forture/forture#26): uploads an exported
+ * Hosted share links (framewright/framewright#26): uploads an exported
  * video to Director, copies its link, and keeps each project's link for the
  * library. One share runs at a time; an interrupted one resumes when the
  * same unchanged file is shared again.

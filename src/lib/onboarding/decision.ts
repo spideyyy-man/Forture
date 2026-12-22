@@ -9,7 +9,7 @@ export type OnboardingRecord = {
 
 export type OnboardingDecisionInput = {
   record: OnboardingRecord | undefined;
-  /** Whether Forture had run on this machine before this launch. */
+  /** Whether Framewright had run on this machine before this launch. */
   isExistingInstall: boolean;
 };
 

@@ -7,7 +7,7 @@
  *   ELEVENLABS_API_KEY=... node scripts/generate-click-sounds.mjs [--takes 4] [--out DIR] [--only mouse,trackpad]
  *   node scripts/generate-click-sounds.mjs --process-only --out DIR   # re-trim raw takes already in DIR/raw
  *
- * Output (DIR defaults to $TMPDIR/forture-click-takes):
+ * Output (DIR defaults to $TMPDIR/framewright-click-takes):
  *   raw/<sound>-<part>-<n>.mp3     what the API returned (about 0.5 s each)
  *   takes/<sound>-<part>-<n>.wav   onset-aligned, 150 ms, mono 48 kHz, peak -3 dBFS
  *   audition.wav                   every take in order, 0.5 s apart, for listening
@@ -59,7 +59,7 @@ const AUDITION_GAP_SECONDS = 0.5;
 function parseArgs(argv) {
   const args = {
     takes: 4,
-    out: path.join(os.tmpdir(), 'forture-click-takes'),
+    out: path.join(os.tmpdir(), 'framewright-click-takes'),
     only: null,
     processOnly: false,
   };

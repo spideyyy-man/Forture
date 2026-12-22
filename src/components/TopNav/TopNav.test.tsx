@@ -93,7 +93,7 @@ beforeEach(() => {
   isTitleRequired = false;
   checkForUpdatesNow = vi.fn();
 
-  Object.defineProperty(window, 'forture', {
+  Object.defineProperty(window, 'framewright', {
     value: {
       checkForUpdatesNow,
       restartToApplyUpdate: vi.fn().mockResolvedValue(undefined),

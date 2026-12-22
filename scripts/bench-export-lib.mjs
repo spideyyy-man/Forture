@@ -183,7 +183,7 @@ export async function generateFileAtomically(targetPath, generate) {
  * sample, or a symlink that a manifest write would follow.
  */
 export function releaseCacheDir(root) {
-  return path.join(root, 'node_modules', '.cache', 'forture-bench-export');
+  return path.join(root, 'node_modules', '.cache', 'framewright-bench-export');
 }
 
 /**

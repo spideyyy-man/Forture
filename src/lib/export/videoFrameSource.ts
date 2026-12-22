@@ -1,4 +1,4 @@
-import { createFortureFileUrl } from '../forture-url';
+import { createFramewrightFileUrl } from '../framewright-url';
 import { ALL_FORMATS, CanvasSink, Input, UrlSource } from 'mediabunny';
 import type { RenderSource } from '../effects/types';
 import { VIDEO_DECODE_STALL_ERROR } from './captureScheduling';
@@ -37,7 +37,7 @@ export async function createExportVideoFrameSource(
   options: ExportVideoFrameSourceOptions,
 ): Promise<ExportVideoFrameSource> {
   const input = new Input({
-    source: new UrlSource(createFortureFileUrl(options.filePath)),
+    source: new UrlSource(createFramewrightFileUrl(options.filePath)),
     formats: ALL_FORMATS,
   });
 

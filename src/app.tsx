@@ -82,10 +82,10 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
 
   useEffect(() => {
     trackEvent('app_opened');
-    window.forture.getSettings().then((settings) => {
+    window.framewright.getSettings().then((settings) => {
       const { name, email } = settings.profile;
       if (name || email) {
-        window.forture.identifyUser({ name: name || undefined, email: email || undefined });
+        window.framewright.identifyUser({ name: name || undefined, email: email || undefined });
       }
       if (settings.language && settings.language !== i18n.language) {
         void i18n.changeLanguage(settings.language);
@@ -94,7 +94,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, []);
 
   useEffect(() => {
-    window.forture
+    window.framewright
       .checkFFmpegStatus()
       .then(({ available }) => {
         if (!available) {
@@ -107,8 +107,8 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, []);
 
   useEffect(() => {
-    return window.forture.onRecordingProcessing(() => {
-      window.forture.writeDiagnosticLog('app.recording-processing.received');
+    return window.framewright.onRecordingProcessing(() => {
+      window.framewright.writeDiagnosticLog('app.recording-processing.received');
       const state = useStore.getState();
       if (!state.isAppendMode) {
         state.setRecordingResult(null);
@@ -118,8 +118,8 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, [setIsProcessing]);
 
   useEffect(() => {
-    return window.forture.onRecordingLoad(async (result) => {
-      window.forture.writeDiagnosticLog('app.recording-load.received', {
+    return window.framewright.onRecordingLoad(async (result) => {
+      window.framewright.writeDiagnosticLog('app.recording-load.received', {
         duration: result.duration,
       });
       try {
@@ -134,12 +134,16 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
             recordingResult.filePath,
             useStore.getState().frame,
             result.areaCrop,
-            window.forture.probeExportSource,
+            window.framewright.probeExportSource,
           );
           const [mergedPath, mergedCameraPath] = await Promise.all([
-            window.forture.concatRecordings(recordingResult.filePath, result.filePath, placement),
+            window.framewright.concatRecordings(
+              recordingResult.filePath,
+              result.filePath,
+              placement,
+            ),
             recordingResult.cameraPath && result.cameraPath
-              ? window.forture.concatRecordings(recordingResult.cameraPath, result.cameraPath)
+              ? window.framewright.concatRecordings(recordingResult.cameraPath, result.cameraPath)
               : Promise.resolve(result.cameraPath ?? recordingResult.cameraPath ?? undefined),
           ]);
 
@@ -148,9 +152,9 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           // re-encode can round by up to one frame (33 ms), and the error
           // accumulates across multiple append sessions.
           const [mergedProbe, mergedCameraProbe] = await Promise.all([
-            window.forture.probeExportSource(mergedPath).catch(() => null),
+            window.framewright.probeExportSource(mergedPath).catch(() => null),
             mergedCameraPath && recordingResult.cameraPath && result.cameraPath
-              ? window.forture.probeExportSource(mergedCameraPath).catch(() => null)
+              ? window.framewright.probeExportSource(mergedCameraPath).catch(() => null)
               : Promise.resolve(null),
           ]);
           const actualMergedDuration = mergedProbe?.duration ?? existingDuration + result.duration;
@@ -263,7 +267,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
             duration_seconds: Math.round(result.duration),
             total_duration_seconds: Math.round(existingDuration + result.duration),
           });
-          window.forture.writeDiagnosticLog('app.recording-load.appended');
+          window.framewright.writeDiagnosticLog('app.recording-load.appended');
         } else {
           setIsProcessing(false);
           loadRecordingSession(result);
@@ -273,28 +277,28 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             try {
               const notification = new Notification('Recording ready', {
-                body: 'Your recording is ready to edit in Forture.',
+                body: 'Your recording is ready to edit in Framewright.',
               });
               notification.onclick = () => {
-                window.forture.showMain();
+                window.framewright.showMain();
                 notification.close();
               };
             } catch (error) {
-              window.forture.writeDiagnosticLog('app.recording-notification.failed', {
+              window.framewright.writeDiagnosticLog('app.recording-notification.failed', {
                 message: getErrorMessage(error),
               });
             }
           }
-          window.forture.writeDiagnosticLog('app.recording-load.applied');
+          window.framewright.writeDiagnosticLog('app.recording-load.applied');
         }
         setIsProcessing(false);
       } catch (error) {
         const message = getErrorMessage(error);
-        window.forture.writeDiagnosticLog('app.recording-load.failed', { message });
+        window.framewright.writeDiagnosticLog('app.recording-load.failed', { message });
         setProcessingSegment(null);
         setIsProcessing(false);
-        window.forture.systemWarning(
-          `Failed to load the recording. Please check the Forture log file.\n${message}`,
+        window.framewright.systemWarning(
+          `Failed to load the recording. Please check the Framewright log file.\n${message}`,
         );
       }
     });
@@ -318,15 +322,15 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   ]);
 
   useEffect(() => {
-    return window.forture.onRecordingFailed((message) => {
-      window.forture.writeDiagnosticLog('app.recording-failed.received', { message });
+    return window.framewright.onRecordingFailed((message) => {
+      window.framewright.writeDiagnosticLog('app.recording-failed.received', { message });
       setIsProcessing(false);
-      window.forture.systemWarning(message);
+      window.framewright.systemWarning(message);
     });
   }, [setIsProcessing]);
 
   useEffect(() => {
-    return window.forture.onImportTriggeredFromTray((result) => {
+    return window.framewright.onImportTriggeredFromTray((result) => {
       loadRecordingSession(result);
       incrementRecordingCount();
       setActiveWidget('frame');
@@ -336,7 +340,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, [loadRecordingSession, incrementRecordingCount, setActiveWidget, beginNewRecording]);
 
   useEffect(() => {
-    return window.forture.onScreenshotCaptured(({ png, ...capture }) => {
+    return window.framewright.onScreenshotCaptured(({ png, ...capture }) => {
       // Same shutter as the preview's camera button. Played here, not in the
       // toolbar, because the toolbar window is gone by the time a capture lands.
       playShutterSound();
@@ -346,7 +350,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, [openScreenshotEditor]);
 
   useEffect(() => {
-    window.forture.getProjects().then(setSavedProjects);
+    window.framewright.getProjects().then(setSavedProjects);
   }, [setSavedProjects]);
 
   return (

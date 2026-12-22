@@ -1,6 +1,6 @@
 {
   "title": "What’s new",
-  "subtitleSingle": "Here’s what changed in Forture {{version}}.",
+  "subtitleSingle": "Here’s what changed in Framewright {{version}}.",
   "subtitleRange": "Here’s everything that changed since your previous version.",
   "versionHeading": "Version {{version}}",
   "sectionFixes": "Fixes and improvements",

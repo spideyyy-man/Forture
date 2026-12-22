@@ -31,8 +31,8 @@
   "screenshotSaved": "Capture enregistrée dans Images",
   "showInFinder": "Afficher dans le Finder",
   "screenshotFailed": "Échec de la sauvegarde de la capture",
-  "directorInfo": "Forture Director est notre app dans le cloud. Elle héberge vos liens de partage et le kit de marque de votre espace de travail, et peut enregistrer des démos produit pour vous. Vos projets restent sur cet ordinateur.",
-  "directorInfoLabel": "Qu'est-ce que Forture Director ?",
+  "directorInfo": "Framewright Director est notre app dans le cloud. Elle héberge vos liens de partage et le kit de marque de votre espace de travail, et peut enregistrer des démos produit pour vous. Vos projets restent sur cet ordinateur.",
+  "directorInfoLabel": "Qu'est-ce que Framewright Director ?",
   "errorTitle": "Une erreur est survenue.",
   "reload": "Recharger"
 }

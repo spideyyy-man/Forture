@@ -18,7 +18,7 @@ concurrency:
 jobs:
   release-pr:
     # Opens version-bump PRs for the upstream repo only; skip it in forks.
-    if: vars.FORTURE_RELEASES == 'true'
+    if: vars.FRAMEWRIGHT_RELEASES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

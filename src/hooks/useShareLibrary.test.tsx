@@ -6,7 +6,7 @@ import { useShareLibrary } from './useShareLibrary';
 const link = (status: 'live' | 'expired'): ProjectShareLink => ({
   shareId: 's1',
   title: 'Demo',
-  watchUrl: 'https://director.forture.invalid/s/s1',
+  watchUrl: 'https://director.framewright.invalid/s/s1',
   expiresAt: '2026-12-06T10:00:00.000Z',
   status,
   sharedAt: null,
@@ -23,7 +23,7 @@ const api = {
 };
 
 beforeEach(() => {
-  Object.defineProperty(window, 'forture', { value: api, writable: true, configurable: true });
+  Object.defineProperty(window, 'framewright', { value: api, writable: true, configurable: true });
 });
 
 afterEach(() => {

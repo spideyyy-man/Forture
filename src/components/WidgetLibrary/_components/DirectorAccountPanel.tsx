@@ -6,12 +6,12 @@ import { DirectorMark } from '../../Director/DirectorMark';
 
 // The main process handles its own sign-in errors; only a failed IPC call lands here.
 const logFailure = (scope: string) => (error: unknown) => {
-  window.forture.writeDiagnosticLog(scope, {
+  window.framewright.writeDiagnosticLog(scope, {
     message: error instanceof Error ? error.message : String(error),
   });
 };
 
-/** Settings › Director: the optional sign-in (forture/forture#25). */
+/** Settings › Director: the optional sign-in (framewright/framewright#25). */
 export const DirectorAccountPanel = () => {
   const { t } = useTranslation('settings');
   const account = useDirectorAccount();
@@ -38,7 +38,7 @@ export const DirectorAccountPanel = () => {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => window.forture.openExternalUrl(account.approveUrl)}
+            onClick={() => window.framewright.openExternalUrl(account.approveUrl)}
           >
             {t('director_reopen')}
           </Button>
@@ -46,7 +46,7 @@ export const DirectorAccountPanel = () => {
             variant="ghost"
             size="sm"
             onClick={() =>
-              void window.forture
+              void window.framewright
                 .cancelDirectorSignIn()
                 .catch(logFailure('settings.director.cancel-failed'))
             }
@@ -89,7 +89,7 @@ export const DirectorAccountPanel = () => {
             onClick={() => {
               setIsSigningOut(true);
               setSignOutFailed(false);
-              void window.forture
+              void window.framewright
                 .signOutOfDirector()
                 .catch((error: unknown) => {
                   setSignOutFailed(true);
@@ -119,7 +119,7 @@ export const DirectorAccountPanel = () => {
           size="sm"
           className="gap-1.5"
           onClick={() =>
-            void window.forture
+            void window.framewright
               .signInToDirector()
               .catch(logFailure('settings.director.sign-in-failed'))
           }

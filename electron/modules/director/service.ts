@@ -29,7 +29,7 @@ export function getDirectorAccount(): DirectorAccount {
       }),
       client: getDirectorClient(),
       openExternal: (url) => shell.openExternal(url),
-      deviceName: os.hostname() || 'Forture',
+      deviceName: os.hostname() || 'Framewright',
     });
     account.onChange((state) => {
       log.info('[director] account', { status: state.status });

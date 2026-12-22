@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     # Release jobs need this org's signing/R2 secrets; skip them in forks.
-    if: vars.FORTURE_RELEASES == 'true'
+    if: vars.FRAMEWRIGHT_RELEASES == 'true'
     # Oldest supported LTS runner = oldest glibc the binaries link against,
     # which maximizes distro compatibility of the produced packages.
     runs-on: ubuntu-22.04
@@ -107,11 +107,11 @@ jobs:
           POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
           POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
           POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
-          # The Forture PostHog project (not a secret).
+          # The Framewright PostHog project (not a secret).
           POSTHOG_CLI_PROJECT_ID: '708071'
           # Where the app checks for a newer Linux release; it then sends the
           # user to the download page. Fork builds leave it unset.
-          FORTURE_LINUX_RELEASES_URL: https://forture.invalid/api/builds
+          FRAMEWRIGHT_LINUX_RELEASES_URL: https://framewright.invalid/api/builds
 
       - name: Generate SHA256 checksums
         run: |
@@ -142,7 +142,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
-          R2_RELEASE_PREFIX: ${{ vars.R2_RELEASE_PREFIX || 'forture' }}
+          R2_RELEASE_PREFIX: ${{ vars.R2_RELEASE_PREFIX || 'framewright' }}
           R2_RELEASE_TAG: ${{ env.RELEASE_TAG }}
         run: bash scripts/upload-release-to-r2-linux.sh
 

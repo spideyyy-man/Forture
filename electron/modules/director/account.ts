@@ -19,7 +19,7 @@ export interface DirectorAccountDeps {
 }
 
 /**
- * The optional Director sign-in (forture/forture#25): Forture
+ * The optional Director sign-in (framewright/framewright#25): Framewright
  * works without it; with it, hosted share links, the brand kit and opening
  * Director recordings turn on.
  */

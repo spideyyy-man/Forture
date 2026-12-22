@@ -213,7 +213,7 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
         return false;
       }
 
-      await window.forture.restartToApplyUpdate();
+      await window.framewright.restartToApplyUpdate();
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not install the update.';
@@ -232,7 +232,7 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
     setIsCheckingForUpdate(true);
 
     try {
-      const nextState = await window.forture.checkForUpdatesNow();
+      const nextState = await window.framewright.checkForUpdatesNow();
       if (nextState.status === 'idle') {
         toast.success(t('toast_upToDate'));
       } else if (nextState.status === 'disabled') {

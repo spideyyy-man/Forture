@@ -18,7 +18,7 @@ import { prepareExportCapture } from '../lib/export/captureParams';
  */
 async function isChunkedExportOn(): Promise<boolean> {
   try {
-    return (await window.forture.getFeatureFlags()).chunkedExport === true;
+    return (await window.framewright.getFeatureFlags()).chunkedExport === true;
   } catch {
     return false;
   }
@@ -68,7 +68,7 @@ export function useVideoExport() {
 
   // Rendering-phase progress forwarded from the hidden capture window
   useEffect(() => {
-    return window.forture.onCaptureProgress((value) => {
+    return window.framewright.onCaptureProgress((value) => {
       setState((prev) =>
         prev.status === 'rendering'
           ? { ...prev, progress: Math.min(0.99, Math.max(0, value)) }
@@ -78,7 +78,7 @@ export function useVideoExport() {
   }, []);
 
   useEffect(() => {
-    return window.forture.onExportProgress((progress) => {
+    return window.framewright.onExportProgress((progress) => {
       if (progress.jobId !== activeJobIdRef.current) {
         return;
       }
@@ -101,7 +101,7 @@ export function useVideoExport() {
 
     const poll = async (): Promise<void> => {
       try {
-        const stats = await window.forture.getExportStats(activeJobIdRef.current ?? undefined);
+        const stats = await window.framewright.getExportStats(activeJobIdRef.current ?? undefined);
         if (!active) {
           return;
         }
@@ -156,7 +156,7 @@ export function useVideoExport() {
     try {
       // cancelExport in service.ts aborts the hidden capture window (rendering phase)
       // and cancels the FFmpeg job (encoding phase) — works for both phases.
-      await window.forture.cancelExport(jobId);
+      await window.framewright.cancelExport(jobId);
     } finally {
       activeJobIdRef.current = null;
       setState((prev) =>
@@ -212,7 +212,7 @@ export function useVideoExport() {
       const renderAndMux = async (
         chunking: CaptureWindowParams['chunking'],
       ): Promise<ExportResult> => {
-        const workspace = await window.forture.createExportWorkspace(jobId);
+        const workspace = await window.framewright.createExportWorkspace(jobId);
         workspaceId = workspace.workspaceId;
         assertNotCancelled();
 
@@ -225,7 +225,7 @@ export function useVideoExport() {
 
         // Run captureTimeline() in a hidden BrowserWindow off the UI thread.
         // Progress is forwarded to the main window via onCaptureProgress subscription above.
-        const captureResult = await window.forture.runCapture(captureParams);
+        const captureResult = await window.framewright.runCapture(captureParams);
         assertNotCancelled();
 
         // GIF has no audio track — skip writing audio even if includeAudio was set.
@@ -235,7 +235,7 @@ export function useVideoExport() {
           settings.format !== 'gif' &&
           captureResult.audioWavBuffer
         ) {
-          await window.forture.writeExportAudio(workspaceId, captureResult.audioWavBuffer);
+          await window.framewright.writeExportAudio(workspaceId, captureResult.audioWavBuffer);
           assertNotCancelled();
         }
 
@@ -252,7 +252,7 @@ export function useVideoExport() {
         }
 
         // startExport calls finalizeMuxer (or joins the cached chunks) on the main process side
-        const exportResult = await window.forture.startExport({
+        const exportResult = await window.framewright.startExport({
           jobId,
           workspaceId,
           effectiveFps,
@@ -290,7 +290,7 @@ export function useVideoExport() {
           message: chunkedMessage,
         });
         if (workspaceId) {
-          await window.forture.cleanupExportWorkspace(workspaceId).catch(() => undefined);
+          await window.framewright.cleanupExportWorkspace(workspaceId).catch(() => undefined);
           workspaceId = null;
         }
         assertNotCancelled();
@@ -337,7 +337,7 @@ export function useVideoExport() {
       }
 
       if (workspaceId) {
-        await window.forture.cleanupExportWorkspace(workspaceId).catch(() => undefined);
+        await window.framewright.cleanupExportWorkspace(workspaceId).catch(() => undefined);
       }
 
       // If superseded by a newer export, exit silently so we don't clobber its state.

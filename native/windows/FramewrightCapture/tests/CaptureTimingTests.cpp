@@ -1,7 +1,7 @@
 #include "../src/CaptureTiming.h"
 #include <cstdlib>
 #include <iostream>
-using namespace forture::capture::timing;
+using namespace framewright::capture::timing;
 static bool Check(bool v, const char* n) { if (!v) std::cerr << "FAILED: " << n << '\n'; return v; }
 int main() {
  std::int64_t p=0; bool ok=true;

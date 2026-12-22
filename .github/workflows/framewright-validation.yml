@@ -1,4 +1,4 @@
-name: Forture Validation
+name: Framewright Validation
 
 on:
   pull_request:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: forture-validation-${{ github.run_id }}
+  group: framewright-validation-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -54,7 +54,7 @@ jobs:
       - name: Run export integration tests
         env:
           # Linux runners are GPU-less; use SwiftShader and the longer export-test timeout.
-          FORTURE_SOFTWARE_GL: '1'
+          FRAMEWRIGHT_SOFTWARE_GL: '1'
         run: pnpm exec vitest run --config vitest.export.config.ts --exclude test/export/chunked.integration.test.ts --reporter=verbose
 
   native-windows-build:
@@ -69,7 +69,7 @@ jobs:
           persist-credentials: false
 
       - name: Configure native capture project
-        run: cmake -S native/windows/FortureCapture -B build/native-windows -A x64
+        run: cmake -S native/windows/FramewrightCapture -B build/native-windows -A x64
 
       - name: Build native capture engine
         run: cmake --build build/native-windows --config Release --parallel
@@ -79,5 +79,5 @@ jobs:
 
       - name: Run native capture timing regression tests
         env:
-          FORTURE_FFMPEG_PATH: ${{ github.workspace }}\native\bin\ffmpeg\win32-x64\ffmpeg.exe
+          FRAMEWRIGHT_FFMPEG_PATH: ${{ github.workspace }}\native\bin\ffmpeg\win32-x64\ffmpeg.exe
         run: ctest --test-dir build/native-windows -C Release --output-on-failure --verbose

@@ -86,7 +86,7 @@ export const StylesDropdown = () => {
   );
 
   useEffect(() => {
-    void window.forture
+    void window.framewright
       .getPresets()
       .then(setPresets)
       .catch(() => undefined);
@@ -158,7 +158,7 @@ export const StylesDropdown = () => {
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await window.forture.deletePreset(id);
+    await window.framewright.deletePreset(id);
     setPresets((prev) => prev.filter((p) => p.id !== id));
   };
 
@@ -211,7 +211,7 @@ export const StylesDropdown = () => {
         keyboard,
         captionsAppearance,
       };
-      const saved = await window.forture.savePreset(preset);
+      const saved = await window.framewright.savePreset(preset);
       setPresets((prev) => [...prev, saved]);
       setSaveDialogOpen(false);
       setSaveName('');

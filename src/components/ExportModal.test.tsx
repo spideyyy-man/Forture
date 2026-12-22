@@ -33,7 +33,7 @@ vi.mock('./Share/SharePanel', () => ({
 }));
 
 // ---------------------------------------------------------------------------
-// window.forture mock
+// window.framewright mock
 // ---------------------------------------------------------------------------
 const mockSuggestExportPath = vi.fn();
 const mockCheckFileExists = vi.fn();
@@ -53,7 +53,7 @@ beforeEach(() => {
   mockPickExportPath.mockResolvedValue(null);
   mockCheckFFmpegStatus.mockResolvedValue({ available: true });
 
-  Object.defineProperty(window, 'forture', {
+  Object.defineProperty(window, 'framewright', {
     value: {
       suggestExportPath: mockSuggestExportPath,
       checkFileExists: mockCheckFileExists,

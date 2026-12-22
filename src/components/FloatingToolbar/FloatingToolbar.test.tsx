@@ -147,14 +147,14 @@ class FakeMediaRecorder {
   }
 }
 
-// ── window.forture mock ───────────────────────────────────────────────────
+// ── window.framewright mock ───────────────────────────────────────────────────
 
 // Main-process capture always receives the privacy exclusion list, empty when nothing is picked.
 const NO_EXCLUSIONS = { excludeWindowTitles: [] };
 
 const noopUnsubscribe = () => () => undefined;
 
-function createFortureMock(backend: CaptureBackend) {
+function createFramewrightMock(backend: CaptureBackend) {
   return {
     getCaptureBackend: vi.fn().mockResolvedValue(backend),
     getAppendMode: vi.fn().mockResolvedValue(false),
@@ -239,16 +239,16 @@ function createFortureMock(backend: CaptureBackend) {
   };
 }
 
-type FortureMock = ReturnType<typeof createFortureMock>;
+type FramewrightMock = ReturnType<typeof createFramewrightMock>;
 
-let forture: FortureMock;
+let framewright: FramewrightMock;
 let portalTrack: FakeVideoTrack;
 let getDisplayMedia: ReturnType<typeof vi.fn>;
 
 function installMocks(backend: CaptureBackend): void {
-  forture = createFortureMock(backend);
-  Object.defineProperty(window, 'forture', {
-    value: forture,
+  framewright = createFramewrightMock(backend);
+  Object.defineProperty(window, 'framewright', {
+    value: framewright,
     writable: true,
     configurable: true,
   });
@@ -272,7 +272,7 @@ const ASYNC_UI_TIMEOUT_MS = 5000;
 
 /** The toolbar's most recent onRecordingSourceLost callback. */
 function latestSourceLostHandler(): (info: { reason: 'display-removed' }) => void {
-  const calls = forture.onRecordingSourceLost.mock.calls as unknown as Array<
+  const calls = framewright.onRecordingSourceLost.mock.calls as unknown as Array<
     [(info: { reason: 'display-removed' }) => void]
   >;
   return calls[calls.length - 1][0];
@@ -285,17 +285,19 @@ async function clickRecordAndFinishCountdown(): Promise<void> {
 
 async function clickRecord(): Promise<void> {
   render(<FloatingToolbar />);
-  await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+  await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
 
   // The toolbar re-renders its controls as mount-time data (permissions,
   // devices, sources) arrives. On a slow runner that can replace the Record
   // button between finding and clicking it, so the click hits a detached node.
   // Re-query and click until the record flow has actually started.
-  const appendModeCallsBeforeClick = forture.getAppendMode.mock.calls.length;
+  const appendModeCallsBeforeClick = framewright.getAppendMode.mock.calls.length;
   await waitFor(
     () => {
       fireEvent.click(screen.getByRole('button', { name: 'Record' }));
-      expect(forture.getAppendMode.mock.calls.length).toBeGreaterThan(appendModeCallsBeforeClick);
+      expect(framewright.getAppendMode.mock.calls.length).toBeGreaterThan(
+        appendModeCallsBeforeClick,
+      );
     },
     { timeout: ASYNC_UI_TIMEOUT_MS },
   );
@@ -338,28 +340,28 @@ describe('FloatingToolbar recording widget', () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
 
-      expect(forture.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
+      expect(framewright.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
       expect(getDisplayMedia).not.toHaveBeenCalled();
       expect(FakeMediaRecorder.instances).toHaveLength(0);
-      expect(forture.hideToolbar).toHaveBeenCalled();
+      expect(framewright.hideToolbar).toHaveBeenCalled();
     });
 
-    const lastReportedBusy = () => forture.setToolbarRecording.mock.calls.at(-1)?.[0];
+    const lastReportedBusy = () => framewright.setToolbarRecording.mock.calls.at(-1)?.[0];
 
     const clickRecord = async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
       await waitFor(
         () => {
           fireEvent.click(screen.getByRole('button', { name: 'Record' }));
-          expect(forture.prepareRecordingStartPermissions).toHaveBeenCalled();
+          expect(framewright.prepareRecordingStartPermissions).toHaveBeenCalled();
         },
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
     };
 
     it('counts as busy while the permission check before the countdown runs', async () => {
-      forture.prepareRecordingStartPermissions.mockImplementation(
+      framewright.prepareRecordingStartPermissions.mockImplementation(
         () => new Promise<void>(() => undefined),
       );
       await clickRecord();
@@ -367,24 +369,24 @@ describe('FloatingToolbar recording widget', () => {
     });
 
     it('goes back to idle when recording permissions are refused', async () => {
-      forture.prepareRecordingStartPermissions.mockRejectedValue(new Error('No access'));
+      framewright.prepareRecordingStartPermissions.mockRejectedValue(new Error('No access'));
       await clickRecord();
       await waitFor(() => expect(lastReportedBusy()).toBe(false));
-      expect(forture.setToolbarRecording).toHaveBeenCalledWith(true);
+      expect(framewright.setToolbarRecording).toHaveBeenCalledWith(true);
     });
 
     it('counts as busy during the countdown, before recording starts', async () => {
       await clickRecord();
       await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
       expect(lastReportedBusy()).toBe(true);
     });
 
     it('stays busy after Stop until the recording reaches the editor', async () => {
       let finishStop: (value: unknown) => void = () => undefined;
-      const stopResult = await forture.stopRecording();
-      forture.stopRecording.mockClear();
-      forture.stopRecording.mockImplementation(
+      const stopResult = await framewright.stopRecording();
+      framewright.stopRecording.mockClear();
+      framewright.stopRecording.mockImplementation(
         () =>
           new Promise((resolve) => {
             finishStop = resolve;
@@ -394,11 +396,11 @@ describe('FloatingToolbar recording widget', () => {
       await waitForRecordingState();
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
-      await waitFor(() => expect(forture.stopRecording).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.stopRecording).toHaveBeenCalled());
       expect(lastReportedBusy()).toBe(true);
 
       finishStop(stopResult);
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
       await waitFor(() => expect(lastReportedBusy()).toBe(false));
     });
 
@@ -408,12 +410,12 @@ describe('FloatingToolbar recording widget', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
 
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-      expect(forture.stopRecording).toHaveBeenCalledWith();
-      expect(forture.recordingFinished).toHaveBeenCalledWith(
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+      expect(framewright.stopRecording).toHaveBeenCalledWith();
+      expect(framewright.recordingFinished).toHaveBeenCalledWith(
         expect.objectContaining({ filePath: '/tmp/final.mp4', duration: 3 }),
       );
-      expect(forture.recordingFailed).not.toHaveBeenCalled();
+      expect(framewright.recordingFailed).not.toHaveBeenCalled();
     });
 
     it('warns and keeps the footage when the camera is unplugged mid-recording', async () => {
@@ -429,7 +431,7 @@ describe('FloatingToolbar recording widget', () => {
           if (off) {
             fireEvent.click(off);
           }
-          expect(forture.openCameraPreview).toHaveBeenCalled();
+          expect(framewright.openCameraPreview).toHaveBeenCalled();
         },
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
@@ -443,20 +445,20 @@ describe('FloatingToolbar recording widget', () => {
         cameraTrack.dispatch('ended');
         recorder.stop();
       });
-      expect(forture.systemWarning).toHaveBeenCalledWith(
+      expect(framewright.systemWarning).toHaveBeenCalledWith(
         expect.stringContaining('Camera disconnected'),
       );
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-      expect(forture.abortRecordingStream).not.toHaveBeenCalled();
-      expect(forture.recordingFinished).toHaveBeenCalledWith(
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+      expect(framewright.abortRecordingStream).not.toHaveBeenCalled();
+      expect(framewright.recordingFinished).toHaveBeenCalledWith(
         expect.objectContaining({ cameraPath: '/tmp/portal-capture.webm' }),
       );
     });
 
     it('extracts desktop audio separately instead of merging it into the recording', async () => {
-      forture.stopRecording.mockResolvedValue({
+      framewright.stopRecording.mockResolvedValue({
         mouseData: [],
         startTime: 1000,
         stopTime: 4000,
@@ -470,10 +472,10 @@ describe('FloatingToolbar recording widget', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
 
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-      expect(forture.extractAudioTrack).toHaveBeenCalledWith('/tmp/final.mp4');
-      expect(forture.mergeAudio).not.toHaveBeenCalled();
-      expect(forture.recordingFinished).toHaveBeenCalledWith(
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+      expect(framewright.extractAudioTrack).toHaveBeenCalledWith('/tmp/final.mp4');
+      expect(framewright.mergeAudio).not.toHaveBeenCalled();
+      expect(framewright.recordingFinished).toHaveBeenCalledWith(
         expect.objectContaining({
           filePath: '/tmp/final.mp4',
           systemAudioPath: '/tmp/system-audio.flac',
@@ -484,7 +486,7 @@ describe('FloatingToolbar recording widget', () => {
     // The stop error crosses IPC, where Electron prefixes "Error invoking remote method".
     it('shows a failed stop in plain words and reports it', async () => {
       const message = 'Nothing was captured. Try again.';
-      forture.stopRecording.mockRejectedValue(
+      framewright.stopRecording.mockRejectedValue(
         new Error(`Error invoking remote method 'recording:stop': Error: ${message}`),
       );
       await clickRecordAndFinishCountdown();
@@ -492,27 +494,30 @@ describe('FloatingToolbar recording widget', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
 
-      await waitFor(() => expect(forture.recordingFailed).toHaveBeenCalledWith(message));
-      expect(forture.recordingFinished).not.toHaveBeenCalled();
-      expect(forture.trackEvent).toHaveBeenCalledWith(
+      await waitFor(() => expect(framewright.recordingFailed).toHaveBeenCalledWith(message));
+      expect(framewright.recordingFinished).not.toHaveBeenCalled();
+      expect(framewright.trackEvent).toHaveBeenCalledWith(
         'recording_failed',
         expect.objectContaining({ error: message }),
       );
-      expect(forture.trackEvent).not.toHaveBeenCalledWith('recording_completed', expect.anything());
+      expect(framewright.trackEvent).not.toHaveBeenCalledWith(
+        'recording_completed',
+        expect.anything(),
+      );
     });
 
     it('stops and explains why when the recorded display is disconnected', async () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
 
-      const onSourceLost = forture.onRecordingSourceLost.mock.calls.at(-1)?.[0] as (info: {
+      const onSourceLost = framewright.onRecordingSourceLost.mock.calls.at(-1)?.[0] as (info: {
         reason: 'display-removed';
       }) => void;
       act(() => onSourceLost({ reason: 'display-removed' }));
 
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-      expect(forture.stopRecording).toHaveBeenCalledTimes(1);
-      expect(forture.systemWarning).toHaveBeenCalledWith(
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+      expect(framewright.stopRecording).toHaveBeenCalledTimes(1);
+      expect(framewright.systemWarning).toHaveBeenCalledWith(
         'The display you were recording was disconnected, so the recording stopped. Everything up to that point was kept.',
       );
     });
@@ -527,43 +532,43 @@ describe('FloatingToolbar recording widget', () => {
         onSourceLost({ reason: 'display-removed' });
       });
 
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-      expect(forture.stopRecording).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+      expect(framewright.stopRecording).toHaveBeenCalledTimes(1);
     });
 
     it('stops as soon as it starts when the display went away while starting', async () => {
       let finishStart: () => void = () => undefined;
-      forture.startRecording.mockImplementationOnce(
+      framewright.startRecording.mockImplementationOnce(
         () =>
           new Promise<void>((resolve) => {
             finishStart = resolve;
           }),
       );
       await clickRecordAndFinishCountdown();
-      await waitFor(() => expect(forture.startRecording).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.startRecording).toHaveBeenCalled());
 
       const onSourceLost = latestSourceLostHandler();
       act(() => onSourceLost({ reason: 'display-removed' }));
       await act(async () => finishStart());
 
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-      expect(forture.stopRecording).toHaveBeenCalledTimes(1);
-      expect(forture.systemWarning).toHaveBeenCalledWith(
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+      expect(framewright.stopRecording).toHaveBeenCalledTimes(1);
+      expect(framewright.systemWarning).toHaveBeenCalledWith(
         'The display you were recording was disconnected, so the recording stopped. Everything up to that point was kept.',
       );
     });
 
     it('ignores a disconnected display while not recording', async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.onRecordingSourceLost).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.onRecordingSourceLost).toHaveBeenCalled());
 
-      const onSourceLost = forture.onRecordingSourceLost.mock.calls.at(-1)?.[0] as (info: {
+      const onSourceLost = framewright.onRecordingSourceLost.mock.calls.at(-1)?.[0] as (info: {
         reason: 'display-removed';
       }) => void;
       act(() => onSourceLost({ reason: 'display-removed' }));
 
-      expect(forture.stopRecording).not.toHaveBeenCalled();
-      expect(forture.systemWarning).not.toHaveBeenCalled();
+      expect(framewright.stopRecording).not.toHaveBeenCalled();
+      expect(framewright.systemWarning).not.toHaveBeenCalled();
     });
   });
 
@@ -572,7 +577,7 @@ describe('FloatingToolbar recording widget', () => {
 
     const clickAreaOnPortal = async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
       await act(async () => {
         await Promise.resolve();
       });
@@ -590,7 +595,7 @@ describe('FloatingToolbar recording widget', () => {
       });
       expect(FakeMediaRecorder.instances).toHaveLength(1);
       expect(FakeMediaRecorder.instances[0].state).toBe('recording');
-      expect(forture.startRecording).toHaveBeenCalledWith(
+      expect(framewright.startRecording).toHaveBeenCalledWith(
         'screen:0',
         null,
         expect.objectContaining({
@@ -601,35 +606,35 @@ describe('FloatingToolbar recording widget', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
 
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
       // MediaRecorder chunks are streamed to the main process and finalized there.
-      expect(forture.beginRecordingStream).toHaveBeenCalledTimes(1);
-      expect(forture.finishRecordingStream).toHaveBeenCalledTimes(1);
-      expect(forture.saveRecording).not.toHaveBeenCalled();
-      expect(forture.stopRecording).toHaveBeenCalledWith({
+      expect(framewright.beginRecordingStream).toHaveBeenCalledTimes(1);
+      expect(framewright.finishRecordingStream).toHaveBeenCalledTimes(1);
+      expect(framewright.saveRecording).not.toHaveBeenCalled();
+      expect(framewright.stopRecording).toHaveBeenCalledWith({
         webmPath: '/tmp/portal-capture.webm',
         width: 1280,
         height: 720,
       });
       expect(portalTrack.stop).toHaveBeenCalled();
-      expect(forture.recordingFinished).toHaveBeenCalledWith(
+      expect(framewright.recordingFinished).toHaveBeenCalledWith(
         expect.objectContaining({ filePath: '/tmp/final.mp4', duration: 3 }),
       );
-      expect(forture.recordingFailed).not.toHaveBeenCalled();
+      expect(framewright.recordingFailed).not.toHaveBeenCalled();
     });
 
     it('asks the share dialog for a screen when recording the display', async () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
-      expect(forture.setShareKind).toHaveBeenCalledWith('screen');
-      expect(forture.setShareKind.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(framewright.setShareKind).toHaveBeenCalledWith('screen');
+      expect(framewright.setShareKind.mock.invocationCallOrder[0]).toBeLessThan(
         getDisplayMedia.mock.invocationCallOrder[0],
       );
     });
 
     describe('screen picked through the capture helper', () => {
       beforeEach(() => {
-        forture.pickScreen.mockResolvedValue('picked');
+        framewright.pickScreen.mockResolvedValue('picked');
       });
 
       it('lets the main process record it, without Chromium sharing the screen', async () => {
@@ -638,29 +643,29 @@ describe('FloatingToolbar recording widget', () => {
 
         expect(getDisplayMedia).not.toHaveBeenCalled();
         expect(FakeMediaRecorder.instances).toHaveLength(0);
-        expect(forture.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
+        expect(framewright.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
 
         fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
-        await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-        expect(forture.stopRecording).toHaveBeenCalledWith();
+        await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+        expect(framewright.stopRecording).toHaveBeenCalledWith();
         // The share is let go only once the recording is finished.
-        expect(forture.stopRecording.mock.invocationCallOrder[0]).toBeLessThan(
-          forture.endShare.mock.invocationCallOrder[0],
+        expect(framewright.stopRecording.mock.invocationCallOrder[0]).toBeLessThan(
+          framewright.endShare.mock.invocationCallOrder[0],
         );
       });
 
       it('goes back to idle, without a warning, when its share dialog is closed', async () => {
-        forture.pickScreen.mockResolvedValue('cancelled');
+        framewright.pickScreen.mockResolvedValue('cancelled');
 
         await clickRecord();
-        await waitFor(() => expect(forture.pickScreen).toHaveBeenCalled());
+        await waitFor(() => expect(framewright.pickScreen).toHaveBeenCalled());
         await act(async () => {
           await vi.advanceTimersByTimeAsync(4400);
         });
 
         expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
         expect(getDisplayMedia).not.toHaveBeenCalled();
-        expect(forture.systemWarning).not.toHaveBeenCalled();
+        expect(framewright.systemWarning).not.toHaveBeenCalled();
         expect(await screen.findByRole('button', { name: 'Record' })).toBeEnabled();
       });
 
@@ -668,55 +673,55 @@ describe('FloatingToolbar recording widget', () => {
         await clickRecordAndFinishCountdown();
         await waitForRecordingState();
 
-        const onShareEnded = forture.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
+        const onShareEnded = framewright.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
         act(() => onShareEnded());
 
-        await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-        expect(forture.stopRecording).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+        expect(framewright.stopRecording).toHaveBeenCalledTimes(1);
       });
 
       it('keeps what started when the share ends while the recording is starting', async () => {
         let finishStart: () => void = () => undefined;
-        forture.startRecording.mockImplementationOnce(
+        framewright.startRecording.mockImplementationOnce(
           () =>
             new Promise<void>((resolve) => {
               finishStart = resolve;
             }),
         );
         await clickRecordAndFinishCountdown();
-        await waitFor(() => expect(forture.startRecording).toHaveBeenCalled());
+        await waitFor(() => expect(framewright.startRecording).toHaveBeenCalled());
 
-        const onShareEnded = forture.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
+        const onShareEnded = framewright.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
         act(() => onShareEnded());
         await act(async () => finishStart());
 
-        await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-        expect(forture.stopRecording).toHaveBeenCalledTimes(1);
-        expect(forture.systemWarning).not.toHaveBeenCalled();
+        await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+        expect(framewright.stopRecording).toHaveBeenCalledTimes(1);
+        expect(framewright.systemWarning).not.toHaveBeenCalled();
       });
 
       it('fails quietly when the share ended while the recording was starting', async () => {
         let failStart: (error: Error) => void = () => undefined;
-        forture.startRecording.mockImplementationOnce(
+        framewright.startRecording.mockImplementationOnce(
           () =>
             new Promise<void>((_resolve, reject) => {
               failStart = reject;
             }),
         );
         await clickRecordAndFinishCountdown();
-        await waitFor(() => expect(forture.startRecording).toHaveBeenCalled());
+        await waitFor(() => expect(framewright.startRecording).toHaveBeenCalled());
 
-        const onShareEnded = forture.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
+        const onShareEnded = framewright.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
         act(() => onShareEnded());
         await act(async () => failStart(new Error('The screen share has ended.')));
 
         expect(await screen.findByRole('button', { name: 'Record' })).toBeEnabled();
-        expect(forture.systemWarning).not.toHaveBeenCalled();
+        expect(framewright.systemWarning).not.toHaveBeenCalled();
       });
 
       it('ignores Record while the last recording is still being saved', async () => {
         let finishStop: () => void = () => undefined;
-        forture.stopRecording.mockImplementationOnce(
+        framewright.stopRecording.mockImplementationOnce(
           () =>
             new Promise((resolve) => {
               finishStop = () =>
@@ -734,74 +739,74 @@ describe('FloatingToolbar recording widget', () => {
         await clickRecordAndFinishCountdown();
         await waitForRecordingState();
         fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
-        await waitFor(() => expect(forture.stopRecording).toHaveBeenCalled());
+        await waitFor(() => expect(framewright.stopRecording).toHaveBeenCalled());
 
-        const picks = forture.pickScreen.mock.calls.length;
+        const picks = framewright.pickScreen.mock.calls.length;
         fireEvent.click(await screen.findByRole('button', { name: 'Record' }));
         await act(async () => {
           await vi.advanceTimersByTimeAsync(500);
         });
-        expect(forture.pickScreen.mock.calls.length).toBe(picks);
+        expect(framewright.pickScreen.mock.calls.length).toBe(picks);
 
         await act(async () => finishStop());
-        await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
+        await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
       });
 
       it('cancels the countdown when the share is ended from the system', async () => {
         await clickRecord();
         await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });
 
-        const onShareEnded = forture.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
+        const onShareEnded = framewright.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
         act(() => onShareEnded());
         await act(async () => {
           await vi.advanceTimersByTimeAsync(4400);
         });
 
-        expect(forture.startRecording).not.toHaveBeenCalled();
+        expect(framewright.startRecording).not.toHaveBeenCalled();
         expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
       });
 
       it('records an area drawn on a still of the picked screen', async () => {
         const still = { png: new Uint8Array([1]), width: 2560, height: 1440 };
         const area = { x: 1, y: 2, width: 300, height: 200, frame: { width: 2560, height: 1440 } };
-        forture.screenStill.mockResolvedValue(still);
-        forture.selectAreaOnStill.mockResolvedValue(area);
+        framewright.screenStill.mockResolvedValue(still);
+        framewright.selectAreaOnStill.mockResolvedValue(area);
         await clickAreaOnPortal();
         await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });
 
-        expect(forture.selectAreaOnStill).toHaveBeenCalledWith(still);
+        expect(framewright.selectAreaOnStill).toHaveBeenCalledWith(still);
         expect(getDisplayMedia).not.toHaveBeenCalled();
 
         await finishCountdown();
         await waitForRecordingState();
-        expect(forture.startRecording).toHaveBeenCalledWith('screen:0', area, NO_EXCLUSIONS);
+        expect(framewright.startRecording).toHaveBeenCalledWith('screen:0', area, NO_EXCLUSIONS);
       });
 
       it('drops the area when the share ended while it was drawn', async () => {
-        forture.screenStill.mockResolvedValue({
+        framewright.screenStill.mockResolvedValue({
           png: new Uint8Array([1]),
           width: 2,
           height: 2,
         });
-        forture.selectAreaOnStill.mockImplementation(async () => {
-          const onShareEnded = forture.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
+        framewright.selectAreaOnStill.mockImplementation(async () => {
+          const onShareEnded = framewright.onShareEnded.mock.calls.at(-1)?.[0] as () => void;
           onShareEnded();
           return { x: 0, y: 0, width: 1, height: 1, frame: { width: 2, height: 2 } };
         });
         await clickAreaOnPortal();
-        await waitFor(() => expect(forture.selectAreaOnStill).toHaveBeenCalled());
+        await waitFor(() => expect(framewright.selectAreaOnStill).toHaveBeenCalled());
         await act(async () => {
           await vi.advanceTimersByTimeAsync(4400);
         });
 
         expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
-        expect(forture.startRecording).not.toHaveBeenCalled();
+        expect(framewright.startRecording).not.toHaveBeenCalled();
       });
     });
 
     it('records a window picked in the share dialog: Wayland cannot list windows in-app', async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
       // Let the backend answer: the toolbar now knows windows are picked in the share dialog.
       await act(async () => {
         await Promise.resolve();
@@ -820,11 +825,11 @@ describe('FloatingToolbar recording widget', () => {
       expect(windowTab).not.toHaveAttribute('aria-haspopup');
       expect(screen.getByRole('button', { name: 'Record' })).toBeEnabled();
 
-      const appendModeCalls = forture.getAppendMode.mock.calls.length;
+      const appendModeCalls = framewright.getAppendMode.mock.calls.length;
       await waitFor(
         () => {
           fireEvent.click(screen.getByRole('button', { name: 'Record' }));
-          expect(forture.getAppendMode.mock.calls.length).toBeGreaterThan(appendModeCalls);
+          expect(framewright.getAppendMode.mock.calls.length).toBeGreaterThan(appendModeCalls);
         },
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
@@ -836,17 +841,17 @@ describe('FloatingToolbar recording widget', () => {
       }
       await waitForRecordingState();
 
-      expect(forture.setShareKind).toHaveBeenCalledWith('window');
+      expect(framewright.setShareKind).toHaveBeenCalledWith('window');
       expect(getDisplayMedia).toHaveBeenCalled();
       // Windows are shared through Chromium: the capture helper records screens only.
-      expect(forture.pickScreen).not.toHaveBeenCalled();
+      expect(framewright.pickScreen).not.toHaveBeenCalled();
       // The portal stream is the capture; there is no window: source id to resolve.
-      expect(forture.startRecording.mock.calls[0][0]).not.toMatch(/^window:/);
+      expect(framewright.startRecording.mock.calls[0][0]).not.toMatch(/^window:/);
     });
 
     const screenshotModeOnPortal = async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
       await act(async () => {
         await Promise.resolve();
       });
@@ -858,7 +863,7 @@ describe('FloatingToolbar recording widget', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Window' }));
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
       await waitFor(() =>
-        expect(forture.captureScreenshot).toHaveBeenCalledWith({
+        expect(framewright.captureScreenshot).toHaveBeenCalledWith({
           kind: 'window',
           sourceId: 'window:wayland',
         }),
@@ -866,21 +871,21 @@ describe('FloatingToolbar recording widget', () => {
     });
 
     it('says nothing when the share dialog is closed without a pick', async () => {
-      forture.captureScreenshot.mockResolvedValue('cancelled');
+      framewright.captureScreenshot.mockResolvedValue('cancelled');
       await screenshotModeOnPortal();
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
-      await waitFor(() => expect(forture.captureScreenshot).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.captureScreenshot).toHaveBeenCalled());
       await act(async () => {
         await Promise.resolve();
       });
-      expect(forture.systemWarning).not.toHaveBeenCalled();
+      expect(framewright.systemWarning).not.toHaveBeenCalled();
     });
 
     it('starts an area screenshot by picking the screen first, not by drawing on the live one', async () => {
       await screenshotModeOnPortal();
       fireEvent.click(screen.getByRole('button', { name: 'Area' }));
-      await waitFor(() => expect(forture.takeScreenshot).toHaveBeenCalled());
-      expect(forture.openAreaSelector).not.toHaveBeenCalled();
+      await waitFor(() => expect(framewright.takeScreenshot).toHaveBeenCalled());
+      expect(framewright.openAreaSelector).not.toHaveBeenCalled();
     });
 
     it('opens the share dialog before the countdown, and records once the countdown ends', async () => {
@@ -904,7 +909,7 @@ describe('FloatingToolbar recording widget', () => {
       await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });
       // Picked, but not recorded yet: the countdown comes first.
       expect(FakeMediaRecorder.instances).toHaveLength(0);
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
 
       await finishCountdown();
       await waitForRecordingState();
@@ -923,8 +928,8 @@ describe('FloatingToolbar recording widget', () => {
       });
 
       expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
-      expect(forture.startRecording).not.toHaveBeenCalled();
-      expect(forture.systemWarning).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
+      expect(framewright.systemWarning).not.toHaveBeenCalled();
       expect(await screen.findByRole('button', { name: 'Record' })).toBeEnabled();
     });
 
@@ -933,9 +938,9 @@ describe('FloatingToolbar recording widget', () => {
 
       await clickRecord();
 
-      await waitFor(() => expect(forture.systemWarning).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.systemWarning).toHaveBeenCalled());
       expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
       expect(await screen.findByRole('button', { name: 'Record' })).toBeInTheDocument();
     });
 
@@ -951,23 +956,23 @@ describe('FloatingToolbar recording widget', () => {
         await vi.advanceTimersByTimeAsync(4400);
       });
 
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
       expect(FakeMediaRecorder.instances).toHaveLength(0);
     });
 
     it('records an area by picking the screen first, then drawing on a still of it', async () => {
       const area = { x: 1, y: 2, width: 300, height: 200, frame: { width: 2560, height: 1440 } };
-      forture.selectAreaOnStill.mockResolvedValue(area);
+      framewright.selectAreaOnStill.mockResolvedValue(area);
       await clickAreaOnPortal();
       await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });
 
       // Not drawn on the live screen: Wayland would put that selector on any monitor.
-      expect(forture.openAreaSelector).not.toHaveBeenCalled();
-      expect(forture.setShareKind).toHaveBeenCalledWith('screen');
+      expect(framewright.openAreaSelector).not.toHaveBeenCalled();
+      expect(framewright.setShareKind).toHaveBeenCalledWith('screen');
       expect(getDisplayMedia.mock.invocationCallOrder[0]).toBeLessThan(
-        forture.selectAreaOnStill.mock.invocationCallOrder[0],
+        framewright.selectAreaOnStill.mock.invocationCallOrder[0],
       );
-      expect(forture.selectAreaOnStill).toHaveBeenCalledWith({
+      expect(framewright.selectAreaOnStill).toHaveBeenCalledWith({
         png: expect.any(Uint8Array),
         width: 2560,
         height: 1440,
@@ -976,7 +981,7 @@ describe('FloatingToolbar recording widget', () => {
       await finishCountdown();
       await waitForRecordingState();
       expect(getDisplayMedia).toHaveBeenCalledTimes(1);
-      expect(forture.startRecording).toHaveBeenCalledWith(
+      expect(framewright.startRecording).toHaveBeenCalledWith(
         'screen:0',
         area,
         expect.objectContaining({
@@ -987,7 +992,7 @@ describe('FloatingToolbar recording widget', () => {
     });
 
     it('lets go of the picked screen when its share ends while the area is drawn', async () => {
-      forture.selectAreaOnStill.mockImplementation(async () => {
+      framewright.selectAreaOnStill.mockImplementation(async () => {
         portalTrack.readyState = 'ended';
         portalTrack.dispatch('ended');
         return { x: 1, y: 2, width: 300, height: 200, frame: { width: 2560, height: 1440 } };
@@ -999,7 +1004,7 @@ describe('FloatingToolbar recording widget', () => {
       });
 
       expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
       expect(FakeMediaRecorder.instances).toHaveLength(0);
     });
 
@@ -1035,8 +1040,8 @@ describe('FloatingToolbar recording widget', () => {
       await clickAreaOnPortal();
       await waitFor(() => expect(portalTrack.stop).toHaveBeenCalled());
       // Ended by the user from the system indicator: nothing to warn about.
-      expect(forture.systemWarning).not.toHaveBeenCalled();
-      expect(forture.selectAreaOnStill).not.toHaveBeenCalled();
+      expect(framewright.systemWarning).not.toHaveBeenCalled();
+      expect(framewright.selectAreaOnStill).not.toHaveBeenCalled();
 
       // The share dialog guard was let go: Record opens the dialog again.
       portalTrack.readyState = 'live';
@@ -1048,7 +1053,7 @@ describe('FloatingToolbar recording widget', () => {
       Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true });
       try {
         let answer: (backend: CaptureBackend) => void = () => undefined;
-        forture.getCaptureBackend.mockReturnValue(
+        framewright.getCaptureBackend.mockReturnValue(
           new Promise<CaptureBackend>((resolve) => {
             answer = resolve;
           }),
@@ -1058,7 +1063,7 @@ describe('FloatingToolbar recording widget', () => {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(100);
         });
-        expect(forture.prepareRecordingStartPermissions).not.toHaveBeenCalled();
+        expect(framewright.prepareRecordingStartPermissions).not.toHaveBeenCalled();
 
         await act(async () => {
           answer('wayland-portal');
@@ -1073,13 +1078,13 @@ describe('FloatingToolbar recording widget', () => {
 
     it('opens one share dialog when Record is clicked twice before it appears', async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
       await act(async () => {
         await Promise.resolve();
       });
       // Both clicks land while the first is still preparing; the second's checks finish only
       // after the first has picked.
-      forture.prepareRecordingStartPermissions
+      framewright.prepareRecordingStartPermissions
         .mockResolvedValueOnce(undefined)
         .mockImplementationOnce(() => new Promise((resolve) => setTimeout(resolve, 500)));
       fireEvent.click(screen.getByRole('button', { name: 'Record' }));
@@ -1091,7 +1096,7 @@ describe('FloatingToolbar recording widget', () => {
       });
 
       // Both clicks were handled; only the first one asked.
-      expect(forture.prepareRecordingStartPermissions).toHaveBeenCalledTimes(1);
+      expect(framewright.prepareRecordingStartPermissions).toHaveBeenCalledTimes(1);
       expect(getDisplayMedia).toHaveBeenCalledTimes(1);
       expect(portalTrack.stop).not.toHaveBeenCalled();
     });
@@ -1099,13 +1104,13 @@ describe('FloatingToolbar recording widget', () => {
     it('opens no other share dialog while the area is being drawn', async () => {
       const area = { x: 1, y: 2, width: 300, height: 200, frame: { width: 2560, height: 1440 } };
       let draw: (value: typeof area) => void = () => undefined;
-      forture.selectAreaOnStill.mockReturnValue(
+      framewright.selectAreaOnStill.mockReturnValue(
         new Promise<typeof area>((resolve) => {
           draw = resolve;
         }),
       );
       await clickAreaOnPortal();
-      await waitFor(() => expect(forture.selectAreaOnStill).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.selectAreaOnStill).toHaveBeenCalled());
 
       // The still may open on another monitor, leaving the toolbar clickable.
       fireEvent.click(screen.getByRole('button', { name: 'Area' }));
@@ -1126,15 +1131,15 @@ describe('FloatingToolbar recording widget', () => {
 
     it('lets go of the picked screen when no area is drawn', async () => {
       await clickAreaOnPortal();
-      await waitFor(() => expect(forture.selectAreaOnStill).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.selectAreaOnStill).toHaveBeenCalled());
       await waitFor(() => expect(portalTrack.stop).toHaveBeenCalled());
       await act(async () => {
         await vi.advanceTimersByTimeAsync(4400);
       });
 
       expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
-      expect(forture.startRecording).not.toHaveBeenCalled();
-      expect(forture.systemWarning).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
+      expect(framewright.systemWarning).not.toHaveBeenCalled();
     });
 
     it('pauses and resumes the portal recorder together with the main process', async () => {
@@ -1143,11 +1148,11 @@ describe('FloatingToolbar recording widget', () => {
       const recorder = FakeMediaRecorder.instances[0];
 
       fireEvent.click(screen.getByRole('button', { name: 'Pause recording' }));
-      expect(forture.pauseRecording).toHaveBeenCalled();
+      expect(framewright.pauseRecording).toHaveBeenCalled();
       expect(recorder.state).toBe('paused');
 
       fireEvent.click(await screen.findByRole('button', { name: 'Resume recording' }));
-      expect(forture.resumeRecording).toHaveBeenCalled();
+      expect(framewright.resumeRecording).toHaveBeenCalled();
       expect(recorder.state).toBe('recording');
     });
 
@@ -1159,8 +1164,8 @@ describe('FloatingToolbar recording widget', () => {
         portalTrack.dispatch('ended');
       });
 
-      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
-      expect(forture.stopRecording).toHaveBeenCalledWith({
+      await waitFor(() => expect(framewright.recordingFinished).toHaveBeenCalled());
+      expect(framewright.stopRecording).toHaveBeenCalledWith({
         webmPath: '/tmp/portal-capture.webm',
         width: 1280,
         height: 720,
@@ -1175,10 +1180,10 @@ describe('FloatingToolbar recording widget', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Discard recording' }));
       fireEvent.click(await screen.findByRole('button', { name: 'Confirm discard' }));
 
-      await waitFor(() => expect(forture.discardRecording).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.discardRecording).toHaveBeenCalled());
       expect(recorder.state).toBe('inactive');
       expect(portalTrack.stop).toHaveBeenCalled();
-      expect(forture.recordingFinished).not.toHaveBeenCalled();
+      expect(framewright.recordingFinished).not.toHaveBeenCalled();
     });
   });
 
@@ -1203,8 +1208,8 @@ describe('FloatingToolbar recording widget', () => {
 
     beforeEach(() => {
       installMocks('native');
-      forture.getDisplays.mockResolvedValue([external, builtIn]);
-      forture.getScreenSourceForDisplay.mockImplementation(async (id: number) => sourceOf[id]);
+      framewright.getDisplays.mockResolvedValue([external, builtIn]);
+      framewright.getScreenSourceForDisplay.mockImplementation(async (id: number) => sourceOf[id]);
     });
 
     const renderWithDisplays = async () => {
@@ -1216,156 +1221,156 @@ describe('FloatingToolbar recording widget', () => {
 
     /** Presses Record on the toolbar already shown, until it asks for the permissions. */
     const pressRecord = async () => {
-      const appendModeCalls = forture.getAppendMode.mock.calls.length;
+      const appendModeCalls = framewright.getAppendMode.mock.calls.length;
       await waitFor(
         () => {
           fireEvent.click(screen.getByRole('button', { name: 'Record' }));
-          expect(forture.getAppendMode.mock.calls.length).toBeGreaterThan(appendModeCalls);
+          expect(framewright.getAppendMode.mock.calls.length).toBeGreaterThan(appendModeCalls);
         },
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
     };
 
     it('asks which monitor on Record, then records the one picked on its overlay', async () => {
-      forture.pickDisplay.mockResolvedValue(external.id);
+      framewright.pickDisplay.mockResolvedValue(external.id);
       await renderWithDisplays();
       await pressRecord();
       await finishCountdown();
       await waitForRecordingState();
 
-      expect(forture.pickDisplay).toHaveBeenCalledWith('record');
-      expect(forture.getScreenSourceForDisplay).toHaveBeenCalledWith(external.id);
-      expect(forture.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
+      expect(framewright.pickDisplay).toHaveBeenCalledWith('record');
+      expect(framewright.getScreenSourceForDisplay).toHaveBeenCalledWith(external.id);
+      expect(framewright.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
     });
 
     it('does not start when the overlays are cancelled', async () => {
-      forture.pickDisplay.mockResolvedValue(null);
+      framewright.pickDisplay.mockResolvedValue(null);
       await renderWithDisplays();
       await pressRecord();
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledWith('record'), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledWith('record'), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
 
       expect(screen.queryByText('Starting in')).not.toBeInTheDocument();
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
     });
 
     it('does not ask on the Display tab itself', async () => {
       await renderWithDisplays();
       fireEvent.click(screen.getByRole('button', { name: 'Display' }));
 
-      expect(forture.pickDisplay).not.toHaveBeenCalled();
+      expect(framewright.pickDisplay).not.toHaveBeenCalled();
     });
 
     it('asks which monitor on Take screenshot, then captures the one picked', async () => {
-      forture.pickDisplay.mockResolvedValue(external.id);
+      framewright.pickDisplay.mockResolvedValue(external.id);
       await renderWithDisplays();
       fireEvent.click(screen.getByRole('button', { name: 'Screenshot' }));
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
 
       await waitFor(
         () =>
-          expect(forture.captureScreenshot).toHaveBeenCalledWith({
+          expect(framewright.captureScreenshot).toHaveBeenCalledWith({
             kind: 'display',
             sourceId: 'screen:0:0',
           }),
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
-      expect(forture.pickDisplay).toHaveBeenCalledWith('screenshot');
+      expect(framewright.pickDisplay).toHaveBeenCalledWith('screenshot');
     });
 
     it('takes no screenshot when the overlays are cancelled', async () => {
-      forture.pickDisplay.mockResolvedValue(null);
+      framewright.pickDisplay.mockResolvedValue(null);
       await renderWithDisplays();
       fireEvent.click(screen.getByRole('button', { name: 'Screenshot' }));
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
 
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledWith('screenshot'), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledWith('screenshot'), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
-      expect(forture.captureScreenshot).not.toHaveBeenCalled();
+      expect(framewright.captureScreenshot).not.toHaveBeenCalled();
     });
 
     it('stops, rather than record another monitor, when the picked one is gone', async () => {
-      forture.pickDisplay.mockResolvedValue(external.id);
+      framewright.pickDisplay.mockResolvedValue(external.id);
       // Unplugged during the countdown: no screen shows it any more.
-      forture.getScreenSourceForDisplay.mockResolvedValue(null);
+      framewright.getScreenSourceForDisplay.mockResolvedValue(null);
       await renderWithDisplays();
       await pressRecord();
       await finishCountdown();
 
       await waitFor(
         () =>
-          expect(forture.systemWarning).toHaveBeenCalledWith(
+          expect(framewright.systemWarning).toHaveBeenCalledWith(
             expect.stringMatching(/isn't available anymore/),
           ),
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
       expect(screen.getByRole('button', { name: 'Record' })).toBeInTheDocument();
     });
 
     it('takes no screenshot of another monitor when the picked one is gone', async () => {
-      forture.pickDisplay.mockResolvedValue(external.id);
-      forture.getScreenSourceForDisplay.mockResolvedValue(null);
+      framewright.pickDisplay.mockResolvedValue(external.id);
+      framewright.getScreenSourceForDisplay.mockResolvedValue(null);
       await renderWithDisplays();
       fireEvent.click(screen.getByRole('button', { name: 'Screenshot' }));
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
 
       await waitFor(
         () =>
-          expect(forture.systemWarning).toHaveBeenCalledWith(
+          expect(framewright.systemWarning).toHaveBeenCalledWith(
             expect.stringMatching(/isn't available anymore/),
           ),
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
-      expect(forture.captureScreenshot).not.toHaveBeenCalled();
+      expect(framewright.captureScreenshot).not.toHaveBeenCalled();
     });
 
     it("keeps the first press's display when a second press finishes during its countdown", async () => {
       let pickFirst: (id: number) => void = () => undefined;
-      forture.pickDisplay
+      framewright.pickDisplay
         .mockImplementationOnce(() => new Promise<number>((resolve) => (pickFirst = resolve)))
         // The second press picks the other monitor, but only after the first one's countdown began.
         .mockResolvedValueOnce(builtIn.id);
       await renderWithDisplays();
       await pressRecord();
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledTimes(1), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledTimes(1), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
 
       // The second press is held before its own pick until the first press has picked.
       let appendModeSecond: (value: boolean) => void = () => undefined;
-      forture.getAppendMode.mockImplementationOnce(
+      framewright.getAppendMode.mockImplementationOnce(
         () => new Promise<boolean>((resolve) => (appendModeSecond = resolve)),
       );
       fireEvent.click(screen.getByRole('button', { name: 'Record' }));
       await act(async () => pickFirst(external.id));
       await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });
       await act(async () => appendModeSecond(false));
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledTimes(2), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledTimes(2), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
       await finishCountdown();
       await waitForRecordingState();
 
-      expect(forture.startRecording).toHaveBeenCalledTimes(1);
-      expect(forture.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
+      expect(framewright.startRecording).toHaveBeenCalledTimes(1);
+      expect(framewright.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
     });
 
     it('keeps the first display when both presses finish before the next render', async () => {
       let pickFirst: (id: number) => void = () => undefined;
       let pickSecond: (id: number) => void = () => undefined;
-      forture.pickDisplay
+      framewright.pickDisplay
         .mockImplementationOnce(() => new Promise<number>((resolve) => (pickFirst = resolve)))
         .mockImplementationOnce(() => new Promise<number>((resolve) => (pickSecond = resolve)));
       await renderWithDisplays();
       await pressRecord();
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledTimes(1), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledTimes(1), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
       fireEvent.click(screen.getByRole('button', { name: 'Record' }));
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledTimes(2), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledTimes(2), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
 
@@ -1377,56 +1382,56 @@ describe('FloatingToolbar recording widget', () => {
       await finishCountdown();
       await waitForRecordingState();
 
-      expect(forture.startRecording).toHaveBeenCalledTimes(1);
-      expect(forture.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
+      expect(framewright.startRecording).toHaveBeenCalledTimes(1);
+      expect(framewright.startRecording).toHaveBeenCalledWith('screen:0:0', null, NO_EXCLUSIONS);
     });
 
     it('records again after a pick was cancelled', async () => {
-      forture.pickDisplay.mockResolvedValueOnce(null).mockResolvedValueOnce(builtIn.id);
+      framewright.pickDisplay.mockResolvedValueOnce(null).mockResolvedValueOnce(builtIn.id);
       await renderWithDisplays();
       await pressRecord();
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledTimes(1), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledTimes(1), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
       await pressRecord();
       await finishCountdown();
       await waitForRecordingState();
 
-      expect(forture.startRecording).toHaveBeenCalledWith('screen:1:0', null, NO_EXCLUSIONS);
+      expect(framewright.startRecording).toHaveBeenCalledWith('screen:1:0', null, NO_EXCLUSIONS);
     });
 
     it('asks which monitor before drawing a recording area, then draws on it', async () => {
-      forture.pickDisplay.mockResolvedValue(external.id);
+      framewright.pickDisplay.mockResolvedValue(external.id);
       await renderWithDisplays();
       fireEvent.click(screen.getByRole('button', { name: 'Area' }));
 
       await waitFor(
-        () => expect(forture.openAreaSelector).toHaveBeenCalledWith('record', external.id),
+        () => expect(framewright.openAreaSelector).toHaveBeenCalledWith('record', external.id),
         { timeout: ASYNC_UI_TIMEOUT_MS },
       );
-      expect(forture.pickDisplay).toHaveBeenCalledWith('area');
+      expect(framewright.pickDisplay).toHaveBeenCalledWith('area');
     });
 
     it('draws no area when the monitor overlays are cancelled', async () => {
-      forture.pickDisplay.mockResolvedValue(null);
+      framewright.pickDisplay.mockResolvedValue(null);
       await renderWithDisplays();
       fireEvent.click(screen.getByRole('button', { name: 'Area' }));
 
-      await waitFor(() => expect(forture.pickDisplay).toHaveBeenCalledWith('area'), {
+      await waitFor(() => expect(framewright.pickDisplay).toHaveBeenCalledWith('area'), {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
-      expect(forture.openAreaSelector).not.toHaveBeenCalled();
+      expect(framewright.openAreaSelector).not.toHaveBeenCalled();
     });
 
     it('asks nothing with a single monitor', async () => {
-      forture.getDisplays.mockResolvedValue([builtIn]);
+      framewright.getDisplays.mockResolvedValue([builtIn]);
       await renderWithDisplays();
       await pressRecord();
       await finishCountdown();
       await waitForRecordingState();
 
-      expect(forture.pickDisplay).not.toHaveBeenCalled();
-      expect(forture.getScreenSourceForDisplay).not.toHaveBeenCalled();
+      expect(framewright.pickDisplay).not.toHaveBeenCalled();
+      expect(framewright.getScreenSourceForDisplay).not.toHaveBeenCalled();
     });
   });
 
@@ -1435,13 +1440,13 @@ describe('FloatingToolbar recording widget', () => {
 
     const switchToScreenshot = async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
       fireEvent.click(screen.getByRole('button', { name: 'Screenshot' }));
     };
 
     it('swaps Record for a shutter and hides the video-only controls', async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
       expect(screen.getByRole('button', { name: 'More options' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Screenshot' }));
       expect(screen.getByRole('button', { name: 'Screenshot' })).toHaveAttribute(
@@ -1455,19 +1460,19 @@ describe('FloatingToolbar recording widget', () => {
 
     it('starts recording immediately when the record shortcut is pressed from Screenshot mode', async () => {
       await switchToScreenshot();
-      const onVideoMode = forture.onVideoModeRequested.mock.calls.at(-1)?.[0] as
+      const onVideoMode = framewright.onVideoModeRequested.mock.calls.at(-1)?.[0] as
         | (() => void)
         | undefined;
       act(() => onVideoMode?.());
       await waitForRecordingState();
       // Recording mode hides the mode selector once the capture controls take over.
       expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
-      expect(forture.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
+      expect(framewright.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
     });
 
     it('names the global shortcut in the Screenshot tooltip', async () => {
       render(<FloatingToolbar />);
-      await waitFor(() => expect(forture.getCaptureShortcuts).toHaveBeenCalled());
+      await waitFor(() => expect(framewright.getCaptureShortcuts).toHaveBeenCalled());
       // The shortcut reaches the tooltip after the toolbar mounts, and a focus that lands before
       // it can leave the tooltip closed: focus again until it shows.
       await waitFor(
@@ -1485,58 +1490,58 @@ describe('FloatingToolbar recording widget', () => {
       await switchToScreenshot();
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
       await waitFor(() =>
-        expect(forture.captureScreenshot).toHaveBeenCalledWith({
+        expect(framewright.captureScreenshot).toHaveBeenCalledWith({
           kind: 'display',
           sourceId: 'screen:0',
         }),
       );
       // Screenshots don't track the cursor, so no Accessibility prompt.
-      expect(forture.prepareScreenshotPermissions).toHaveBeenCalled();
-      expect(forture.prepareRecordingStartPermissions).not.toHaveBeenCalled();
-      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(framewright.prepareScreenshotPermissions).toHaveBeenCalled();
+      expect(framewright.prepareRecordingStartPermissions).not.toHaveBeenCalled();
+      expect(framewright.startRecording).not.toHaveBeenCalled();
     });
 
     it('opens the area selector in screenshot mode, then captures the area', async () => {
-      forture.openAreaSelector.mockResolvedValue({ x: 1, y: 2, width: 300, height: 200 });
+      framewright.openAreaSelector.mockResolvedValue({ x: 1, y: 2, width: 300, height: 200 });
       await switchToScreenshot();
       fireEvent.click(screen.getByRole('button', { name: 'Area' }));
       await waitFor(() =>
-        expect(forture.captureScreenshot).toHaveBeenCalledWith({
+        expect(framewright.captureScreenshot).toHaveBeenCalledWith({
           kind: 'area',
           sourceId: 'screen:0',
           area: { x: 1, y: 2, width: 300, height: 200 },
         }),
       );
-      expect(forture.openAreaSelector).toHaveBeenCalledWith('screenshot', null);
+      expect(framewright.openAreaSelector).toHaveBeenCalledWith('screenshot', null);
     });
 
     it('does nothing when the area selection is cancelled', async () => {
       await switchToScreenshot();
       fireEvent.click(screen.getByRole('button', { name: 'Area' }));
-      await waitFor(() => expect(forture.openAreaSelector).toHaveBeenCalled());
-      expect(forture.captureScreenshot).not.toHaveBeenCalled();
+      await waitFor(() => expect(framewright.openAreaSelector).toHaveBeenCalled());
+      expect(framewright.captureScreenshot).not.toHaveBeenCalled();
     });
 
     it('stops when screen access is missing', async () => {
-      forture.prepareScreenshotPermissions.mockRejectedValue(new Error('Screen access needed'));
+      framewright.prepareScreenshotPermissions.mockRejectedValue(new Error('Screen access needed'));
       await switchToScreenshot();
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
       await waitFor(() =>
-        expect(forture.systemWarning).toHaveBeenCalledWith('Screen access needed'),
+        expect(framewright.systemWarning).toHaveBeenCalledWith('Screen access needed'),
       );
-      expect(forture.captureScreenshot).not.toHaveBeenCalled();
+      expect(framewright.captureScreenshot).not.toHaveBeenCalled();
     });
 
     it('warns when the capture fails', async () => {
-      forture.captureScreenshot.mockRejectedValue(new Error('boom'));
+      framewright.captureScreenshot.mockRejectedValue(new Error('boom'));
       await switchToScreenshot();
       fireEvent.click(screen.getByRole('button', { name: 'Take screenshot' }));
       await waitFor(() =>
-        expect(forture.systemWarning).toHaveBeenCalledWith(
+        expect(framewright.systemWarning).toHaveBeenCalledWith(
           expect.stringMatching(/couldn't take the screenshot/i),
         ),
       );
-      expect(forture.writeDiagnosticLog).toHaveBeenCalledWith(
+      expect(framewright.writeDiagnosticLog).toHaveBeenCalledWith(
         'toolbar.screenshot.failed',
         expect.objectContaining({ kind: 'display', message: 'boom' }),
       );
@@ -1547,7 +1552,7 @@ describe('FloatingToolbar recording widget', () => {
     const platform = Object.getOwnPropertyDescriptor(Navigator.prototype, 'platform');
     beforeEach(() => {
       installMocks('wayland-portal');
-      forture.getToolbarLayout.mockResolvedValue('window');
+      framewright.getToolbarLayout.mockResolvedValue('window');
       Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true });
     });
     afterEach(() => {
@@ -1572,9 +1577,9 @@ describe('FloatingToolbar recording widget', () => {
       });
       const { container } = render(<FloatingToolbar />);
       await waitFor(() =>
-        expect(forture.setToolbarSize).toHaveBeenCalledWith({ width: 648, height: 108 }),
+        expect(framewright.setToolbarSize).toHaveBeenCalledWith({ width: 648, height: 108 }),
       );
-      expect(forture.setToolbarShape).not.toHaveBeenCalled();
+      expect(framewright.setToolbarShape).not.toHaveBeenCalled();
       const handle = container.querySelector('[data-toolbar-drag-handle]') as HTMLElement;
       // The handle is a window drag region (index.css: -webkit-app-region: drag).
       expect(handle).toHaveClass('app-drag');
@@ -1593,8 +1598,8 @@ describe('FloatingToolbar recording widget', () => {
   it('keeps the full-screen overlay on macOS and Windows: never asks for a layout', async () => {
     installMocks('native');
     render(<FloatingToolbar />);
-    await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
-    expect(forture.getToolbarLayout).not.toHaveBeenCalled();
-    expect(forture.setToolbarSize).not.toHaveBeenCalled();
+    await waitFor(() => expect(framewright.getCaptureBackend).toHaveBeenCalled());
+    expect(framewright.getToolbarLayout).not.toHaveBeenCalled();
+    expect(framewright.setToolbarSize).not.toHaveBeenCalled();
   });
 });

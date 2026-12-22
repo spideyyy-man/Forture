@@ -18,7 +18,7 @@ const SplashScreen = () => {
   const percent = useMemo(() => getPreloadPercent(preloadProgress), [preloadProgress]);
 
   useEffect(() => {
-    const unsub = window.forture.onPreloadProgress((progress) => {
+    const unsub = window.framewright.onPreloadProgress((progress) => {
       setPreloadProgress(progress);
     });
     return unsub;
@@ -34,7 +34,7 @@ const SplashScreen = () => {
       {/* Loading content */}
       <div className="relative z-10 flex w-full max-w-xs flex-col items-center gap-12 px-8">
         {/* Logo */}
-        <p className="text-4xl font-bold tracking-tight text-sf-primary">Forture</p>
+        <p className="text-4xl font-bold tracking-tight text-sf-primary">Framewright</p>
 
         {/* Text + progress */}
         <div className="w-full space-y-6">

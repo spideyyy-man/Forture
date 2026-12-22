@@ -54,7 +54,7 @@ export const ProjectShareStatus = ({
   const { t: tExport } = useTranslation('export');
 
   const resume = () =>
-    window.forture
+    window.framewright
       .resumeProjectShare(projectId)
       .then((result) => {
         if (result.status === 'failed') {
@@ -64,7 +64,7 @@ export const ProjectShareStatus = ({
       .catch(() => toast.error(tExport('share_error_failed')));
 
   const discard = () =>
-    window.forture
+    window.framewright
       .discardProjectShare(projectId)
       .then((result) => {
         if (!result.ok) {
@@ -120,7 +120,7 @@ export const ProjectShareStatus = ({
   const isLive = expiry.kind === 'expires' || expiry.kind === 'never';
 
   const copy = () => {
-    void window.forture
+    void window.framewright
       .copyShareLink(projectId)
       .then((copied) => {
         if (copied) {
@@ -142,7 +142,9 @@ export const ProjectShareStatus = ({
             <button
               type="button"
               title={link.watchUrl}
-              onClick={stop(() => link.watchUrl && window.forture.openExternalUrl(link.watchUrl))}
+              onClick={stop(
+                () => link.watchUrl && window.framewright.openExternalUrl(link.watchUrl),
+              )}
               className="block max-w-full cursor-pointer truncate text-left text-sf-primary underline-offset-2 hover:underline"
             >
               {link.watchUrl}

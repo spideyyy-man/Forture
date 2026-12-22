@@ -102,7 +102,7 @@ const EditMode = ({ script, onScriptChange, onStart }: EditModeProps) => {
             {chars}
           </span>
         )}
-        <CloseBtn onClick={() => window.forture.closeTeleprompter()} />
+        <CloseBtn onClick={() => window.framewright.closeTeleprompter()} />
       </DragStrip>
 
       {/* Divider */}
@@ -219,7 +219,7 @@ const PlayMode = ({
             {isPlaying ? <IconPlayerPauseFilled size={14} /> : <IconPlayerPlayFilled size={14} />}
           </Button>
           <div className="mx-0.5 h-3.5 w-px shrink-0 bg-sf-border" />
-          <CloseBtn onClick={() => window.forture.closeTeleprompter()} />
+          <CloseBtn onClick={() => window.framewright.closeTeleprompter()} />
         </div>
       </DragStrip>
 

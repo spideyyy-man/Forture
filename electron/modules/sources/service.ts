@@ -27,14 +27,14 @@ const IRRELEVANT_WINDOW_TITLE_PATTERNS = [
   /^window overlay$/i,
   /^window gesture icon$/i,
   /^window gesture overlay$/i,
-  /^forturetoolbar$/i,
-  // Linux window sources have no appName, so Forture's own windows must be
+  /^framewrighttoolbar$/i,
+  // Linux window sources have no appName, so Framewright's own windows must be
   // excluded by title. Linux-only: macOS/Windows already exclude them via
   // IRRELEVANT_APP_NAME_PATTERNS, and a title-only match could hide a
-  // third-party window that happens to be named "Forture".
-  ...(process.platform === 'linux' ? [/^forture$/i] : []),
+  // third-party window that happens to be named "Framewright".
+  ...(process.platform === 'linux' ? [/^framewright$/i] : []),
 ];
-const IRRELEVANT_APP_NAME_PATTERNS = [/^forture$/i, /^forturecapture$/i];
+const IRRELEVANT_APP_NAME_PATTERNS = [/^framewright$/i, /^framewrightcapture$/i];
 
 let cachedSources: DesktopSource[] = [];
 // The display each screen source last listed shows. A screen source's id does not name its display
@@ -44,14 +44,14 @@ const displayIdBySourceId = new Map<string, string>();
 export function getNativeHelperPath(): string {
   if (process.platform === 'win32') {
     if (app.isPackaged) {
-      return path.join(process.resourcesPath, 'FortureCapture.exe');
+      return path.join(process.resourcesPath, 'FramewrightCapture.exe');
     }
-    return path.join(app.getAppPath(), 'native', 'bin', 'win32-x64', 'FortureCapture.exe');
+    return path.join(app.getAppPath(), 'native', 'bin', 'win32-x64', 'FramewrightCapture.exe');
   }
   if (app.isPackaged) {
-    return path.join(process.resourcesPath, 'FortureCapture');
+    return path.join(process.resourcesPath, 'FramewrightCapture');
   }
-  return path.join(app.getAppPath(), 'native', 'bin', 'FortureCapture');
+  return path.join(app.getAppPath(), 'native', 'bin', 'FramewrightCapture');
 }
 
 export function parseWindowIdFromSourceId(sourceId: string): number | null {

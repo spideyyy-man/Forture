@@ -3,7 +3,7 @@
   "title_downloading": "Instalando FFmpeg…",
   "title_success": "FFmpeg pronto",
   "title_error": "Falha no download",
-  "desc_missing": "Forture usa FFmpeg para processamento e exportação de vídeo. Instale agora, leva apenas um momento.",
+  "desc_missing": "Framewright usa FFmpeg para processamento e exportação de vídeo. Instale agora, leva apenas um momento.",
   "desc_downloading": "Baixando uma versão estática (~70 MB). Isso acontece apenas uma vez.",
   "desc_success": "FFmpeg está pronto. Tudo configurado para gravar e exportar vídeos.",
   "desc_errorDefault": "Download falhou. Verifique sua conexão com a internet e tente novamente.",

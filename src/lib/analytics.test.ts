@@ -28,7 +28,7 @@ describe('renderer error and feedback reporting', () => {
   };
 
   beforeEach(() => {
-    Object.defineProperty(window, 'forture', {
+    Object.defineProperty(window, 'framewright', {
       value: bridge,
       writable: true,
       configurable: true,
@@ -80,7 +80,7 @@ describe('renderer error and feedback reporting', () => {
   });
 
   it('never throws when the bridge is unavailable', () => {
-    Object.defineProperty(window, 'forture', {
+    Object.defineProperty(window, 'framewright', {
       value: undefined,
       writable: true,
       configurable: true,

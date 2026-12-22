@@ -1,4 +1,4 @@
-import { createFortureFileUrl } from '../../forture-url';
+import { createFramewrightFileUrl } from '../../framewright-url';
 import type { RecordingResult, ProjectCameraSettings } from '../../../types';
 import type { ZoomClip } from '../../../types/timeline';
 import { useStore } from '../../../store';
@@ -77,10 +77,10 @@ function ensurePreviewCameraVideo(path: string | null): HTMLVideoElement | null 
   disposePreviewCameraVideo();
 
   const video = document.createElement('video');
-  // forture:// is cross-origin to the app page; without CORS mode the
+  // framewright:// is cross-origin to the app page; without CORS mode the
   // frames taint the canvas and the WebGL preview can't upload them.
   video.crossOrigin = 'anonymous';
-  video.src = createFortureFileUrl(path);
+  video.src = createFramewrightFileUrl(path);
   video.preload = 'auto';
   video.muted = true;
   video.playsInline = true;

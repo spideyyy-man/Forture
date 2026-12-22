@@ -3,11 +3,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$SCRIPT_DIR/.."
-SRC_DIR="$ROOT/native/macos/FortureCapture/Sources/FortureCapture"
+SRC_DIR="$ROOT/native/macos/FramewrightCapture/Sources/FramewrightCapture"
 BIN_DIR="$ROOT/native/bin"
-MODULE_CACHE_DIR="${TMPDIR:-/tmp}/forture-clang-module-cache"
+MODULE_CACHE_DIR="${TMPDIR:-/tmp}/framewright-clang-module-cache"
 
-echo "==> Building FortureCapture Objective-C helper..."
+echo "==> Building FramewrightCapture Objective-C helper..."
 
 mkdir -p "$BIN_DIR"
 mkdir -p "$MODULE_CACHE_DIR"
@@ -27,8 +27,8 @@ clang \
   "$SRC_DIR/CaptureEngine.m" \
   "$SRC_DIR/EventMonitor.m" \
   "$SRC_DIR/main.m" \
-  -o "$BIN_DIR/FortureCapture"
+  -o "$BIN_DIR/FramewrightCapture"
 
-chmod +x "$BIN_DIR/FortureCapture"
+chmod +x "$BIN_DIR/FramewrightCapture"
 
-echo "==> Done. Binary at native/bin/FortureCapture"
+echo "==> Done. Binary at native/bin/FramewrightCapture"

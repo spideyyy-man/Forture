@@ -1,4 +1,4 @@
-# Forture Product Requirements Audit
+# Framewright Product Requirements Audit
 
 Last updated: 2026-12-12
 
@@ -6,7 +6,7 @@ This document reconciles the creator/streamer recording-and-editing product dire
 
 ## Product direction
 
-Forture should be a capable creator recording and editing studio with a low-friction default workflow. Advanced controls should be discoverable through progressive disclosure rather than forced into the recording flow. Recording must work with native OS capabilities and bundled dependencies; users must not need WSL or manually install developer infrastructure.
+Framewright should be a capable creator recording and editing studio with a low-friction default workflow. Advanced controls should be discoverable through progressive disclosure rather than forced into the recording flow. Recording must work with native OS capabilities and bundled dependencies; users must not need WSL or manually install developer infrastructure.
 
 ## Locked technical decisions
 

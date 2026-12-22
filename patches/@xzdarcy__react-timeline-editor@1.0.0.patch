@@ -39,7 +39,7 @@ index b48875e9ab04f3ec66c0224a92759d125b2be978..7b3d2be9a98b34d0e230eb15e2a7d7a5
 -          return;
 -        Q(A, !1);
 -      }
-+      // Forture patch: derive the left from where the pointer is (drag origin +
++      // Framewright patch: derive the left from where the pointer is (drag origin +
 +      // total pointer travel), then snap. Upstream stepped from the last, possibly
 +      // snapped, left and dropped the snap offset, so every snap guide the clip passed
 +      // left it further ahead of or behind the cursor.
@@ -79,7 +79,7 @@ index b48875e9ab04f3ec66c0224a92759d125b2be978..7b3d2be9a98b34d0e230eb15e2a7d7a5
        b && b(X);
      }, G = (U) => {
 -      const { dir: X, preWidth: Y, preLeft: Z } = U, ne = V.current ? m : c;
-+      // Forture patch: same pointer-anchored snapping as Se, for the dragged edge.
++      // Framewright patch: same pointer-anchored snapping as Se, for the dragged edge.
 +      const { dir: X, preWidth: Y, preLeft: Z } = U;
        if (X === "left") {
 -        if (Math.abs(I.current) >= ne) {
@@ -159,7 +159,7 @@ index b48875e9ab04f3ec66c0224a92759d125b2be978..7b3d2be9a98b34d0e230eb15e2a7d7a5
      )
    ] }) }) });
 +}, sfCursorHost = ({ cursorStore: s, ...i }) => {
-+  // Forture patch: the cursor subscribes to the cursor time itself, so
++  // Framewright patch: the cursor subscribes to the cursor time itself, so
 +  // moving it (setTime on every playback frame) redraws only the cursor.
 +  const [r, e] = wt(s.time);
 +  return Qe(() => {
@@ -177,7 +177,7 @@ index b48875e9ab04f3ec66c0224a92759d125b2be978..7b3d2be9a98b34d0e230eb15e2a7d7a5
    } = r;
 -  const P = Ae(k || new ta()), W = Ae(null), I = Ae(null), V = Ae(null), [x, j] = wt(c), [ie, te] = wt(ir), [Q, ce] = wt(ql), [de, he] = wt(!1), [pe, Se] = wt(Number.MAX_SAFE_INTEGER);
 +  const P = Ae(k || new ta()), W = Ae(null), I = Ae(null), V = Ae(null), [x, j] = wt(c), [ie, te] = wt(ir), sfCursor = Ae(null), [de, he] = wt(!1), [pe, Se] = wt(Number.MAX_SAFE_INTEGER);
-+  // Forture patch: the cursor time lives in a ref with subscribers instead of
++  // Framewright patch: the cursor time lives in a ref with subscribers instead of
 +  // state here. As state, every setTime re-rendered the whole timeline, every row
 +  // and clip included, once per playback frame.
 +  sfCursor.current || (sfCursor.current = { time: ql, subs: /* @__PURE__ */ new Set() });

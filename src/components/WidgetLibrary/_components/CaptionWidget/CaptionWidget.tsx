@@ -413,14 +413,14 @@ export const CaptionWidget = () => {
     if (!isTranscribingRef.current) {
       return;
     }
-    window.forture.cancelTranscription();
+    window.framewright.cancelTranscription();
     setIsTranscribing(false);
     setTranscribeStage(null);
     setCanShowDownload(false);
   }, [currentProjectId]);
 
   useEffect(() => {
-    const unsub = window.forture.onTranscribeProgress(({ stage, progress }) => {
+    const unsub = window.framewright.onTranscribeProgress(({ stage, progress }) => {
       setTranscribeStage(stage);
       setTranscribeProgress(progress);
     });
@@ -441,14 +441,14 @@ export const CaptionWidget = () => {
       return;
     }
 
-    const { cached } = await window.forture.getWhisperModelStatus(selectedModel);
+    const { cached } = await window.framewright.getWhisperModelStatus(selectedModel);
     setIsModelCached(cached);
     setIsTranscribing(true);
     setTranscribeProgress(0);
     setTranscribeStage('model-load');
 
     try {
-      const segments = await window.forture.transcribeAudio(
+      const segments = await window.framewright.transcribeAudio(
         recordingResult.filePath,
         selectedModel,
         'en',
@@ -476,7 +476,7 @@ export const CaptionWidget = () => {
   };
 
   const handleCancel = () => {
-    window.forture.cancelTranscription();
+    window.framewright.cancelTranscription();
     setIsTranscribing(false);
     setTranscribeStage(null);
   };

@@ -1,5 +1,5 @@
 import { invalidatePreview } from '../../pixi/previewInvalidation';
-import { createFortureFileUrl } from '../../forture-url';
+import { createFramewrightFileUrl } from '../../framewright-url';
 /**
  * Camera PIP effect — PixiJS implementation.
  *
@@ -95,10 +95,10 @@ function ensurePreviewCameraVideo(path: string | null): HTMLVideoElement | null 
   }
   disposePreviewCameraVideo();
   const video = document.createElement('video');
-  // forture:// is cross-origin to the app page; without CORS mode WebGL
+  // framewright:// is cross-origin to the app page; without CORS mode WebGL
   // refuses to upload the frames.
   video.crossOrigin = 'anonymous';
-  video.src = createFortureFileUrl(path);
+  video.src = createFramewrightFileUrl(path);
   video.preload = 'auto';
   video.muted = true;
   video.playsInline = true;
@@ -135,7 +135,7 @@ export const cameraPixiEffect: PixiEffect<CameraData> = {
   },
 
   setup(data, _allData, scene): PixiEffectUpdater {
-    window.forture.writeDiagnosticLog('camera-pixi.setup');
+    window.framewright.writeDiagnosticLog('camera-pixi.setup');
     const video = ensurePreviewCameraVideo(data.cameraPath);
 
     // ── Display objects ────────────────────────────────────────────────────

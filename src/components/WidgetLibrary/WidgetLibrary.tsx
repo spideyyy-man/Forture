@@ -156,7 +156,7 @@ export const WidgetLibrary = () => {
 
   // Forward scene mutations coming from the overlay window into the store
   useEffect(() => {
-    const unsub = window.forture.onSceneUpdatedFromOverlay(({ id, patch }) => {
+    const unsub = window.framewright.onSceneUpdatedFromOverlay(({ id, patch }) => {
       updateScene(id, patch);
     });
     return unsub;
@@ -249,7 +249,7 @@ export const WidgetLibrary = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
-                  onClick={() => void window.forture.takeScreenshot().catch(() => undefined)}
+                  onClick={() => void window.framewright.takeScreenshot().catch(() => undefined)}
                 >
                   <IconCamera size={11} style={{ position: 'relative', top: '-0.5px' }} />
                   <span>{t('takeScreenshot')}</span>
@@ -440,7 +440,7 @@ export const WidgetLibrary = () => {
         onStartRecording={() => {
           setCreateScenesOpen(false);
           localStorage.setItem(OVERLAY_SCENES_KEY, JSON.stringify(scenes));
-          window.forture.openSceneOverlay();
+          window.framewright.openSceneOverlay();
           void openNewRecording();
         }}
       />

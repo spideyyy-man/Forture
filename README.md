@@ -1,4 +1,4 @@
-# Forture
+# Framewright
 
 A screen recording and editing studio for macOS, Windows and Linux: record, add automatic
 zoom and cursor smoothing, edit on a timeline and export.

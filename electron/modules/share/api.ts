@@ -1,7 +1,7 @@
 import type { ShareContentType } from '../../../src/types/index';
 import type { PartTarget, UploadedPart } from './upload';
 
-/** A share link as Director returns it (forture/director#290). */
+/** A share link as Director returns it (framewright/director#290). */
 export interface DirectorShare {
   id: string;
   title: string;

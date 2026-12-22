@@ -17,12 +17,12 @@ export function useFeatureFlags(): FeatureFlags {
     let receivedChange = false;
 
     // Subscribe first, so a change pushed while the snapshot loads wins.
-    const unsubscribe = window.forture.onFeatureFlagsChanged((next) => {
+    const unsubscribe = window.framewright.onFeatureFlagsChanged((next) => {
       receivedChange = true;
       setFlags(next);
     });
 
-    void window.forture
+    void window.framewright
       .getFeatureFlags()
       .then((next) => {
         if (isMounted && !receivedChange) {

@@ -63,7 +63,7 @@ function buildIdleMenu(): Electron.Menu {
       ...shortcutLabel(accelerators.screenshot),
     },
     { label: 'Import Video', click: () => actionsRef?.onImportVideo() },
-    { label: 'Open Forture', click: showMainWindow },
+    { label: 'Open Framewright', click: showMainWindow },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
@@ -75,9 +75,9 @@ function buildRecordingMenu(onStop: () => void, stopKey?: string): Electron.Menu
     { type: 'separator' },
     { label: 'New Recording', enabled: false },
     { label: 'Take Screenshot', enabled: false },
-    { label: 'Open Forture', enabled: false },
+    { label: 'Open Framewright', enabled: false },
     { type: 'separator' },
-    { label: 'Quit Forture', click: () => app.quit() },
+    { label: 'Quit Framewright', click: () => app.quit() },
   ]);
 }
 
@@ -192,7 +192,7 @@ export function initAppTray(
   try {
     idleIcon = loadIcon();
     appTray = new Tray(idleIcon);
-    appTray.setToolTip('Forture');
+    appTray.setToolTip('Framewright');
     appTray.setContextMenu(buildIdleMenu());
     nativeTheme.on('updated', refreshTrayIcon);
     // On macOS left-click doesn't open the context menu automatically.
@@ -242,7 +242,7 @@ export function setAppTrayRecordingState(
       if (process.platform === 'darwin') {
         appTray?.setTitle(elapsed);
       }
-      appTray?.setToolTip(`Forture — Recording ${elapsed}`);
+      appTray?.setToolTip(`Framewright — Recording ${elapsed}`);
     };
 
     if (process.platform === 'linux' && idleIcon) {
@@ -257,7 +257,7 @@ export function setAppTrayRecordingState(
       appTray?.setImage(idleIcon);
     }
     appTray?.setTitle('');
-    appTray?.setToolTip('Forture');
+    appTray?.setToolTip('Framewright');
     appTray?.setContextMenu(buildIdleMenu());
   }
 }

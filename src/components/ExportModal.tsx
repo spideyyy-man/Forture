@@ -53,7 +53,7 @@ interface ExportModalProps {
 }
 
 const SETTINGS_STORAGE_KEY = EXPORT_SETTINGS_STORAGE_KEY;
-const LAST_EXPORT_DIR_STORAGE_KEY = 'forture.export.last-dir.v1';
+const LAST_EXPORT_DIR_STORAGE_KEY = 'framewright.export.last-dir.v1';
 
 function dirnameFromFilePath(filePath: string): string | null {
   const slashIdx = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
@@ -251,9 +251,9 @@ const ExportModal = ({
     let cancelled = false;
 
     const hydrateSuggestedPath = async () => {
-      const baseName = stripExt(recordingName.trim() || 'Forture Export');
+      const baseName = stripExt(recordingName.trim() || 'Framewright Export');
       const preferredDir = localStorage.getItem(LAST_EXPORT_DIR_STORAGE_KEY) ?? undefined;
-      const suggested = await window.forture.suggestExportPath(
+      const suggested = await window.framewright.suggestExportPath(
         baseName,
         settings.format,
         preferredDir || undefined,
@@ -279,7 +279,7 @@ const ExportModal = ({
     if (!open) {
       return;
     }
-    window.forture.checkFFmpegStatus().then(({ available }) => {
+    window.framewright.checkFFmpegStatus().then(({ available }) => {
       setFfmpegAvailable(available);
     });
   }, [open]);
@@ -292,7 +292,7 @@ const ExportModal = ({
     }
 
     let cancelled = false;
-    window.forture.checkFileExists(outputPath.trim()).then((exists) => {
+    window.framewright.checkFileExists(outputPath.trim()).then((exists) => {
       if (!cancelled) {
         setWillOverwrite(exists);
       }
@@ -304,9 +304,9 @@ const ExportModal = ({
   }, [outputPath, isExporting]);
 
   const handleBrowse = async () => {
-    const baseName = stripExt(recordingName.trim() || 'Forture Export');
+    const baseName = stripExt(recordingName.trim() || 'Framewright Export');
     const preferredDir = localStorage.getItem(LAST_EXPORT_DIR_STORAGE_KEY) ?? undefined;
-    const picked = await window.forture.pickExportPath(
+    const picked = await window.framewright.pickExportPath(
       baseName,
       settings.format,
       preferredDir || undefined,
@@ -406,7 +406,7 @@ const ExportModal = ({
                 size="md"
                 className="border-sf-border text-sf-secondary hover:text-sf-primary"
                 onClick={() =>
-                  void window.forture.revealExportInFolder(exportedPath).catch(() => undefined)
+                  void window.framewright.revealExportInFolder(exportedPath).catch(() => undefined)
                 }
               >
                 <IconFolderOpen size={14} />

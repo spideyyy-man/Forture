@@ -9,7 +9,7 @@ const openExternalUrl = vi.fn();
 
 beforeEach(() => {
   openExternalUrl.mockReset();
-  Object.defineProperty(window, 'forture', {
+  Object.defineProperty(window, 'framewright', {
     value: { openExternalUrl },
     writable: true,
     configurable: true,

@@ -37,7 +37,7 @@ type OnboardingHeroProps = {
   screenOn: boolean;
 };
 
-/** The picture at the top: a Mac screen with one piece of Forture on it per step. */
+/** The picture at the top: a Mac screen with one piece of Framewright on it per step. */
 export const OnboardingHero = ({
   step,
   language,
@@ -66,7 +66,7 @@ export const OnboardingHero = ({
         <img className="ob-wall" src={wallpaperSrc} alt="" style={{ transform: FRAMING[step] }} />
         <div className="ob-notch" />
         <div className="ob-menubar">
-          <b>Forture</b>
+          <b>Framewright</b>
           <span>{clock}</span>
         </div>
 
@@ -102,7 +102,7 @@ export const OnboardingHero = ({
             <div className="ob-settings-cap">{t('scene_screenRecordingCaption')}</div>
             <div className="ob-settings-app">
               <img src={appIconSrc} alt="" />
-              <span>Forture</span>
+              <span>Framewright</span>
               <span className="ob-mini-switch" data-on={screenOn}>
                 <i />
               </span>

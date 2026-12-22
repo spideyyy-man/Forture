@@ -45,7 +45,7 @@ else
 fi
 version="${BASH_REMATCH[1]}"
 
-prefix="${R2_RELEASE_PREFIX:-forture}"
+prefix="${R2_RELEASE_PREFIX:-framewright}"
 if ! is_safe_path_component "$prefix"; then
   echo "R2_RELEASE_PREFIX is invalid." >&2
   exit 1

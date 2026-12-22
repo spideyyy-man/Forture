@@ -355,7 +355,7 @@ describe('recording service: X11 pause/resume', () => {
     expect(concatLists[0]).toMatch(/outpoint \d+\.\d{6}\n/);
     expect(concatLists[0]).toContain(`file '${outputPathOf(captureProcs[1])}'`);
     expect(result.filePath).toBe(concatArgs[concatArgs.length - 1]);
-    expect(result.filePath).toMatch(/forture-joined-.*\.mp4$/);
+    expect(result.filePath).toMatch(/framewright-joined-.*\.mp4$/);
     expect(isRecordingBusy()).toBe(false);
   });
 

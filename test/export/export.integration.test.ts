@@ -16,7 +16,7 @@ const processTree = require('../../shared/process-tree.js');
 const ROOT = path.resolve(__dirname, '../..');
 const MANIFEST_DIR = path.join(ROOT, 'test/fixtures/export/manifests');
 // Software WebGL (GPU-less CI) renders several times slower.
-const EXPORT_HARNESS_TIMEOUT_MS = process.env.FORTURE_SOFTWARE_GL === '1' ? 600_000 : 180_000;
+const EXPORT_HARNESS_TIMEOUT_MS = process.env.FRAMEWRIGHT_SOFTWARE_GL === '1' ? 600_000 : 180_000;
 let ffmpegPath = 'ffmpeg';
 let ffprobePath = 'ffprobe';
 
@@ -121,9 +121,10 @@ function launchHarnessProcess(
       CI: '1',
       // Development builds turn every feature flag on; test what release builds
       // ship unless the run asks otherwise.
-      FORTURE_FEATURE_FAST_EXPORT_EDGES: process.env.FORTURE_FEATURE_FAST_EXPORT_EDGES ?? '0',
-      FORTURE_EXPORT_TEST_MANIFEST: manifestPath,
-      FORTURE_EXPORT_TEST_RESULT: resultPath,
+      FRAMEWRIGHT_FEATURE_FAST_EXPORT_EDGES:
+        process.env.FRAMEWRIGHT_FEATURE_FAST_EXPORT_EDGES ?? '0',
+      FRAMEWRIGHT_EXPORT_TEST_MANIFEST: manifestPath,
+      FRAMEWRIGHT_EXPORT_TEST_RESULT: resultPath,
       ...env,
     },
     detached: true,
@@ -340,7 +341,7 @@ async function runHarnessScenario(
   stderr: string;
 }> {
   const manifest = await readManifest(manifestFileName);
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), `forture-export-${manifest.id}-`));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), `framewright-export-${manifest.id}-`));
   const manifestPath = path.resolve(MANIFEST_DIR, manifestFileName);
   const resultPath = path.join(tempDir, 'result.json');
   const launch = launchHarnessProcess(manifestPath, resultPath, env);
@@ -423,8 +424,8 @@ beforeAll(async () => {
   await runProcess(
     'script',
     process.platform === 'darwin'
-      ? ['-q', '/dev/null', '/bin/echo', 'forture-export']
-      : ['-qefc', 'echo forture-export', '/dev/null'],
+      ? ['-q', '/dev/null', '/bin/echo', 'framewright-export']
+      : ['-qefc', 'echo framewright-export', '/dev/null'],
     {
       cwd: ROOT,
       timeoutMs: 15_000,
@@ -495,7 +496,7 @@ describe.sequential('export integration', () => {
 
       // Speed budgets assume a GPU; with software WebGL (GPU-less CI) only the
       // result is checked.
-      const softwareGl = process.env.FORTURE_SOFTWARE_GL === '1';
+      const softwareGl = process.env.FRAMEWRIGHT_SOFTWARE_GL === '1';
       if (manifest.expected.maxElapsedMs != null && !softwareGl) {
         expect(result.elapsedMs).toBeLessThanOrEqual(manifest.expected.maxElapsedMs);
       }
@@ -520,7 +521,7 @@ describe.sequential('export integration', () => {
       const manifest = await readManifest(name);
       // The same project with no Motion, written beside its output so the
       // recording path is absolute.
-      const controlDir = await fs.mkdtemp(path.join(os.tmpdir(), 'forture-export-control-'));
+      const controlDir = await fs.mkdtemp(path.join(os.tmpdir(), 'framewright-export-control-'));
       const controlPath = path.join(controlDir, 'control.json');
       await fs.writeFile(
         controlPath,
@@ -554,10 +555,11 @@ describe.sequential('export integration', () => {
   it.each(['mp4-camera.json', 'mp4-aspect-4x3.json'])(
     'smooths edges without canvas MSAA and gives the same picture (%s)',
     async (name) => {
-      const msaa = (await runHarnessScenario(name, { FORTURE_FEATURE_FAST_EXPORT_EDGES: '0' }))
+      const msaa = (await runHarnessScenario(name, { FRAMEWRIGHT_FEATURE_FAST_EXPORT_EDGES: '0' }))
         .result.outputPath as string;
-      const shader = (await runHarnessScenario(name, { FORTURE_FEATURE_FAST_EXPORT_EDGES: '1' }))
-        .result.outputPath as string;
+      const shader = (
+        await runHarnessScenario(name, { FRAMEWRIGHT_FEATURE_FAST_EXPORT_EDGES: '1' })
+      ).result.outputPath as string;
       // Only edges differ, by under a pixel: about 0.2 grey levels on average.
       // A missing or misplaced clip differs by tens.
       for (const time of [0.5, 1.5, 2.5]) {

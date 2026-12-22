@@ -1,6 +1,6 @@
 import type { FeatureFlags } from '../../../src/types/index';
 
-/** The PostHog flag that turns on Forture Director sign-in and share links. */
+/** The PostHog flag that turns on Framewright Director sign-in and share links. */
 export const DIRECTOR_SHARING_FLAG = 'director-sharing';
 /** The PostHog flag that turns on chunked export and background prerendering. */
 export const CHUNKED_EXPORT_FLAG = 'chunked-export';
@@ -22,8 +22,8 @@ const NAMES = Object.keys(FEATURE_FLAG_KEYS) as (keyof FeatureFlags)[];
 export interface FeatureFlagsDeps {
   isPackaged: boolean;
   /**
-   * Per flag, from FORTURE_FEATURE_<NAME> (e.g.
-   * FORTURE_FEATURE_DIRECTOR_SHARING): '1' forces it on, '0' off.
+   * Per flag, from FRAMEWRIGHT_FEATURE_<NAME> (e.g.
+   * FRAMEWRIGHT_FEATURE_DIRECTOR_SHARING): '1' forces it on, '0' off.
    */
   overrides: Partial<Record<keyof FeatureFlags, string | undefined>>;
   /** PostHog's answer for a flag; null when there's no answer to be had. */

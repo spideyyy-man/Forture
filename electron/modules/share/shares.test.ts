@@ -31,7 +31,7 @@ const share = (over: Partial<DirectorShare> = {}): DirectorShare => ({
   id: 'sh1',
   title: 'Demo',
   status: 'live',
-  watchUrl: 'https://director.forture.invalid/s/sh1',
+  watchUrl: 'https://director.framewright.invalid/s/sh1',
   expiresAt: '2026-12-06T10:00:00.000Z',
   sizeBytes: 25,
   durationS: 30,
@@ -162,13 +162,13 @@ describe('share manager', () => {
       { partNumber: 2, etag: '"e2"' },
       { partNumber: 3, etag: '"e3"' },
     ]);
-    expect(clipboard).toHaveBeenCalledWith('https://director.forture.invalid/s/sh1');
+    expect(clipboard).toHaveBeenCalledWith('https://director.framewright.invalid/s/sh1');
     expect(result).toMatchObject({
       status: 'done',
       copied: true,
       link: {
         shareId: 'sh1',
-        watchUrl: 'https://director.forture.invalid/s/sh1',
+        watchUrl: 'https://director.framewright.invalid/s/sh1',
         expiresAt: '2026-12-06T10:00:00.000Z',
         status: 'live',
       },
@@ -476,7 +476,7 @@ describe('share manager', () => {
 
   it.each([
     'javascript:alert(1)',
-    'http://director.forture.invalid/s/sh1',
+    'http://director.framewright.invalid/s/sh1',
     'file:///etc/passwd',
     'smb://host/share',
     'not a url',
@@ -551,7 +551,7 @@ describe('share manager', () => {
     const saved = {
       shareId: 'old',
       title: 'Old',
-      watchUrl: 'https://director.forture.invalid/s/old',
+      watchUrl: 'https://director.framewright.invalid/s/old',
       expiresAt: null,
       status: 'live' as const,
       sharedAt: '2026-11-01T10:00:00.000Z',
@@ -739,7 +739,7 @@ describe('share manager', () => {
       await store.setLink('p2', {
         shareId: 'b1',
         title: 'Theirs',
-        watchUrl: 'https://director.forture.invalid/s/b1',
+        watchUrl: 'https://director.framewright.invalid/s/b1',
         expiresAt: null,
         status: 'live',
         sharedAt: null,
@@ -911,7 +911,7 @@ describe('share manager', () => {
       await manager.share(REQUEST);
       clipboard.mockClear();
       expect(await manager.copyLink('p1')).toBe(true);
-      expect(clipboard).toHaveBeenCalledWith('https://director.forture.invalid/s/sh1');
+      expect(clipboard).toHaveBeenCalledWith('https://director.framewright.invalid/s/sh1');
       expect(await manager.copyLink('nope')).toBe(false);
     });
 

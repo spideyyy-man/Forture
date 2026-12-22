@@ -103,7 +103,7 @@ export function showSystemWarning(message: string): void {
   }
 
   new Notification({
-    title: 'Forture',
+    title: 'Framewright',
     body: message,
   }).show();
 }
@@ -407,7 +407,7 @@ export async function saveScreenshot(png: Uint8Array): Promise<string> {
     throw new Error('Not a PNG image');
   }
   const picturesPath = app.getPath('pictures');
-  const dir = path.join(picturesPath, 'Forture');
+  const dir = path.join(picturesPath, 'Framewright');
   await fs.mkdir(dir, { recursive: true });
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);

@@ -156,7 +156,7 @@ export function useExportPrerender(enabled: boolean): void {
       const next = inUse ? PRERENDER_ACTIVE_DUTY_CYCLE : PRERENDER_IDLE_DUTY_CYCLE;
       if (next !== dutyCycle) {
         dutyCycle = next;
-        window.forture.setExportPrerenderPace(next);
+        window.framewright.setExportPrerenderPace(next);
       }
       if (inUse && !drawing) {
         idleTimer = setTimeout(updatePace, PRERENDER_IDLE_SETTLE_MS - stillFor);
@@ -183,7 +183,7 @@ export function useExportPrerender(enabled: boolean): void {
 
     const stop = () => {
       if (running) {
-        void window.forture.stopExportPrerender().catch(() => undefined);
+        void window.framewright.stopExportPrerender().catch(() => undefined);
       }
     };
 
@@ -205,7 +205,7 @@ export function useExportPrerender(enabled: boolean): void {
       running = true;
       try {
         try {
-          if (!(await window.forture.canPrerenderOnPower())) {
+          if (!(await window.framewright.canPrerenderOnPower())) {
             usePrerenderStore.setState({ blocked: true });
             return;
           }
@@ -222,7 +222,7 @@ export function useExportPrerender(enabled: boolean): void {
           return;
         }
         usePrerenderStore.setState({ settingsKey: prerenderSettingsKey(stored), blocked: false });
-        await window.forture.startExportPrerender({
+        await window.framewright.startExportPrerender({
           ...prepared.params,
           workspaceId: '',
           jobId: `prerender-${Date.now()}`,
@@ -273,12 +273,12 @@ export function useExportPrerender(enabled: boolean): void {
         schedule(PRERENDER_EDIT_DELAY_MS);
       }
     });
-    const unsubscribeStatus = window.forture.onPrerenderStatus((status) => {
+    const unsubscribeStatus = window.framewright.onPrerenderStatus((status) => {
       usePrerenderStore.setState({ status });
     });
     // Plugged in or out, or the battery crossed 30%. The main process stops a
     // running pre-render itself when power no longer allows it.
-    const unsubscribePower = window.forture.onPrerenderPowerChanged((allowed) => {
+    const unsubscribePower = window.framewright.onPrerenderPowerChanged((allowed) => {
       if (allowed) {
         if (usePrerenderStore.getState().blocked) {
           usePrerenderStore.setState({ blocked: false });

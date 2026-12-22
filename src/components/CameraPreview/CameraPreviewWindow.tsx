@@ -8,7 +8,7 @@ export const CameraPreviewWindow = () => {
     let cancelled = false;
 
     const start = async () => {
-      const deviceId = await window.forture.getCameraPreviewDeviceId();
+      const deviceId = await window.framewright.getCameraPreviewDeviceId();
       if (cancelled) {
         return;
       }
@@ -47,7 +47,7 @@ export const CameraPreviewWindow = () => {
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
-      window.forture.writeDiagnosticLog('camera-preview.pointerdown', {
+      window.framewright.writeDiagnosticLog('camera-preview.pointerdown', {
         clientX: e.clientX,
         clientY: e.clientY,
         screenX: window.screenX,
@@ -56,7 +56,7 @@ export const CameraPreviewWindow = () => {
       });
     };
     const onPointerMove = (e: PointerEvent) => {
-      window.forture.writeDiagnosticLog('camera-preview.pointermove', {
+      window.framewright.writeDiagnosticLog('camera-preview.pointermove', {
         clientX: e.clientX,
         clientY: e.clientY,
         screenX: window.screenX,
@@ -64,7 +64,7 @@ export const CameraPreviewWindow = () => {
       });
     };
     const onMouseDown = (e: MouseEvent) => {
-      window.forture.writeDiagnosticLog('camera-preview.mousedown', {
+      window.framewright.writeDiagnosticLog('camera-preview.mousedown', {
         clientX: e.clientX,
         clientY: e.clientY,
         buttons: e.buttons,

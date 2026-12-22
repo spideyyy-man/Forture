@@ -1,7 +1,7 @@
 import path from 'node:path';
 import log from 'electron-log/main';
 
-const LOG_FILE_NAME = 'forture.log';
+const LOG_FILE_NAME = 'framewright.log';
 
 const ANSI = {
   reset: '\x1b[0m',

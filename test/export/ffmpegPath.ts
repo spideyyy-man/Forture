@@ -40,7 +40,7 @@ async function canAccess(filePath: string | null | undefined): Promise<boolean> 
 }
 
 export async function resolveTestFFmpegPath(): Promise<string> {
-  const overridePath = process.env.FORTURE_FFMPEG_PATH?.trim();
+  const overridePath = process.env.FRAMEWRIGHT_FFMPEG_PATH?.trim();
   const candidates = [
     overridePath,
     getBundledFFmpegCandidate(),
@@ -69,6 +69,6 @@ export async function resolveTestFFmpegPath(): Promise<string> {
   }
 
   throw new Error(
-    'FFmpeg not found. Run the download:ffmpeg:<platform> / build:ffmpeg:macos script, install a system FFmpeg, or set FORTURE_FFMPEG_PATH.',
+    'FFmpeg not found. Run the download:ffmpeg:<platform> / build:ffmpeg:macos script, install a system FFmpeg, or set FRAMEWRIGHT_FFMPEG_PATH.',
   );
 }

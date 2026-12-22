@@ -64,7 +64,7 @@ const formatBytes = (bytes: number): string =>
 export const OnboardingWindow = () => {
   const { t } = useTranslation('onboarding');
   const { t: tCommon } = useTranslation('common');
-  const api = window.forture;
+  const api = window.framewright;
 
   const [ready, setReady] = useState(false);
   const [still, setStill] = useState(true);

@@ -7,7 +7,7 @@
 > per the Phase 8 test matrix, the optional native Linux helper
 > (Phase 3 Option B), and an AppImage maker.
 
-Goal: ship a Linux-ready Forture build (deb / rpm / AppImage / zip) whose
+Goal: ship a Linux-ready Framewright build (deb / rpm / AppImage / zip) whose
 recording pipeline works on **both Linux display systems**:
 
 - **X11** — the legacy display server. Apps can grab the screen directly
@@ -131,7 +131,7 @@ step), capture FPS subject to compositor throttling.
 
 ### Option B (later, for parity): native Linux helper
 
-A `native/linux/FortureCapture` binary (C++ / Rust) speaking
+A `native/linux/FramewrightCapture` binary (C++ / Rust) speaking
 xdg-desktop-portal (`org.freedesktop.portal.ScreenCast`) + PipeWire directly,
 encoding via FFmpeg libs — mirroring the mac (ScreenCaptureKit) and win
 (WGC/Media Foundation) helpers, including the stdout JSON cursor-event
@@ -145,7 +145,7 @@ uiohook cannot see global input on Wayland. Strategy, in order:
 1. **PipeWire embedded cursor metadata** — request cursor mode "metadata" in
    the portal session; Option B can emit cursor positions from it. For
    Option A, Chromium composites the cursor into the video
-   (cursor mode "embedded") — so recordings show the cursor but Forture
+   (cursor mode "embedded") — so recordings show the cursor but Framewright
    gets no event stream.
 2. **Graceful degradation (v1)**: on Wayland, record with the cursor
    composited into the video, disable auto-zoom/cursor-effects features
@@ -177,7 +177,7 @@ uiohook cannot see global input on Wayland. Strategy, in order:
 1. **extraResources** (`:73-77`): only unshift the native helper on
    mac/win — on Linux there is none (until Option B). Currently packaging on
    Linux would fail or stage a stale mac binary.
-2. **Icon**: generate `build/icons/forture.png` (512×512; deb/rpm want
+2. **Icon**: generate `build/icons/framewright.png` (512×512; deb/rpm want
    PNG, not icns/ico) + a `scripts/build-linux-app-icon.sh`; point
    `appIconPath` at it when `process.platform === 'linux'` and pass it to
    the makers.

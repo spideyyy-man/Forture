@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   // React does not send caught errors to window 'error', so report them here.
   componentDidCatch(error: Error, info: ErrorInfo) {
-    window.forture.writeDiagnosticLog('renderer.error', {
+    window.framewright.writeDiagnosticLog('renderer.error', {
       message: error.message,
       stack: error.stack,
       componentStack: info.componentStack,

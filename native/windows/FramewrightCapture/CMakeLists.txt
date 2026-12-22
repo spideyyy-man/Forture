@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FortureCapture LANGUAGES CXX)
+project(FramewrightCapture LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,7 +9,7 @@ if(NOT CMAKE_SYSTEM_VERSION)
   set(CMAKE_SYSTEM_VERSION "10.0.19041.0")
 endif()
 
-add_executable(FortureCapture
+add_executable(FramewrightCapture
     src/main.cpp
     src/CaptureEngine.cpp
     src/EventMonitor.cpp
@@ -18,7 +18,7 @@ add_executable(FortureCapture
 # ── C++/WinRT headers ─────────────────────────────────────────────────────────
 # The Windows SDK ships C++/WinRT projections under Include\<sdk>\cppwinrt.
 # CMake's find_package doesn't cover this; we set it via compile options.
-target_compile_options(FortureCapture PRIVATE
+target_compile_options(FramewrightCapture PRIVATE
     /W3
     /WX-
     /permissive-
@@ -30,7 +30,7 @@ target_compile_options(FortureCapture PRIVATE
     /utf-8
 )
 
-target_link_libraries(FortureCapture PRIVATE
+target_link_libraries(FramewrightCapture PRIVATE
     d3d11.lib
     dxgi.lib
     mf.lib
@@ -46,11 +46,11 @@ target_link_libraries(FortureCapture PRIVATE
 )
 
 # ── Static CRT (no VC++ Redist dependency) ────────────────────────────────────
-set_property(TARGET FortureCapture PROPERTY
+set_property(TARGET FramewrightCapture PROPERTY
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # ── Output directly into native/bin/win32-x64 ─────────────────────────────────
-set_target_properties(FortureCapture PROPERTIES
+set_target_properties(FramewrightCapture PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE
         "${CMAKE_SOURCE_DIR}/../../bin/win32-x64"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG

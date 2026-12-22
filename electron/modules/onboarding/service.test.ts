@@ -29,7 +29,7 @@ describe('onboarding service', () => {
   let userData: string;
 
   beforeEach(() => {
-    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'forture-onboarding-'));
+    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'framewright-onboarding-'));
     electronMock.app.getPath.mockReturnValue(userData);
     installState.existing = false;
   });

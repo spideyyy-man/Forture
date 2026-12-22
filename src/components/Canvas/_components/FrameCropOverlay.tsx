@@ -1,4 +1,4 @@
-import { createFortureFileUrl } from 'src/lib/forture-url';
+import { createFramewrightFileUrl } from 'src/lib/framewright-url';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import {
@@ -331,7 +331,7 @@ export const FrameCropOverlay = ({
         >
           <video
             ref={overlayVideoRef}
-            src={createFortureFileUrl(recordingResult.filePath)}
+            src={createFramewrightFileUrl(recordingResult.filePath)}
             className="pointer-events-none absolute inset-0 h-full w-full object-contain"
             muted
             preload="metadata"
@@ -416,7 +416,7 @@ export const FrameCropOverlay = ({
       >
         <video
           ref={overlayVideoRef}
-          src={createFortureFileUrl(recordingResult.filePath)}
+          src={createFramewrightFileUrl(recordingResult.filePath)}
           className="pointer-events-none absolute inset-0 h-full w-full object-contain"
           muted
           preload="metadata"

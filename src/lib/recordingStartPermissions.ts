@@ -1,16 +1,16 @@
 import type { StartupPermission, StartupPermissionStatus } from '../types';
 
 export const SCREEN_RECORDING_PERMISSION_REQUIRED_MESSAGE =
-  'Screen Recording permission is required before you start. System Settings has been opened. After enabling it, quit and reopen Forture.';
+  'Screen Recording permission is required before you start. System Settings has been opened. After enabling it, quit and reopen Framewright.';
 
 export const ACCESSIBILITY_PERMISSION_REQUIRED_MESSAGE =
-  'Accessibility permission is required for cursor tracking. Approve the macOS prompt, then quit and reopen Forture.';
+  'Accessibility permission is required for cursor tracking. Approve the macOS prompt, then quit and reopen Framewright.';
 
 export const SCREEN_RECORDING_PERMISSION_RESTART_REQUIRED_MESSAGE =
-  'Screen Recording permission is still pending. Quit and reopen Forture if it is already enabled in System Settings.';
+  'Screen Recording permission is still pending. Quit and reopen Framewright if it is already enabled in System Settings.';
 
 export const ACCESSIBILITY_PERMISSION_RESTART_REQUIRED_MESSAGE =
-  'Accessibility permission is still pending. Quit and reopen Forture if it is already enabled in System Settings.';
+  'Accessibility permission is still pending. Quit and reopen Framewright if it is already enabled in System Settings.';
 
 export interface RecordingStartPermissionAPI {
   requestScreenAccess: () => Promise<StartupPermissionStatus>;

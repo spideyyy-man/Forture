@@ -30,7 +30,7 @@ export const DisplayPicker = () => {
 
   useEffect(() => {
     let cancelled = false;
-    void window.forture
+    void window.framewright
       .getDisplayPickerTarget()
       .then((value) => {
         if (!cancelled) {
@@ -45,13 +45,13 @@ export const DisplayPicker = () => {
   }, []);
 
   const pick = useCallback(() => {
-    void window.forture.confirmDisplayPick();
+    void window.framewright.confirmDisplayPick();
   }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        window.forture.cancelDisplayPick();
+        window.framewright.cancelDisplayPick();
         return;
       }
       if (event.key === 'Enter') {
@@ -60,7 +60,7 @@ export const DisplayPicker = () => {
       }
       const number = Number.parseInt(event.key, 10);
       if (Number.isInteger(number) && number >= 1 && number <= displayCountRef.current) {
-        void window.forture.confirmDisplayPick(number);
+        void window.framewright.confirmDisplayPick(number);
       }
     };
     window.addEventListener('keydown', onKeyDown);

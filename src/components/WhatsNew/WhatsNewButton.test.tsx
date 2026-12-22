@@ -20,7 +20,7 @@ const getAppVersion = vi.fn();
 beforeEach(() => {
   getAppVersion.mockReset();
   releasesMock.mockReturnValue(DEFAULT_RELEASES);
-  Object.defineProperty(window, 'forture', {
+  Object.defineProperty(window, 'framewright', {
     value: { getAppVersion },
     writable: true,
     configurable: true,

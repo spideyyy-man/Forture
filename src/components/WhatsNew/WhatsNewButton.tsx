@@ -23,7 +23,7 @@ export const WhatsNewButton = () => {
   const [open, setOpen] = useState(false);
 
   const handleOpen = async () => {
-    const version = await window.forture.getAppVersion().catch(() => null);
+    const version = await window.framewright.getAppVersion().catch(() => null);
     const releases = releaseForVersion(version);
     if (releases.length > 0) {
       setReleases(releases);

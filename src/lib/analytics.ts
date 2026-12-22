@@ -1,6 +1,6 @@
 /**
  * Renderer-side analytics helper.
- * Wraps window.forture.trackEvent for use in React components.
+ * Wraps window.framewright.trackEvent for use in React components.
  * All events are forwarded to the main process and sent to PostHog.
  */
 
@@ -37,7 +37,7 @@ function posthogChunkIds(): Record<string, string> | undefined {
 export function captureException(error: unknown, properties?: Record<string, unknown>): void {
   try {
     const chunkIds = posthogChunkIds();
-    window.forture.captureException(
+    window.framewright.captureException(
       { ...serializeError(error), ...(chunkIds && { chunkIds }) },
       {
         source: 'renderer',
@@ -51,7 +51,7 @@ export function captureException(error: unknown, properties?: Record<string, unk
 
 export function submitFeedback(feedback: FeedbackSubmission): void {
   try {
-    window.forture.submitFeedback(feedback);
+    window.framewright.submitFeedback(feedback);
   } catch {
     // Silently ignore — analytics must never break the app.
   }
@@ -59,7 +59,7 @@ export function submitFeedback(feedback: FeedbackSubmission): void {
 
 export function trackEvent(event: string, properties?: Record<string, unknown>): void {
   try {
-    window.forture.trackEvent(event, properties);
+    window.framewright.trackEvent(event, properties);
   } catch {
     // Silently ignore — analytics must never break the app.
   }
@@ -67,7 +67,7 @@ export function trackEvent(event: string, properties?: Record<string, unknown>):
 
 export function identifyUser(profile: { name?: string; email?: string }): void {
   try {
-    window.forture.identifyUser(profile);
+    window.framewright.identifyUser(profile);
   } catch {
     // Silently ignore — analytics must never break the app.
   }

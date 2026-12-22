@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AreaSelector } from './AreaSelector';
 
-const forture = {
+const framewright = {
   confirmAreaSelection: vi.fn().mockResolvedValue(undefined),
   cancelAreaSelection: vi.fn(),
   getAreaSelectorStill: vi.fn().mockResolvedValue(null),
@@ -10,8 +10,8 @@ const forture = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.defineProperty(window, 'forture', {
-    value: forture,
+  Object.defineProperty(window, 'framewright', {
+    value: framewright,
     configurable: true,
     writable: true,
   });
@@ -35,7 +35,7 @@ describe('AreaSelector', () => {
   it('takes the whole screen on Enter when nothing is selected', () => {
     render(<AreaSelector purpose="screenshot" />);
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(forture.confirmAreaSelection).toHaveBeenCalledWith({
+    expect(framewright.confirmAreaSelection).toHaveBeenCalledWith({
       x: 0,
       y: 0,
       width: window.innerWidth,
@@ -46,7 +46,7 @@ describe('AreaSelector', () => {
   it('does not start a full-screen recording on Enter', () => {
     render(<AreaSelector />);
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(forture.confirmAreaSelection).not.toHaveBeenCalled();
+    expect(framewright.confirmAreaSelection).not.toHaveBeenCalled();
   });
 
   it('moves a drawn selection with the arrow keys before confirming it', () => {
@@ -60,7 +60,7 @@ describe('AreaSelector', () => {
     fireEvent.keyDown(window, { key: 'ArrowDown', shiftKey: true });
     fireEvent.keyDown(window, { key: 'Enter' });
 
-    expect(forture.confirmAreaSelection).toHaveBeenCalledWith({
+    expect(framewright.confirmAreaSelection).toHaveBeenCalledWith({
       x: 101,
       y: 110,
       width: 200,
@@ -71,11 +71,11 @@ describe('AreaSelector', () => {
   it('cancels on Escape', () => {
     render(<AreaSelector purpose="screenshot" />);
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(forture.cancelAreaSelection).toHaveBeenCalledOnce();
+    expect(framewright.cancelAreaSelection).toHaveBeenCalledOnce();
   });
 
   it('on Wayland, draws on a still of the picked screen and answers in its pixels', async () => {
-    forture.getAreaSelectorStill.mockResolvedValueOnce({
+    framewright.getAreaSelectorStill.mockResolvedValueOnce({
       dataUrl: 'data:image/png;base64,AA==',
       width: 2560,
       height: 1440,
@@ -85,7 +85,7 @@ describe('AreaSelector', () => {
 
     // Nothing drawn: Enter takes the whole still, not the window it is shown in.
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(forture.confirmAreaSelection).toHaveBeenCalledWith({
+    expect(framewright.confirmAreaSelection).toHaveBeenCalledWith({
       x: 0,
       y: 0,
       width: 2560,
@@ -94,7 +94,7 @@ describe('AreaSelector', () => {
   });
 
   it('on Wayland, records an area drawn on a still of the picked screen, in its pixels', async () => {
-    forture.getAreaSelectorStill.mockResolvedValueOnce({
+    framewright.getAreaSelectorStill.mockResolvedValueOnce({
       dataUrl: 'data:image/png;base64,AA==',
       width: window.innerWidth * 2,
       height: window.innerHeight * 2,
@@ -109,7 +109,7 @@ describe('AreaSelector', () => {
     fireEvent.mouseUp(surface, { clientX: 300, clientY: 200 });
     fireEvent.click(screen.getByRole('button', { name: 'Start Recording' }));
 
-    expect(forture.confirmAreaSelection).toHaveBeenCalledWith({
+    expect(framewright.confirmAreaSelection).toHaveBeenCalledWith({
       x: 200,
       y: 200,
       width: 400,

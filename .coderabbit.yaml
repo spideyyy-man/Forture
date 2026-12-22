@@ -26,7 +26,7 @@ reviews:
       instructions: >-
         Actions must stay pinned to a full commit SHA. Flag
         pull_request_target, secrets reachable from fork PRs, and release
-        jobs missing the forture repository_owner guard.
+        jobs missing the framewright repository_owner guard.
 
 chat:
   auto_reply: true

@@ -74,14 +74,14 @@ const parseByteRange = (rangeHeader: string, fileSize: number): ParsedByteRange 
   };
 };
 
-const decodeFortureFilePath = (urlString: string): string | null => {
+const decodeFramewrightFilePath = (urlString: string): string | null => {
   const { hostname, pathname } = new URL(urlString);
   const encodedPath = pathname.startsWith('/') ? pathname.slice(1) : pathname;
   const host = hostname.toLowerCase();
   const legacyWindowsHost = /^local([a-z])$/.exec(host);
 
   // Legacy Windows form: the drive letter was parsed into the hostname,
-  // e.g. forture://localc/Users/... → C:\Users\...
+  // e.g. framewright://localc/Users/... → C:\Users\...
   if (legacyWindowsHost) {
     const driveLetter = legacyWindowsHost[1].toUpperCase();
     const windowsPath = decodeURIComponent(pathname).replace(/\//g, '\\');
@@ -106,12 +106,12 @@ const decodeFortureFilePath = (urlString: string): string | null => {
 };
 
 export const __testing = {
-  decodeFortureFilePath,
+  decodeFramewrightFilePath,
   parseByteRange,
 };
 
 // App pages are file:// (packaged) or the Vite dev server, so every
-// forture:// request is cross-origin. Chromium (Electron 45+) blocks those
+// framewright:// request is cross-origin. Chromium (Electron 45+) blocks those
 // fetches, and WebGL uploads of the media, unless the scheme is CORS-enabled
 // and responses allow the origin. Only the app's own origins are allowed, so
 // a foreign page can't read local files through this scheme.
@@ -129,7 +129,7 @@ const corsHeadersFor = (
 export const registerSchemePrivileges = (): void => {
   protocol.registerSchemesAsPrivileged([
     {
-      scheme: 'forture',
+      scheme: 'framewright',
       privileges: {
         secure: true,
         standard: true,
@@ -145,11 +145,11 @@ export const registerSchemePrivileges = (): void => {
 // literal "null", which a sandboxed iframe also sends; the navigation guards
 // keep foreign pages out of app windows so that can't be abused.
 export const registerProtocols = (trustedOrigins: readonly string[]): void => {
-  // Serve local files via forture://local/<encoded absolute-path>
+  // Serve local files via framewright://local/<encoded absolute-path>
   // Range requests are handled so Chromium can seek video.
-  protocol.handle('forture', (req) => {
+  protocol.handle('framewright', (req) => {
     const corsHeaders = corsHeadersFor(req, trustedOrigins);
-    const filePath = decodeFortureFilePath(req.url);
+    const filePath = decodeFramewrightFilePath(req.url);
     if (!filePath) {
       return new Response('Bad request', { status: 400, headers: corsHeaders });
     }

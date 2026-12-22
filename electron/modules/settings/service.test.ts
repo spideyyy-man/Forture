@@ -25,7 +25,7 @@ describe('settings service', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'forture-settings-'));
+    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'framewright-settings-'));
     electronMock.app.getPath.mockReturnValue(userData);
   });
 

@@ -66,7 +66,7 @@ export async function runIngestJob(opts: IngestOptions): Promise<string> {
     return inputPath;
   }
 
-  const outPath = path.join(app.getPath('temp'), `forture-ingest-${randomUUID()}.webm`);
+  const outPath = path.join(app.getPath('temp'), `framewright-ingest-${randomUUID()}.webm`);
 
   log.info('[ingest] running delogo on', inputPath, '→', outPath);
   log.info('[ingest] filter segments:', filter.split(',').length);

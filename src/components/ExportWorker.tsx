@@ -15,9 +15,9 @@ const ExportWorker = () => {
   useEffect(() => {
     // Subscribe to capture params, then signal readiness so the main process
     // sends CAPTURE_PARAMS only after this listener is guaranteed to be live.
-    const unsubscribeParams = window.forture.onCaptureParams((params: CaptureWindowParams) => {
+    const unsubscribeParams = window.framewright.onCaptureParams((params: CaptureWindowParams) => {
       const controller = new AbortController();
-      const unsubscribeAbort = window.forture.onCaptureAbort(() => {
+      const unsubscribeAbort = window.framewright.onCaptureAbort(() => {
         controller.abort();
       });
       // A pre-render's pace follows the editor's preview: full speed while it
@@ -25,7 +25,7 @@ const ExportWorker = () => {
       let dutyCycle = params.dutyCycle ?? 1;
       const unsubscribePace: () => void =
         params.chunking === 'prerender'
-          ? window.forture.onPrerenderPace((next) => {
+          ? window.framewright.onPrerenderPace((next) => {
               dutyCycle = next;
             })
           : () => undefined;
@@ -81,7 +81,7 @@ const ExportWorker = () => {
         if (isPrerender) {
           // A failed run may have stopped short of a chunk the estimate counted.
           reportedCached = phase === 'failed' ? cached : Math.max(reportedCached, cached);
-          window.forture.reportPrerenderStatus({
+          window.framewright.reportPrerenderStatus({
             phase,
             total,
             cached: reportedCached,
@@ -90,7 +90,7 @@ const ExportWorker = () => {
         }
       };
       const chunked = params.chunking
-        ? createChunkedCaptureHooks(params, window.forture, (progress) => {
+        ? createChunkedCaptureHooks(params, window.framewright, (progress) => {
             total = progress.total;
             confirmedCached = progress.cached;
             if (cachedAtPlan < 0) {
@@ -135,7 +135,7 @@ const ExportWorker = () => {
         musicClips: (params.musicClips as MusicClip[]) ?? [],
         signal: controller.signal,
         onProgress: (value) => {
-          window.forture.notifyCaptureProgress(value);
+          window.framewright.notifyCaptureProgress(value);
           reportFrameProgress(value);
         },
         ...(chunked
@@ -150,15 +150,15 @@ const ExportWorker = () => {
             }
           : {}),
         onDiagnostic: (event, data) =>
-          window.forture.writeDiagnosticLog(event, {
+          window.framewright.writeDiagnosticLog(event, {
             kind: isPrerender ? 'prerender' : params.chunking ? 'chunked-export' : 'export',
             ...data,
           }),
-        onChunk: (chunks) => window.forture.writeEncodedChunks(params.workspaceId, chunks),
+        onChunk: (chunks) => window.framewright.writeEncodedChunks(params.workspaceId, chunks),
         onInitMuxer: (decoderConfig) => {
           // GIF uses a temp MP4 during the WebCodecs phase; palette conversion is in FFmpeg.
           const muxerFormat = params.format === 'gif' ? 'mp4' : params.format;
-          return window.forture.initMuxer(
+          return window.framewright.initMuxer(
             params.workspaceId,
             muxerFormat,
             decoderConfig,
@@ -172,7 +172,7 @@ const ExportWorker = () => {
           const totalMs = Math.round(performance.now() - captureStartedAt);
           const s = result.perfStats;
           if (s) {
-            window.forture.writeDiagnosticLog('export:capture:perf', {
+            window.framewright.writeDiagnosticLog('export:capture:perf', {
               kind: isPrerender ? 'prerender' : params.chunking ? 'chunked-export' : 'export',
               totalMs,
               frames: s.videoFrameCount + s.blackFrameCount,
@@ -208,7 +208,7 @@ const ExportWorker = () => {
             });
           }
           reportPrerender('done');
-          window.forture.notifyCaptureDone({
+          window.framewright.notifyCaptureDone({
             frameCount: result.frameCount,
             audioWavBuffer: result.audioWavBuffer,
             perfStats: result.perfStats,
@@ -218,7 +218,7 @@ const ExportWorker = () => {
         .catch((err: unknown) => {
           const message = err instanceof Error ? err.message : 'Capture failed';
           reportPrerender('failed');
-          window.forture.notifyCaptureError(message);
+          window.framewright.notifyCaptureError(message);
         })
         .finally(() => {
           unsubscribeAbort();
@@ -227,7 +227,7 @@ const ExportWorker = () => {
     });
 
     // Signal to the main process that our listener is now registered and ready.
-    window.forture.notifyCaptureReady();
+    window.framewright.notifyCaptureReady();
 
     return () => unsubscribeParams();
   }, []);

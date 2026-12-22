@@ -35,7 +35,7 @@ export const useImportVideo = () => {
     }
     setIsImporting(true);
     try {
-      const result = await window.forture.importVideo();
+      const result = await window.framewright.importVideo();
       if (!result) {
         return;
       }
@@ -64,7 +64,7 @@ export const useImportVideo = () => {
       }
       setIsImporting(true);
       try {
-        const imported = await window.forture.importVideoForInsert();
+        const imported = await window.framewright.importVideoForInsert();
         if (!imported) {
           return;
         }
@@ -78,9 +78,9 @@ export const useImportVideo = () => {
           recordingResult.filePath,
           useStore.getState().frame,
           undefined,
-          window.forture.probeExportSource,
+          window.framewright.probeExportSource,
         );
-        const mergedPath = await window.forture.concatRecordings(
+        const mergedPath = await window.framewright.concatRecordings(
           recordingResult.filePath,
           imported.filePath,
           placement,
@@ -89,7 +89,9 @@ export const useImportVideo = () => {
         // Probe the actual merged file duration so sourceStart is frame-accurate.
         // existingDuration is a sum of probed durations and drifts from the real
         // frame-aligned boundary after each -r 30 re-encode.
-        const mergedProbe = await window.forture.probeExportSource(mergedPath).catch(() => null);
+        const mergedProbe = await window.framewright
+          .probeExportSource(mergedPath)
+          .catch(() => null);
         const actualMergedDuration =
           mergedProbe?.duration ?? recordingResult.duration + imported.duration;
         const sourceStart = actualMergedDuration - imported.duration;

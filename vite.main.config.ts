@@ -18,14 +18,14 @@ export default defineConfig(({ mode }) => {
       // process.env is not populated from a .env file.
       'process.env.POSTHOG_API_KEY': JSON.stringify(env.POSTHOG_API_KEY ?? ''),
       'process.env.POSTHOG_HOST': JSON.stringify(env.POSTHOG_HOST ?? ''),
-      'process.env.FORTURE_MAC_UPDATE_BASE_URL': JSON.stringify(
-        env.FORTURE_MAC_UPDATE_BASE_URL ?? '',
+      'process.env.FRAMEWRIGHT_MAC_UPDATE_BASE_URL': JSON.stringify(
+        env.FRAMEWRIGHT_MAC_UPDATE_BASE_URL ?? '',
       ),
-      'process.env.FORTURE_WIN_UPDATE_BASE_URL': JSON.stringify(
-        env.FORTURE_WIN_UPDATE_BASE_URL ?? '',
+      'process.env.FRAMEWRIGHT_WIN_UPDATE_BASE_URL': JSON.stringify(
+        env.FRAMEWRIGHT_WIN_UPDATE_BASE_URL ?? '',
       ),
-      'process.env.FORTURE_LINUX_RELEASES_URL': JSON.stringify(
-        env.FORTURE_LINUX_RELEASES_URL ?? '',
+      'process.env.FRAMEWRIGHT_LINUX_RELEASES_URL': JSON.stringify(
+        env.FRAMEWRIGHT_LINUX_RELEASES_URL ?? '',
       ),
     },
   };

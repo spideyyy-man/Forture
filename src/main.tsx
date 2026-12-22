@@ -9,7 +9,7 @@ import { loadWindowRoot } from './windowRoots';
 const hash = window.location.hash.slice(1); // strip leading #
 
 window.addEventListener('error', (event) => {
-  window.forture.writeDiagnosticLog('renderer.error', {
+  window.framewright.writeDiagnosticLog('renderer.error', {
     hash,
     message: event.message,
     filename: event.filename,
@@ -29,7 +29,7 @@ window.addEventListener('unhandledrejection', (event) => {
         }
       : event.reason;
 
-  window.forture.writeDiagnosticLog('renderer.unhandledrejection', {
+  window.framewright.writeDiagnosticLog('renderer.unhandledrejection', {
     hash,
     reason,
   });

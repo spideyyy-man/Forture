@@ -16,13 +16,13 @@ import {
   type UpdateChannel,
 } from './release-channel';
 
-const MAC_UPDATE_BASE_URL = process.env.FORTURE_MAC_UPDATE_BASE_URL?.trim() ?? '';
-const WIN_UPDATE_BASE_URL = process.env.FORTURE_WIN_UPDATE_BASE_URL?.trim() ?? '';
+const MAC_UPDATE_BASE_URL = process.env.FRAMEWRIGHT_MAC_UPDATE_BASE_URL?.trim() ?? '';
+const WIN_UPDATE_BASE_URL = process.env.FRAMEWRIGHT_WIN_UPDATE_BASE_URL?.trim() ?? '';
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 // Electron's autoUpdater can't update .deb/.rpm/AppImage installs, so Linux
 // only checks the latest published release and the user installs it from the
 // download page.
-const LINUX_RELEASES_URL = process.env.FORTURE_LINUX_RELEASES_URL?.trim() ?? '';
+const LINUX_RELEASES_URL = process.env.FRAMEWRIGHT_LINUX_RELEASES_URL?.trim() ?? '';
 const FEED_TIMEOUT_MS = 15_000;
 
 type StartUpdaterOptions = {

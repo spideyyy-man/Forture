@@ -14,18 +14,18 @@ const electronMock = vi.hoisted(() => ({
 
 vi.mock('electron', () => electronMock);
 
-describe('forture scheme registration', () => {
+describe('framewright scheme registration', () => {
   it('registers the scheme as CORS-enabled so app pages can fetch from it', async () => {
     // Chromium in Electron 45 blocks cross-origin fetches (and WebGL uploads of
     // media) from schemes that are not CORS-enabled; app pages are file:// or
-    // the Vite dev server, so every forture:// request is cross-origin.
+    // the Vite dev server, so every framewright:// request is cross-origin.
     const { registerSchemePrivileges } = await import('./protocol');
 
     registerSchemePrivileges();
 
     expect(electronMock.protocol.registerSchemesAsPrivileged).toHaveBeenCalledWith([
       {
-        scheme: 'forture',
+        scheme: 'framewright',
         privileges: {
           secure: true,
           standard: true,
@@ -38,7 +38,7 @@ describe('forture scheme registration', () => {
   });
 });
 
-describe('forture protocol responses', () => {
+describe('framewright protocol responses', () => {
   const DEV_ORIGIN = 'http://localhost:5173';
 
   async function getHandler(): Promise<(req: Request) => Response> {
@@ -51,11 +51,11 @@ describe('forture protocol responses', () => {
   }
 
   async function withTempFile<T>(run: (url: string) => Promise<T>): Promise<T> {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'forture-protocol-'));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'framewright-protocol-'));
     try {
       const filePath = path.join(dir, 'clip.mp4');
       await fs.writeFile(filePath, '0123456789');
-      return await run(`forture://local/${encodeURIComponent(filePath)}`);
+      return await run(`framewright://local/${encodeURIComponent(filePath)}`);
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
@@ -70,7 +70,7 @@ describe('forture protocol responses', () => {
         new Request(url, { headers: { Origin: DEV_ORIGIN, Range: 'bytes=2-5' } }),
       );
       const missing = handler(
-        new Request('forture://local/%2Fnope%2Fmissing.mp4', { headers: { Origin: 'null' } }),
+        new Request('framewright://local/%2Fnope%2Fmissing.mp4', { headers: { Origin: 'null' } }),
       );
 
       expect(full.status).toBe(200);
@@ -103,7 +103,7 @@ describe('forture protocol responses', () => {
   });
 });
 
-describe('forture protocol range parsing', () => {
+describe('framewright protocol range parsing', () => {
   it('parses open-ended byte ranges', async () => {
     const { __testing } = await import('./protocol');
 
@@ -144,12 +144,14 @@ describe('forture protocol range parsing', () => {
   });
 });
 
-describe('forture protocol file path decoding', () => {
+describe('framewright protocol file path decoding', () => {
   it('decodes encoded POSIX paths', async () => {
     const { __testing } = await import('./protocol');
 
     expect(
-      __testing.decodeFortureFilePath('forture://local/%2FUsers%2Fmo%2FTemp%2Fvideo%20file.mp4'),
+      __testing.decodeFramewrightFilePath(
+        'framewright://local/%2FUsers%2Fmo%2FTemp%2Fvideo%20file.mp4',
+      ),
     ).toBe('/Users/mo/Temp/video file.mp4');
   });
 
@@ -157,8 +159,8 @@ describe('forture protocol file path decoding', () => {
     const { __testing } = await import('./protocol');
 
     expect(
-      __testing.decodeFortureFilePath(
-        'forture://local/C%3A%5CUsers%5CMOIZAR~1%5CAppData%5CLocal%5CTemp%5Cvideo.mp4',
+      __testing.decodeFramewrightFilePath(
+        'framewright://local/C%3A%5CUsers%5CMOIZAR~1%5CAppData%5CLocal%5CTemp%5Cvideo.mp4',
       ),
     ).toBe('C:\\Users\\MOIZAR~1\\AppData\\Local\\Temp\\video.mp4');
   });
@@ -167,8 +169,8 @@ describe('forture protocol file path decoding', () => {
     const { __testing } = await import('./protocol');
 
     expect(
-      __testing.decodeFortureFilePath(
-        'forture://localc/Users/MOIZAR~1/AppData/Local/Temp/video.mp4',
+      __testing.decodeFramewrightFilePath(
+        'framewright://localc/Users/MOIZAR~1/AppData/Local/Temp/video.mp4',
       ),
     ).toBe('C:\\Users\\MOIZAR~1\\AppData\\Local\\Temp\\video.mp4');
   });

@@ -1,6 +1,6 @@
-/** Director's desktop API, as the Forture app uses it (forture/director#277). */
+/** Director's desktop API, as the Framewright app uses it (framewright/director#277). */
 
-export const DEFAULT_DIRECTOR_API_URL = 'https://api.director.forture.invalid/api';
+export const DEFAULT_DIRECTOR_API_URL = 'https://api.director.framewright.invalid/api';
 
 /** Every Director call gives up after this, so a stalled request reads as offline. */
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -20,7 +20,7 @@ export function isLoopbackUrl(value: string): boolean {
 }
 
 export function directorApiBase(env: Record<string, string | undefined>): string {
-  const override = env.FORTURE_DIRECTOR_API_URL?.trim();
+  const override = env.FRAMEWRIGHT_DIRECTOR_API_URL?.trim();
   const base = (override || DEFAULT_DIRECTOR_API_URL).replace(/\/+$/, '');
   // The desktop token travels to this URL: only https, or http on this computer.
   try {

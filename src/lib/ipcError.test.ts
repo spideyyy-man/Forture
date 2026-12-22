@@ -25,12 +25,12 @@ describe('unwrapIpcErrorMessage', () => {
   it('strips only the first error name, so a cause that starts with "Error" survives', () => {
     expect(
       unwrapIpcErrorMessage(
-        "Error invoking remote method 'export:run-capture': Error: Error fetching forture://local/a.mp4: 416 Requested Range Not Satisfiable",
+        "Error invoking remote method 'export:run-capture': Error: Error fetching framewright://local/a.mp4: 416 Requested Range Not Satisfiable",
       ),
     ).toEqual({
       channel: 'export:run-capture',
       name: 'Error',
-      message: 'Error fetching forture://local/a.mp4: 416 Requested Range Not Satisfiable',
+      message: 'Error fetching framewright://local/a.mp4: 416 Requested Range Not Satisfiable',
     });
   });
 

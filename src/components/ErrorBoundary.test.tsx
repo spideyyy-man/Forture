@@ -15,7 +15,7 @@ afterEach(() => {
 describe('ErrorBoundary', () => {
   it('shows a reload button and logs the error instead of going blank', () => {
     const writeDiagnosticLog = vi.fn();
-    Object.assign(window, { forture: { writeDiagnosticLog } });
+    Object.assign(window, { framewright: { writeDiagnosticLog } });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     render(

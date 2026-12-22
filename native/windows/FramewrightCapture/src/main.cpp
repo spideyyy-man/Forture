@@ -1,4 +1,4 @@
-// main.cpp — FortureCapture for Windows
+// main.cpp — FramewrightCapture for Windows
 // Entry point: parses CLI args, drives CaptureEngine + EventMonitor.
 // IPC: stdout = newline-delimited JSON events
 //      stderr = diagnostics + "Recording started\n" ready signal
@@ -305,7 +305,7 @@ int wmain(int argc, wchar_t* argv[]) {
             AreDpiAwarenessContextsEqual(current, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE);
         if (!alreadyPerMonitorAware) {
             fprintf(stderr,
-                    "FortureCapture: failed to enable per-monitor DPI awareness "
+                    "FramewrightCapture: failed to enable per-monitor DPI awareness "
                     "(error=%lu); refusing to emit inconsistent screen coordinates\n",
                     error);
             return 1;
@@ -323,7 +323,7 @@ int wmain(int argc, wchar_t* argv[]) {
     // Media Foundation must be started before any MF sink/source functions.
     HRESULT hrMF = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
     if (FAILED(hrMF)) {
-        fprintf(stderr, "FortureCapture: MFStartup failed: 0x%08lX\n", hrMF);
+        fprintf(stderr, "FramewrightCapture: MFStartup failed: 0x%08lX\n", hrMF);
         return 1;
     }
 
@@ -346,11 +346,11 @@ int wmain(int argc, wchar_t* argv[]) {
     }
 
     if (args.outputPath.empty()) {
-        fprintf(stderr, "FortureCapture: --output is required\n");
+        fprintf(stderr, "FramewrightCapture: --output is required\n");
         return 1;
     }
     if (!args.badDisplayBounds.empty()) {
-        fprintf(stderr, "FortureCapture: --display-bounds must be x,y,width,height, got %ls\n",
+        fprintf(stderr, "FramewrightCapture: --display-bounds must be x,y,width,height, got %ls\n",
                 args.badDisplayBounds.c_str());
         return 1;
     }
@@ -387,7 +387,7 @@ int wmain(int argc, wchar_t* argv[]) {
         // Start capture — completion callback fires from WGC thread.
         engine.Start([&](bool ok) {
             if (!ok) {
-                fprintf(stderr, "FortureCapture: capture failed to start\n");
+                fprintf(stderr, "FramewrightCapture: capture failed to start\n");
                 g_stopping = true;
             }
         });

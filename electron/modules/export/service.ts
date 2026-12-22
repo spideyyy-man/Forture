@@ -98,7 +98,7 @@ let chunkCache: ChunkCache | null = null;
 function getChunkCache(): ChunkCache {
   // The export harness points tests at their own, initially empty cache.
   chunkCache ??= new ChunkCache(
-    process.env.FORTURE_EXPORT_CACHE_DIR || path.join(app.getPath('userData'), 'export-cache'),
+    process.env.FRAMEWRIGHT_EXPORT_CACHE_DIR || path.join(app.getPath('userData'), 'export-cache'),
   );
   return chunkCache;
 }
@@ -218,7 +218,7 @@ async function sourceFileSize(filePath: string): Promise<number | null> {
 }
 
 /**
- * The capture window reads its videos over forture://, which answers 416
+ * The capture window reads its videos over framewright://, which answers 416
  * to any range request on an empty file. Catch a missing or empty source here,
  * where we can say what's wrong, instead of as a fetch error mid-render.
  */
@@ -457,7 +457,7 @@ async function buildSuggestedExportPath(
   preferredDir?: string,
 ): Promise<string> {
   const ext = resolveExtension(format);
-  const fallbackName = defaultName.trim() || `forture-export-${Date.now()}`;
+  const fallbackName = defaultName.trim() || `framewright-export-${Date.now()}`;
   const fileName = fallbackName.endsWith(`.${ext}`) ? fallbackName : `${fallbackName}.${ext}`;
   const dir = await resolvePreferredDirectory(preferredDir);
   return path.join(dir, fileName);

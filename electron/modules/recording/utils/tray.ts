@@ -25,7 +25,7 @@ export function startRecordingTray(onStop: () => void): void {
   setAppTrayRecordingState(true, onStop, hasF9 ? 'F9' : undefined);
 
   new Notification({
-    title: 'Forture',
+    title: 'Framewright',
     body: `Recording started. ${hasF9 ? 'Press F9 or click' : 'Click'} the menu bar icon to stop.`,
   }).show();
 }

@@ -1,4 +1,4 @@
-import { createFortureFileUrl } from '../forture-url';
+import { createFramewrightFileUrl } from '../framewright-url';
 import type { RecordingResult, ProjectCursorSettings } from '../../types/index';
 import type { MediaSegment } from '../../types/timeline';
 import type { CursorData } from '../effects/cursor';
@@ -232,7 +232,7 @@ export async function renderTimelineAudio(
     for (const audioSource of audioSources) {
       assertNotAborted(signal);
       try {
-        const response = await fetch(createFortureFileUrl(audioSource.path), { signal });
+        const response = await fetch(createFramewrightFileUrl(audioSource.path), { signal });
         if (!response.ok) {
           continue;
         }
@@ -404,7 +404,7 @@ export async function renderTimelineAudio(
         continue;
       }
       try {
-        const musicUrl = createFortureFileUrl(musicClip.filePath);
+        const musicUrl = createFramewrightFileUrl(musicClip.filePath);
         const musicResponse = await fetch(musicUrl, { signal });
         if (!musicResponse.ok) {
           continue;

@@ -5,8 +5,8 @@ import { DirectorApiError } from './client';
 const APPROVED = {
   status: 'approved' as const,
   accessToken: 'sfd_token',
-  user: { id: 'u1', email: 'dev@forture.invalid' },
-  workspace: { id: 'w1', name: 'Forture' },
+  user: { id: 'u1', email: 'dev@framewright.invalid' },
+  workspace: { id: 'w1', name: 'Framewright' },
 };
 
 const setup = (polls: unknown[]) => {
@@ -14,7 +14,7 @@ const setup = (polls: unknown[]) => {
     createLoginCode: vi.fn().mockResolvedValue({
       code: 'CODE',
       expiresInMinutes: 10,
-      approveUrl: 'https://director.forture.invalid/desktop-login/CODE',
+      approveUrl: 'https://director.framewright.invalid/desktop-login/CODE',
     }),
     pollLoginCode: vi.fn(),
   };
@@ -50,11 +50,11 @@ describe('runSignIn', () => {
 
     expect(s.client.createLoginCode).toHaveBeenCalledWith('MacBook');
     expect(s.openExternal).toHaveBeenCalledWith(
-      'https://director.forture.invalid/desktop-login/CODE',
+      'https://director.framewright.invalid/desktop-login/CODE',
     );
     expect(s.onCode).toHaveBeenCalledWith({
       code: 'CODE',
-      approveUrl: 'https://director.forture.invalid/desktop-login/CODE',
+      approveUrl: 'https://director.framewright.invalid/desktop-login/CODE',
     });
     expect(s.client.pollLoginCode).toHaveBeenCalledTimes(3);
     expect(result).toEqual({

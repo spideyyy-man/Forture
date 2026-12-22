@@ -75,7 +75,7 @@ export async function prepareExportCapture(
     throw new Error('No recording loaded');
   }
 
-  const sourceInfo = await window.forture.probeExportSource(recordingResult.filePath);
+  const sourceInfo = await window.framewright.probeExportSource(recordingResult.filePath);
   assertNotCancelled();
   const effectiveFps = normalizeExportFpsForFormat(settings.format, settings.fps);
   const sourceFps = sourceInfo.fps != null && sourceInfo.fps > 0 ? sourceInfo.fps : effectiveFps;
@@ -118,7 +118,7 @@ export async function prepareExportCapture(
 
   if (supportedTarget.capped) {
     warnings.push(
-      `Your system cannot encode ${requestedTargetWidth}x${requestedTargetHeight} for this export profile. Forture will cap the export to ${supportedTarget.width}x${supportedTarget.height}.`,
+      `Your system cannot encode ${requestedTargetWidth}x${requestedTargetHeight} for this export profile. Framewright will cap the export to ${supportedTarget.width}x${supportedTarget.height}.`,
     );
   }
 

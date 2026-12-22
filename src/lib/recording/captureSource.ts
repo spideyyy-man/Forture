@@ -72,7 +72,7 @@ function escapeRegExp(text: string): string {
 const pageVisitCache = new WeakMap<RecordingResult, PageVisit[]>();
 
 /**
- * What a recording's window bar can say about its page: Forture reads
+ * What a recording's window bar can say about its page: Framewright reads
  * the window's title when recording starts, but not its address (reading
  * that from the recorded toolbar is planned), so this is one page with a
  * title and no URL. Empty for a screen or area recording.
@@ -100,7 +100,7 @@ export const WINDOW_BAR_PLACEHOLDER_TEXT = 'yourproduct.com';
 
 /**
  * The text a window bar starts with when it's switched on: the recorded
- * window's page title when Forture read one, else a placeholder address
+ * window's page title when Framewright read one, else a placeholder address
  * the person types over.
  */
 export function windowBarStartText(result: RecordingResult | null | undefined): string {

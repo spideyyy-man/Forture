@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The cloud app is always "Forture Director" in this app: "Director" on
+// The cloud app is always "Framewright Director" in this app: "Director" on
 // its own doesn't say what it is.
 const LOCALES_DIR = __dirname;
 const NAMESPACES = ['settings', 'export', 'recordings', 'common', 'onboarding'];
@@ -13,7 +13,7 @@ const locales = readdirSync(LOCALES_DIR, { withFileTypes: true })
 const strings = (locale: string, namespace: string): Record<string, string> =>
   JSON.parse(readFileSync(path.join(LOCALES_DIR, locale, `${namespace}.json`), 'utf8'));
 
-describe('the Forture Director name', () => {
+describe('the Framewright Director name', () => {
   it('covers all 7 locales', () => {
     expect(locales.sort()).toEqual(['de', 'en', 'es', 'fr', 'ja', 'ko', 'pt']);
   });
@@ -23,8 +23,8 @@ describe('the Forture Director name', () => {
       const bare: string[] = [];
       for (const namespace of NAMESPACES) {
         for (const [key, value] of Object.entries(strings(locale, namespace))) {
-          // German joins it into compounds: "Forture-Director-Konto".
-          if (/(?<!Forture[ -])Director/.test(value)) {
+          // German joins it into compounds: "Framewright-Director-Konto".
+          if (/(?<!Framewright[ -])Director/.test(value)) {
             bare.push(`${namespace}.${key}: ${value}`);
           }
         }
@@ -39,10 +39,10 @@ describe('the Forture Director name', () => {
       expect(settings.director_signIn).not.toContain('Director');
     });
 
-    it(`${locale}: explains what Forture Director is`, () => {
+    it(`${locale}: explains what Framewright Director is`, () => {
       const common = strings(locale, 'common');
-      expect(common.directorInfo).toContain('Forture Director');
-      expect(common.directorInfoLabel).toContain('Forture Director');
+      expect(common.directorInfo).toContain('Framewright Director');
+      expect(common.directorInfoLabel).toContain('Framewright Director');
     });
   }
 });

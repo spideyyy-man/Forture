@@ -494,7 +494,7 @@ int wmain(int argc,wchar_t**argv){
  std::printf("PASS: interrupted fragmented MP4 after %lu committed fragments decoded video=%lu audio=%lu; A/V start delta=%lld duration delta=%lld hns\n",
              committedFragments,videoSamples,audioSamples,avStartDelta,avDurationDelta);
  wchar_t ffmpegPath[MAX_PATH]{};
- const DWORD ffmpegPathLength=GetEnvironmentVariableW(L"FORTURE_FFMPEG_PATH",ffmpegPath,MAX_PATH);
+ const DWORD ffmpegPathLength=GetEnvironmentVariableW(L"FRAMEWRIGHT_FFMPEG_PATH",ffmpegPath,MAX_PATH);
  bool recoveryPassed=true;
  if(ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH){
   LONGLONG recoveredVideoLast=-1,recoveredAudioLast=-1;
@@ -511,7 +511,7 @@ int wmain(int argc,wchar_t**argv){
                inputAudioLast,recoveredAudioLast,audioLoss);
   }
  }else{
-  std::printf("SKIP: FORTURE_FFMPEG_PATH is not configured; FFmpeg recovery remux was not exercised\n");
+  std::printf("SKIP: FRAMEWRIGHT_FFMPEG_PATH is not configured; FFmpeg recovery remux was not exercised\n");
  }
  DeleteFileW(path.c_str());
  const bool fragmentedFinal=RunFinalized(exe,L"--writer-finalize-fragmented",

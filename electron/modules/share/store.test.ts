@@ -48,7 +48,7 @@ const upload = (over: Partial<PendingShareUpload> = {}): PendingShareUpload => (
 const link = (over: Partial<ProjectShareLink> = {}): ProjectShareLink => ({
   shareId: 's1',
   title: 'Demo',
-  watchUrl: 'https://director.forture.invalid/watch/s1',
+  watchUrl: 'https://director.framewright.invalid/watch/s1',
   expiresAt: '2026-12-06T10:00:00.000Z',
   status: 'live',
   sharedAt: '2026-11-06T10:00:00.000Z',
