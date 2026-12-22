@@ -508,6 +508,26 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     microphoneAudioClips,
   ]);
 
+  useEffect(
+    () => () => {
+      for (const audio of recordingAudiosRef.current.values()) {
+        audio.pause();
+        audio.removeAttribute('src');
+      }
+      for (const graph of recordingAudioGraphsRef.current.values()) {
+        graph.lowShelf.disconnect();
+        graph.mid.disconnect();
+        graph.highShelf.disconnect();
+        graph.compressor.disconnect();
+        graph.gain.disconnect();
+        void graph.context.close().catch(() => undefined);
+      }
+      recordingAudiosRef.current.clear();
+      recordingAudioGraphsRef.current.clear();
+    },
+    [],
+  );
+
   const handleAudioVolumeChange = useCallback(
     (source: 'systemAudio' | 'microphone', volume: number) => {
       commitEdit('Adjust audio source volume', (state) => {
