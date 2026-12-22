@@ -157,7 +157,7 @@ export const MusicWidget = () => {
     clipId: string,
     patch: Partial<AudioTimelineClip>,
   ) => {
-    commitEdit('Adjust recording audio fade', (state) => {
+    commitEdit('Adjust recording audio clip', (state) => {
       if (!state.recordingResult) {
         return {};
       }
@@ -250,6 +250,15 @@ export const MusicWidget = () => {
                 {clips.map((clip, index) => (
                   <div key={clip.id} className="mt-2 space-y-2">
                     <div className="text-xs text-sf-secondary">Clip {index + 1}</div>
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={1}
+                      inlineLabel="Clip volume"
+                      valueLabel={`${Math.round(clip.volume ?? 100)}%`}
+                      value={[clip.volume ?? 100]}
+                      onValueChange={([v]) => updateRecordingAudioClip(source, clip.id, { volume: v })}
+                    />
                     <Slider
                       min={0}
                       max={10}

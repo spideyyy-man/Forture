@@ -48,6 +48,8 @@ export interface AudioTimelineClip {
   fadeInDuration?: number;
   /** Linear fade-out duration in seconds, optional for older projects. */
   fadeOutDuration?: number;
+  /** Per-clip playback gain (0-100 percent); absent values preserve legacy unity gain. */
+  volume?: number;
 }
 
 export interface MediaSegment {

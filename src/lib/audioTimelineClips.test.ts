@@ -4,6 +4,7 @@ import {
   findAudioTimelineClipAtTime,
   getAudioTimelineClipPlayback,
   getAudioTimelineClipFadeGain,
+  getAudioTimelineClipVolumeGain,
   moveAudioTimelineClip,
   splitAudioTimelineClipsAtTime,
   trimAudioTimelineClip,
@@ -164,6 +165,14 @@ describe('audio timeline clips', () => {
       sourceStart: 13,
       sourceEnd: 16,
     });
+  });
+  it('defaults recording clip gain to unity and clamps invalid values', () => {
+    const clip = { id: 'gain', timelineStart: 0, timelineEnd: 2, sourceStart: 0, sourceEnd: 2 };
+    expect(getAudioTimelineClipVolumeGain(clip)).toBe(1);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: 65 })).toBe(0.65);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: -10 })).toBe(0);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: 150 })).toBe(1);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: Number.NaN })).toBe(1);
   });
   it('calculates recording clip fade-in and fade-out envelopes', () => {
     const clip = {

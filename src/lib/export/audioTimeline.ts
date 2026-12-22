@@ -10,7 +10,11 @@ import {
 } from '../effects/cursor/audio';
 import { isMediaTrackEnabled } from '../helpers/segments';
 import { getTimelineAudioSourceGain, resolveTimelineAudioSources } from '../recording/audioSource';
-import { createAudioTimelineClips, getAudioTimelineClipPlayback } from '../audioTimelineClips';
+import {
+  createAudioTimelineClips,
+  getAudioTimelineClipPlayback,
+  getAudioTimelineClipVolumeGain,
+} from '../audioTimelineClips';
 
 function assertNotAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -308,12 +312,13 @@ export async function renderTimelineAudio(
       const fadeOut = Math.min(Math.max(0, clip.fadeOutDuration ?? 0), playableTimelineDuration / 2);
       const clipStart = Math.max(0, clip.timelineStart);
       const clipEnd = clipStart + playableTimelineDuration;
-      clipGain.gain.setValueAtTime(fadeIn > 0 ? 0 : 1, clipStart);
+      const clipVolume = getAudioTimelineClipVolumeGain(clip);
+      clipGain.gain.setValueAtTime(fadeIn > 0 ? 0 : clipVolume, clipStart);
       if (fadeIn > 0) {
-        clipGain.gain.linearRampToValueAtTime(1, clipStart + fadeIn);
+        clipGain.gain.linearRampToValueAtTime(clipVolume, clipStart + fadeIn);
       }
       if (fadeOut > 0) {
-        clipGain.gain.setValueAtTime(1, Math.max(clipStart, clipEnd - fadeOut));
+        clipGain.gain.setValueAtTime(clipVolume, Math.max(clipStart, clipEnd - fadeOut));
         clipGain.gain.linearRampToValueAtTime(0, clipEnd);
       }
       clipGain.connect(sourceGain);

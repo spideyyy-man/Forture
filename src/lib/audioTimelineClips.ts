@@ -36,6 +36,11 @@ export function createAudioTimelineClips(
 }
 
 
+/** Returns a finite, clamped per-clip linear gain (legacy clips default to unity). */
+export function getAudioTimelineClipVolumeGain(clip: AudioTimelineClip): number {
+  const volume = clip.volume ?? 100;
+  return Number.isFinite(volume) ? Math.max(0, Math.min(100, volume)) / 100 : 1;
+}
 /** Returns the linear fade envelope for an independently edited recording clip. */
 export function getAudioTimelineClipFadeGain(
   clip: AudioTimelineClip,
