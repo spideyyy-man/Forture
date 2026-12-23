@@ -281,7 +281,7 @@ export const RecordingWidget = () => {
                       layout
                       transition={RECORDING_LAYOUT_TRANSITION}
                       className={cn(
-                        'group relative overflow-hidden bg-[#0d0d10] w-full',
+                        'group relative overflow-hidden bg-[#0c0e16] w-full',
                         isActive && 'bg-[#10151c]',
                       )}
                       style={{ aspectRatio: '16 / 9' }}
@@ -296,7 +296,7 @@ export const RecordingWidget = () => {
                         <div
                           className="w-full h-full"
                           style={{
-                            background: `radial-gradient(ellipse at 30% 40%, hsla(220, 50%, 20%, 0.6) 0%, #0d0d10 70%)`,
+                            background: `radial-gradient(ellipse at 30% 40%, hsla(220, 50%, 20%, 0.6) 0%, #0c0e16 70%)`,
                           }}
                         />
                       )}
@@ -318,7 +318,7 @@ export const RecordingWidget = () => {
                     <motion.div
                       layout
                       transition={RECORDING_LAYOUT_TRANSITION}
-                      className="border-sf-border bg-[#181818] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t px-2.5 py-2.5"
+                      className="border-sf-border bg-[#161a27] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t px-2.5 py-2.5"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">

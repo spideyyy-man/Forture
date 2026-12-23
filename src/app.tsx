@@ -18,6 +18,7 @@ import { createPngUrl } from './lib/screenshot/png';
 import { ScreenshotEditor } from './components/ScreenshotEditor';
 import { trackEvent } from './lib/analytics';
 import { getAppendPlacement } from './lib/recording/appendPlacement';
+import { appendAudioTracks } from './lib/recording/appendAudioTracks';
 import i18n from './i18n';
 
 type AppShellProps = {
@@ -160,16 +161,29 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           const actualMergedDuration = mergedProbe?.duration ?? existingDuration + result.duration;
           const newSegmentSourceStart = actualMergedDuration - result.duration;
 
-          // Both recordings' audio ends up embedded in mergedPath via concatRecordings.
-          // If either recording had explicit audio (mic), update audioPath to the merged
-          // video so the timeline audio lane renders clips at the correct source offsets.
-          const hadExplicitAudio = Boolean(recordingResult.audioPath || result.audioPath);
+          const appendTimelineStart = appendStartTime ?? existingDuration;
+          const newSegment = {
+            id: `video-segment-append-${Date.now()}`,
+            timelineStart: appendTimelineStart,
+            timelineEnd: appendTimelineStart + result.duration,
+            sourceStart: newSegmentSourceStart,
+            sourceEnd: actualMergedDuration,
+            videoEnabled: true as const,
+            audioEnabled: true,
+          };
           const mergedResult = {
             ...recordingResult,
             filePath: mergedPath,
             cameraPath: mergedCameraPath,
             duration: actualMergedDuration,
-            ...(hadExplicitAudio ? { audioPath: mergedPath, hasEmbeddedAudio: true as const } : {}),
+            // The video join only carries embedded sound; separate tracks are joined here.
+            ...(await appendAudioTracks(
+              recordingResult,
+              result,
+              newSegmentSourceStart,
+              newSegment,
+              window.framewright.concatAudioTracks,
+            )),
             mouseData: [
               ...recordingResult.mouseData,
               ...result.mouseData.map((e) => ({
@@ -184,16 +198,6 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
                   existingDuration * 1000,
               })),
             ],
-          };
-          const appendTimelineStart = appendStartTime ?? existingDuration;
-          const newSegment = {
-            id: `video-segment-append-${Date.now()}`,
-            timelineStart: appendTimelineStart,
-            timelineEnd: appendTimelineStart + result.duration,
-            sourceStart: newSegmentSourceStart,
-            sourceEnd: actualMergedDuration,
-            videoEnabled: true as const,
-            audioEnabled: true,
           };
           const appendedEnd = appendTimelineStart + result.duration;
           const cameraRangeAlreadyCovered = cameraClips.some(

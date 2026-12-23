@@ -244,7 +244,7 @@ export const StylesDropdown = () => {
           {presets.map((preset) => (
             <div
               key={preset.id}
-              className="group relative flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-sf-primary transition-colors hover:bg-[#1a1a20]"
+              className="group relative flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-sf-primary transition-colors hover:bg-[#181d2b]"
               onClick={() => handleApply(preset)}
             >
               <span className="flex-1 truncate text-sm">{preset.name}</span>
@@ -263,7 +263,7 @@ export const StylesDropdown = () => {
 
           <button
             type="button"
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-sf-primary transition-colors hover:bg-[#1a1a20]"
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-sf-primary transition-colors hover:bg-[#181d2b]"
             onClick={() => {
               setOpen(false);
               setSaveDialogOpen(true);

@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react';
 import { createRoot } from 'react-dom/client';
 import './i18n';
 import './i18n.types';
@@ -51,5 +52,9 @@ if (
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 void loadWindowRoot(hash).then((node) => {
-  root.render(<ErrorBoundary>{node}</ErrorBoundary>);
+  root.render(
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>{node}</ErrorBoundary>
+    </MotionConfig>,
+  );
 });

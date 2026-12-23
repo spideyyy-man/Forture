@@ -259,8 +259,8 @@ export const CameraWidget = () => {
                       className={[
                         'flex cursor-pointer flex-col items-center gap-1.5 rounded-md border px-1.5 py-2 transition-[border-color,background-color,color,opacity,box-shadow] duration-200',
                         isActive
-                          ? 'border-sf-border-lt bg-[#151519] text-sf-primary ring-1 ring-sf-border-lt'
-                          : 'border-[#262629] bg-[#0d0d10] text-sf-secondary opacity-65 hover:border-sf-border-lt hover:text-sf-primary hover:opacity-85',
+                          ? 'border-sf-border-lt bg-[#141826] text-sf-primary ring-1 ring-sf-border-lt'
+                          : 'border-[#252a3b] bg-[#0c0e16] text-sf-secondary opacity-65 hover:border-sf-border-lt hover:text-sf-primary hover:opacity-85',
                       ].join(' ')}
                     >
                       <Icon />
@@ -287,7 +287,7 @@ export const CameraWidget = () => {
                   exit={{ height: 0, opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } }}
                   style={{ overflow: 'hidden' }}
                 >
-                  <div className="flex flex-col gap-2.5 border-t border-[#161515] py-4">
+                  <div className="flex flex-col gap-2.5 border-t border-[#131724] py-4">
                     <span className={WIDGET_SECTION_HEADING_CLASS}>{t('shape')}</span>
                     <ToggleGroup
                       type="single"
@@ -320,7 +320,7 @@ export const CameraWidget = () => {
             </AnimatePresence>
 
             {/* Mirror */}
-            <div className="flex flex-col gap-2.5 border-t border-[#161515] py-4">
+            <div className="flex flex-col gap-2.5 border-t border-[#131724] py-4">
               <span className={WIDGET_SECTION_HEADING_CLASS}>{t('mirror')}</span>
               <ToggleGroup
                 type="single"
@@ -358,7 +358,7 @@ export const CameraWidget = () => {
                   exit={{ height: 0, opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } }}
                   style={{ overflow: 'hidden' }}
                 >
-                  <div className="flex flex-col gap-2.5 border-t border-[#161515] py-4">
+                  <div className="flex flex-col gap-2.5 border-t border-[#131724] py-4">
                     <span className={WIDGET_SECTION_HEADING_CLASS}>{t('zoom')}</span>
                     <Slider
                       min={0}
@@ -415,7 +415,7 @@ export const CameraWidget = () => {
                   exit={{ height: 0, opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } }}
                   style={{ overflow: 'hidden' }}
                 >
-                  <div className="flex flex-col gap-2.5 border-t border-[#161515] py-4">
+                  <div className="flex flex-col gap-2.5 border-t border-[#131724] py-4">
                     <span className={WIDGET_SECTION_HEADING_CLASS}>{t('roundness')}</span>
                     <Slider
                       min={0}
@@ -454,7 +454,7 @@ export const CameraWidget = () => {
                   exit={{ height: 0, opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } }}
                   style={{ overflow: 'hidden' }}
                 >
-                  <div className="flex flex-col gap-2.5 border-t border-[#161515] py-4">
+                  <div className="flex flex-col gap-2.5 border-t border-[#131724] py-4">
                     <span className={WIDGET_SECTION_HEADING_CLASS}>{t('panel')}</span>
                     <div className="flex flex-col gap-2.5">
                       <Slider
@@ -513,7 +513,7 @@ export const CameraWidget = () => {
                   exit={{ height: 0, opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } }}
                   style={{ overflow: 'hidden' }}
                 >
-                  <div className="flex flex-col gap-2.5 border-t border-[#161515] py-4">
+                  <div className="flex flex-col gap-2.5 border-t border-[#131724] py-4">
                     <span className={WIDGET_SECTION_HEADING_CLASS}>{t('zoom')}</span>
                     <Slider
                       min={0}
@@ -557,7 +557,7 @@ export const CameraWidget = () => {
             </AnimatePresence>
 
             {/* Shadow */}
-            <div className="flex flex-col gap-2.5 border-t border-[#161515] pt-4">
+            <div className="flex flex-col gap-2.5 border-t border-[#131724] pt-4">
               <span className={WIDGET_SECTION_HEADING_CLASS}>{t('shadow')}</span>
               <div className="flex flex-col gap-2.5">
                 <Slider

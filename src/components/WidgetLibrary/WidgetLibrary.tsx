@@ -288,12 +288,19 @@ export const WidgetLibrary = () => {
                     setActive(RECORDINGS_ITEM.id);
                     trackEvent('widget_opened', { widget: RECORDINGS_ITEM.id });
                   }}
-                  className={`flex items-center justify-center size-9 rounded-md transition-colors cursor-pointer ${
+                  className={`relative flex items-center justify-center size-9 rounded-md transition-colors cursor-pointer ${
                     active === RECORDINGS_ITEM.id
-                      ? 'bg-secondary text-sf-primary'
+                      ? 'bg-secondary text-primary'
                       : 'text-sf-secondary '
                   }`}
                 >
+                  {active === RECORDINGS_ITEM.id && (
+                    <motion.span
+                      layoutId="fw-nav-active"
+                      aria-hidden="true"
+                      className="absolute -left-2 h-5 w-[3px] rounded-r-full bg-primary"
+                    />
+                  )}
                   {RECORDINGS_ITEM.icon}
                 </Button>
               </TooltipTrigger>
@@ -312,10 +319,18 @@ export const WidgetLibrary = () => {
                       setActive(id);
                       trackEvent('widget_opened', { widget: id });
                     }}
-                    className={`flex items-center justify-center size-9 rounded-md transition-colors cursor-pointer ${
-                      active === id ? 'bg-secondary text-sf-primary' : 'text-sf-secondary '
+                    className={`relative flex items-center justify-center size-9 rounded-md transition-colors cursor-pointer ${
+                      active === id ? 'bg-secondary text-primary' : 'text-sf-secondary '
                     }`}
                   >
+                    {active === id && (
+                      <motion.span
+                        layoutId="fw-nav-active"
+                        aria-hidden="true"
+                        className="absolute -left-2 h-5 w-[3px] rounded-r-full bg-primary"
+                        transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                      />
+                    )}
                     {icon}
                   </Button>
                 </TooltipTrigger>
@@ -402,10 +417,10 @@ export const WidgetLibrary = () => {
           <motion.div
             key={active}
             className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           >
             {WIDGET_MAP[active]}
           </motion.div>

@@ -347,7 +347,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
             <TabsContent value="privacy" className="flex-1 overflow-y-auto px-5 py-5">
               <label
                 htmlFor="settings-telemetry"
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#111116] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#15151b]"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#10131d] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#131824]"
               >
                 <div className="grid gap-0.5">
                   <span className="text-sm font-medium leading-none text-sf-primary">
@@ -373,7 +373,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
             <TabsContent value="updates" className="flex-1 overflow-y-auto px-5 py-5">
               <label
                 htmlFor="settings-early-updates"
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#111116] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#15151b]"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#10131d] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#131824]"
               >
                 <div className="grid gap-0.5">
                   <span className="text-sm font-medium leading-none text-sf-primary">

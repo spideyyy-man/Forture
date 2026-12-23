@@ -207,7 +207,7 @@ export const FeedbackModal = ({
                       className={`cursor-pointer flex flex-col gap-2 rounded-md border px-3 py-3 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] ${
                         selected
                           ? 'border-sf-border-lt bg-[#19191f] text-sf-primary'
-                          : 'border-sf-border bg-[#111116] text-sf-secondary hover:border-sf-border-lt hover:bg-[#15151b]'
+                          : 'border-sf-border bg-[#10131d] text-sf-secondary hover:border-sf-border-lt hover:bg-[#131824]'
                       }`}
                       onClick={() => {
                         setReportType(item.id);
@@ -263,7 +263,7 @@ export const FeedbackModal = ({
                 value={message}
                 disabled={submitting}
                 aria-invalid={Boolean(errorText)}
-                className="min-h-28 w-full resize-none rounded-md border border-sf-border bg-[#111116] px-3 py-2 text-sm leading-5 text-sf-primary outline-none transition-[border-color,box-shadow] placeholder:text-sf-muted focus:border-primary focus:ring-2 focus:ring-white/5 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-28 w-full resize-none rounded-md border border-sf-border bg-[#10131d] px-3 py-2 text-sm leading-5 text-sf-primary outline-none transition-[border-color,box-shadow] placeholder:text-sf-muted focus:border-primary focus:ring-2 focus:ring-white/5 disabled:cursor-not-allowed disabled:opacity-60"
                 placeholder={t('detailsPlaceholder', { type: selectedType.label.toLowerCase() })}
                 onChange={(event) => {
                   setMessage(event.target.value);
@@ -283,7 +283,7 @@ export const FeedbackModal = ({
               <div className="overflow-hidden">
                 <label
                   htmlFor="share-logs"
-                  className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#111116] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#15151b]"
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#10131d] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#131824]"
                 >
                   <div className="grid gap-0.5">
                     <span className="text-sm font-medium leading-none text-sf-primary">

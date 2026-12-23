@@ -75,7 +75,7 @@ const COLOR_NAMES: Record<string, string> = {
   '#16A34A': 'green',
   '#F2552C': 'orange',
   '#E5484D': 'red',
-  '#111114': 'black',
+  '#10131d': 'black',
 };
 
 const clampValue = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -186,15 +186,15 @@ const CursorStyleGrid = ({
             }}
             className={`group relative aspect-square h-auto w-full min-w-0 p-0 rounded-lg border overflow-hidden transition-all ${
               selected === id
-                ? 'border-sf-border-lt bg-[#151519] ring-1 ring-sf-border-lt'
-                : 'border-[#262629] bg-[#0d0d10] hover:border-sf-border-lt'
+                ? 'border-sf-border-lt bg-[#141826] ring-1 ring-sf-border-lt'
+                : 'border-[#252a3b] bg-[#0c0e16] hover:border-sf-border-lt'
             }`}
           >
             <div
               className={`relative size-full flex justify-center items-center transition-opacity ${
                 selected === id
-                  ? 'bg-[#151519] opacity-100'
-                  : 'bg-[#0d0d10] opacity-75 group-hover:opacity-100'
+                  ? 'bg-[#141826] opacity-100'
+                  : 'bg-[#0c0e16] opacity-75 group-hover:opacity-100'
               }`}
             >
               {CURSOR_PREVIEW_STATES.map((state, index) => {
@@ -415,7 +415,7 @@ const CursorWidgetBody = () => {
           trackCursor('enabled', checked);
         }}
       >
-        <div className="flex min-h-0 flex-1 flex-col divide-y divide-[#161515] overflow-y-auto px-4 pb-6">
+        <div className="flex min-h-0 flex-1 flex-col divide-y divide-[#131724] overflow-y-auto px-4 pb-6">
           {/* Cursor Style */}
           <div className="flex flex-col gap-2.5 pb-4">
             <span className={WIDGET_SECTION_HEADING_CLASS}>{t('style')}</span>

@@ -104,7 +104,7 @@ import {
 } from '../../../../lib/ui';
 
 // Stable reference so React.memo can bail out when only ghost state changes.
-const TIMELINE_STYLE = { height: '100%', width: '100%', background: '#0d0d0f' } as const;
+const TIMELINE_STYLE = { height: '100%', width: '100%', background: '#0c0e15' } as const;
 // Wrap the library component so it never reconciles unless its actual data props change.
 const MemoTimeline = memo(Timeline);
 
@@ -775,7 +775,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             color: '#F4F0EE',
             colorOpacity: 100,
             backgroundEnabled: false,
-            backgroundColor: '#0A0A0C',
+            backgroundColor: '#090b11',
             backgroundOpacity: 72,
             backgroundRadius: 12,
             backgroundPadding: 16,

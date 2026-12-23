@@ -264,6 +264,15 @@ export interface AreaCrop {
   sourceHeight: number;
 }
 
+export interface AudioTrackPart {
+  /** Absent: this session has no such track, so it is filled with silence. */
+  path?: string;
+  durationSeconds: number;
+  delaySeconds?: number;
+  /** `path` is a video, which may have no audio stream. */
+  fromVideo?: boolean;
+}
+
 /**
  * How `concatRecordings` fits an appended clip, in pixels: `secondCrop` is the
  * appended area recording's area, `target` the project's crop in the first clip.
@@ -970,6 +979,7 @@ export interface FramewrightAPI {
   activateAppendMode: () => void;
   getAppendMode: () => Promise<boolean>;
   clearAppendMode: () => Promise<void>;
+  concatAudioTracks: (parts: AudioTrackPart[]) => Promise<string>;
   concatRecordings: (
     firstPath: string,
     secondPath: string,

@@ -26,6 +26,7 @@ export const CH = {
     STREAM_ABORT: 'recording:stream-abort',
     MERGE_AUDIO: 'recording:merge-audio',
     EXTRACT_AUDIO: 'recording:extract-audio',
+    CONCAT_AUDIO: 'recording:concat-audio',
     PAUSE: 'recording:pause',
     RESUME: 'recording:resume',
     FINISHED: 'recording:finished',

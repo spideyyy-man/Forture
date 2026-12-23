@@ -1,40 +1,44 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap");
-@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import 'tailwindcss';
 
 @custom-variant dark (&:is(.dark *));
 
 /* Electron window drag regions */
-.app-drag { -webkit-app-region: drag; }
-.app-no-drag { -webkit-app-region: no-drag; }
+.app-drag {
+  -webkit-app-region: drag;
+}
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
 
 :root {
-  --background: #0b0b0d;
+  --background: #0a0c12;
   --foreground: #f2f2f4;
 
-  --card: #121215;
+  --card: #10131c;
   --card-foreground: #f2f2f4;
 
-  --popover: #151519;
+  --popover: #141826;
   --popover-foreground: #f2f2f4;
 
-  --primary: #d44523;
-  --primary-foreground: #ffffff;
+  --primary: #c8f542;
+  --primary-foreground: #11150a;
 
-  --secondary: #1f1f25;
+  --secondary: #1b2030;
   --secondary-foreground: #e6e6e9;
 
-  --muted: #18181c;
-  --muted-foreground: #9a9aa3;
+  --muted: #161a27;
+  --muted-foreground: #9ea6bd;
 
-  --accent: #2c2c33;
+  --accent: #262c3f;
   --accent-foreground: #f0f0f2;
 
   --destructive: #ff4d4f;
   --destructive-foreground: #ffffff;
 
-  --border: #2a2a31;
-  --input: #26262c;
-  --ring: #d44523;
+  --border: #252a3b;
+  --input: #212637;
+  --ring: #c8f542;
 }
 
 @theme inline {
@@ -58,17 +62,18 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-sf-bg: #0b0b0d;
-  --color-sf-panel: #131317;
-  --color-sf-border: #26262d;
-  --color-sf-border-lt: #32323a;
-  --color-sf-primary: #f2f2f4;
-  --color-sf-secondary: #a1a1aa;
-  --color-sf-muted: #4b4b54;
-  --color-sf-red: #ff5c5c;
+  --color-sf-bg: #0a0c12;
+  --color-sf-panel: #11141e;
+  --color-sf-border: #22273a;
+  --color-sf-border-lt: #323952;
+  --color-sf-primary: #f3f5fa;
+  --color-sf-secondary: #9ea6bd;
+  --color-sf-muted: #5b6480;
+  --color-sf-red: #ff6a55;
   --color-sf-green: #42d392;
 
-  --font-sans: "Geist", -apple-system, sans-serif;
+  --font-sans: 'Geist', -apple-system, sans-serif;
+  --font-display: 'Space Grotesk', 'Geist', sans-serif;
 
   --text-2xs: 11px;
   --text-2xs--line-height: 1.4;
@@ -96,7 +101,7 @@
 
   --shadow-rec: 0 0 0 8px rgba(255, 92, 92, 0.1);
   --shadow-rec-hover: 0 0 0 12px rgba(255, 92, 92, 0.12);
-  --shadow-accent-glow: 0 0 16px rgba(255, 106, 26, 0.6);
+  --shadow-accent-glow: 0 0 16px rgba(200, 245, 66, 0.45);
 
   --animate-rec-pulse: pulse 1s ease-in-out infinite;
   --animate-logo-pulse: pulse 1.4s ease-in-out infinite;
@@ -131,9 +136,9 @@
 
   input,
   textarea,
-  [contenteditable=""],
-  [contenteditable="true"],
-  [role="textbox"],
+  [contenteditable=''],
+  [contenteditable='true'],
+  [role='textbox'],
   .sf-allow-selection {
     user-select: text;
     -webkit-user-select: text;
@@ -141,20 +146,29 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 @keyframes sf-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 .sf-shimmer {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(100, 180, 255, 0.1) 50%,
+    rgba(200, 245, 66, 0.12) 50%,
     transparent 100%
   );
   background-size: 200% 100%;
@@ -168,8 +182,8 @@
 
 @utility bg-accent-glow {
   background-image:
-    radial-gradient(circle at top, rgba(212, 69, 35, 0.22) 0%, transparent 42%),
-    radial-gradient(circle at bottom right, rgba(212, 69, 35, 0.12) 0%, transparent 38%);
+    radial-gradient(circle at top, rgba(200, 245, 66, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at bottom right, rgba(110, 140, 255, 0.14) 0%, transparent 38%);
 }
 
 *::-webkit-scrollbar {
@@ -190,12 +204,12 @@
 }
 
 .sf-timeline-wrapper .timeline-editor {
-  background-color: #0e0e11 !important;
+  background-color: #0d1018 !important;
   font-family: var(--font-sans) !important;
 }
 
 .sf-timeline-wrapper .timeline-editor-time-area {
-  background-color: #0e0e11 !important;
+  background-color: #0d1018 !important;
   border-bottom: 2px solid var(--color-sf-border) !important;
 }
 
@@ -214,14 +228,14 @@
 
 .sf-timeline-wrapper .timeline-editor-edit-row {
   background-image:
-    linear-gradient(#111114, #111114),
+    linear-gradient(#10131d, #10131d),
     linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 0) !important;
   border-bottom: 1px solid var(--color-sf-border) !important;
 }
 
 .sf-timeline-wrapper .timeline-editor-edit-row:nth-child(even) {
   background-image:
-    linear-gradient(#0f0f12, #0f0f12),
+    linear-gradient(#0e111a, #0e111a),
     linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 0) !important;
 }
 
@@ -263,9 +277,7 @@
   height: 4px !important;
 }
 
-.sf-timeline-wrapper
-  .timeline-editor-edit-area
-  .ReactVirtualized__Grid::-webkit-scrollbar-thumb {
+.sf-timeline-wrapper .timeline-editor-edit-area .ReactVirtualized__Grid::-webkit-scrollbar-thumb {
   background: var(--color-sf-border-lt) !important;
   border-radius: 4px !important;
 }
@@ -343,5 +355,71 @@
 
   .sf-preview-card[data-state='closed'] {
     animation-name: sf-preview-fade-out;
+  }
+}
+
+/* ---- Viewfinder theme: motion ---- */
+@keyframes fw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fw-focus {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes fw-rec {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+}
+
+.fw-rise {
+  animation: fw-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.fw-rise-2 {
+  animation: fw-rise 420ms 90ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.fw-rise-3 {
+  animation: fw-rise 420ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.fw-mark-live .fw-corners {
+  transform-origin: center;
+  animation: fw-focus 3.2s ease-in-out infinite;
+}
+.fw-mark-live .fw-dot {
+  transform-origin: center;
+  animation: fw-rec 1.6s ease-in-out infinite;
+}
+
+/* Accent buttons lift with a soft signal glow. */
+button.bg-primary:not(:disabled) {
+  transition:
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+button.bg-primary:not(:disabled):hover {
+  box-shadow: 0 0 20px rgba(200, 245, 66, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

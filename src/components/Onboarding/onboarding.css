@@ -13,7 +13,7 @@
   --ob-fg: var(--color-sf-primary, #f2f2f4);
   --ob-fg-2: var(--color-sf-secondary, #a1a1aa);
   --ob-muted: var(--color-sf-muted, #4b4b54);
-  --ob-brand: var(--primary, #d44523);
+  --ob-brand: var(--primary, #c8f542);
   --ob-red: var(--color-sf-red, #ff5c5c);
   --ob-green: var(--color-sf-green, #42d392);
   --ob-glass: rgb(17 17 19 / 0.62);
@@ -398,7 +398,7 @@
 }
 
 .ob-toolbar-ic[data-selected='true'] {
-  background: #1e1e22;
+  background: #1a1f2e;
   color: var(--ob-fg);
 }
 

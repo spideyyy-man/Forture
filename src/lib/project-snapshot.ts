@@ -5,6 +5,7 @@ import { normalizeMotionClips } from './animation/motionClips';
 
 type CursorStateSource = Pick<
   AppStore,
+  | 'cursorEnabled'
   | 'cursorStyle'
   | 'cursorClickEffect'
   | 'cursorSize'
@@ -82,6 +83,7 @@ export interface ProjectSnapshot {
 
 export function getCursorSnapshot(state: CursorStateSource): ProjectCursorSettings {
   return {
+    enabled: state.cursorEnabled,
     style: state.cursorStyle,
     clickEffect: state.cursorClickEffect,
     size: state.cursorSize,

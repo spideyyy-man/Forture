@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { RecordingStreamManager, type RecordingStreamKind } from './stream-writer';
 import { waitForSuccessfulExit } from './process-exit';
 import type {
+  AudioTrackPart,
   AreaCrop,
   CursorEvent,
   CursorType,
@@ -18,7 +19,11 @@ import type {
   SelectedArea,
   SystemAudioSupport,
 } from '../../../src/types/index';
-import { buildExtractAudioArgs, buildMergeAudioArgs } from '../../../src/lib/recording/audioMerge';
+import {
+  buildConcatAudioTrackArgs,
+  buildExtractAudioArgs,
+  buildMergeAudioArgs,
+} from '../../../src/lib/recording/audioMerge';
 import { summarizeCursorEvents } from '../../../src/lib/recording/cursorTiming';
 import {
   computeActiveDurationMs,
@@ -1582,6 +1587,25 @@ export async function mergeAudio(videoPath: string, audioPath: string): Promise<
     }
   }
 
+  return outPath;
+}
+
+export async function concatAudioTracks(parts: AudioTrackPart[]): Promise<string> {
+  const resolved = await Promise.all(
+    parts.map(async (part) =>
+      part.fromVideo && part.path && !(await hasAudioStream(part.path))
+        ? { ...part, path: undefined }
+        : part,
+    ),
+  );
+  // Keep the first track's container: the library names the saved copy by extension, and
+  // undoing an append must still find the file.
+  const source = parts.find((part) => part.path && !part.fromVideo)?.path;
+  const outPath = createTempPath(
+    'framewright-concat-audio',
+    source?.endsWith('.webm') ? 'webm' : 'flac',
+  );
+  await runFFmpeg(buildConcatAudioTrackArgs(resolved, outPath), outPath).promise;
   return outPath;
 }
 

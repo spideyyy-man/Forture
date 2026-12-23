@@ -176,7 +176,7 @@ export const MaskWidget = () => {
               className={cn(
                 'overflow-hidden rounded-md border bg-sf-panel transition-[border-color,box-shadow,background-color]',
                 isHighlighted
-                  ? 'border-sf-border-lt bg-[#151519] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
+                  ? 'border-sf-border-lt bg-[#141826] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
                   : 'border-sf-border hover:border-sf-border-lt',
               )}
             >
@@ -243,7 +243,7 @@ export const MaskWidget = () => {
                     transition={{ duration: 0.2, ease: 'easeOut' }}
                     style={{ overflow: 'hidden' }}
                   >
-                    <div className="flex flex-col divide-y divide-[#161515] border-t border-sf-border">
+                    <div className="flex flex-col divide-y divide-[#131724] border-t border-sf-border">
                       {/* Style + blur/color controls in one section */}
                       <div className="flex flex-col gap-3 px-3 py-4">
                         <span className={WIDGET_SECTION_HEADING_CLASS}>{t('style')}</span>

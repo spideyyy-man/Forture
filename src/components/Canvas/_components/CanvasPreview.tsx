@@ -1,5 +1,6 @@
 import { createFramewrightFileUrl } from 'src/lib/framewright-url';
-import { IconInfo, IconPlus, IconVideo, IconCamera } from 'src/lib/icons';
+import { IconInfo, IconPlus, IconCamera } from 'src/lib/icons';
+import { BrandMark } from 'src/components/BrandMark';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import type { RefObject } from 'react';
@@ -433,11 +434,13 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
         </>
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-          <IconVideo size={40} className="text-sf-muted" />
-          <div className="text-lg font-medium text-sf-primary/90">{t('noRecording')}</div>
+          <BrandMark size={88} live />
+          <div className="fw-rise-2 mt-3 font-display text-lg font-medium text-sf-primary/90">
+            {t('noRecording')}
+          </div>
           <Button
             size="md"
-            className="mt-3 gap-1 flex items-center"
+            className="fw-rise-3 mt-3 gap-1 flex items-center"
             onClick={() => {
               void window.framewright
                 .clearAppendMode()
@@ -447,7 +450,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
                 });
             }}
           >
-            <IconPlus className="fill-white" /> {t('newRecording')}
+            <IconPlus /> {t('newRecording')}
           </Button>
         </div>
       )}

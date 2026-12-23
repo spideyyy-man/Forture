@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { useProjectPersistence } from '../components/ProjectPersistenceProvider';
 import { trackEvent } from '../lib/analytics';
 import { getAppendPlacement } from '../lib/recording/appendPlacement';
+import { appendAudioTracks } from '../lib/recording/appendAudioTracks';
 
 export const useImportVideo = () => {
   const [isImporting, setIsImporting] = useState(false);
@@ -96,12 +97,6 @@ export const useImportVideo = () => {
           mergedProbe?.duration ?? recordingResult.duration + imported.duration;
         const sourceStart = actualMergedDuration - imported.duration;
 
-        const mergedResult = {
-          ...recordingResult,
-          filePath: mergedPath,
-          duration: actualMergedDuration,
-        };
-
         const newSegment = {
           id: `video-segment-insert-${Date.now()}`,
           timelineStart: insertTime,
@@ -113,10 +108,26 @@ export const useImportVideo = () => {
           cursorEnabled: false as const,
         };
 
+        const mergedResult = {
+          ...recordingResult,
+          filePath: mergedPath,
+          duration: actualMergedDuration,
+          ...(await appendAudioTracks(
+            recordingResult,
+            imported,
+            sourceStart,
+            newSegment,
+            window.framewright.concatAudioTracks,
+          )),
+        };
+
         appendRecordingSession(mergedResult, [...mediaSegments, newSegment]);
         trackEvent('video_imported', { source: 'insert_clip' });
-      } catch {
-        // silent on cancel or concat failure
+      } catch (error) {
+        // Cancelling returns null above, so this is a real failure; the project is unchanged.
+        window.framewright.systemWarning(
+          `Could not insert the video. Your recording is unchanged.\n${error instanceof Error ? error.message : String(error)}`,
+        );
       } finally {
         setIsImporting(false);
         setProcessingSegment(null);

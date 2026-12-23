@@ -74,7 +74,7 @@ export const ProjectShareStatus = ({
       .catch(() => toast.error(t('link_discardFailed')));
 
   const row = (children: ReactNode) => (
-    <div className="flex min-h-9 items-center gap-2 border-t border-sf-border bg-[#181818] px-2.5 py-1.5 text-xs">
+    <div className="flex min-h-9 items-center gap-2 border-t border-sf-border bg-[#161a27] px-2.5 py-1.5 text-xs">
       {children}
     </div>
   );

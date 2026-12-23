@@ -98,7 +98,7 @@ export const ActionClip = ({
           : isText
             ? {
                 background: isHighlighted ? '#7c2310' : '#5a1a0d',
-                border: isHighlighted ? '#f97316' : '#d44523',
+                border: isHighlighted ? '#e4ff8a' : '#c8f542',
                 glow: '0 0 0 2px rgba(212,69,35,0.3)',
                 multiGlow: '0 0 0 2px rgba(212,69,35,0.5)',
               }

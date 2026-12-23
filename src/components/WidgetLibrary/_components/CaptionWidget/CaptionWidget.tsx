@@ -88,7 +88,7 @@ const DEFAULT_CAPTION_APPEARANCE = {
   highlightColor: '#ffffff',
   textOpacity: 100,
   backgroundEnabled: true,
-  backgroundColor: '#0a0a0c',
+  backgroundColor: '#090b11',
   backgroundOpacity: 60,
   backgroundRadius: 30,
   position: 'bottom',
@@ -207,9 +207,9 @@ const CaptionSegmentCard = ({
           className={cn(
             'group overflow-hidden rounded-md border transition-[border-color,box-shadow,background-color] duration-150',
             isEditing
-              ? 'border-primary/25 bg-[#151519]'
+              ? 'border-primary/25 bg-[#141826]'
               : isActive
-                ? 'border-sf-border-lt bg-[#151519] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
+                ? 'border-sf-border-lt bg-[#141826] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
                 : 'border-sf-border hover:border-sf-border-lt',
           )}
         >
@@ -765,7 +765,7 @@ export const CaptionWidget = () => {
               className={cn(
                 'mb-3 overflow-hidden rounded-md border bg-sf-panel transition-[border-color,box-shadow,background-color]',
                 appearanceOpen
-                  ? 'border-sf-border-lt bg-[#151519] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
+                  ? 'border-sf-border-lt bg-[#141826] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
                   : 'border-sf-border hover:border-sf-border-lt',
               )}
             >

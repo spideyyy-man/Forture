@@ -117,7 +117,7 @@ export const MotionPreviewStage = ({
 
   return (
     <div
-      className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border-b border-sf-border bg-[#3e3e46]"
+      className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border-b border-sf-border bg-[#3b425a]"
       style={{ perspective: '560px', background: backdrop ?? undefined }}
       aria-hidden
     >
@@ -131,7 +131,7 @@ export const MotionPreviewStage = ({
       )}
       <div
         ref={screenRef}
-        className="relative aspect-video w-[70%] overflow-hidden rounded-[6px] bg-[#1b1b20] shadow-[0_14px_30px_rgba(0,0,0,0.45)] ring-1 ring-black/25"
+        className="relative aspect-video w-[70%] overflow-hidden rounded-[6px] bg-[#191e2c] shadow-[0_14px_30px_rgba(0,0,0,0.45)] ring-1 ring-black/25"
       >
         {frame ? (
           <img src={frame} alt="" className="absolute inset-0 h-full w-full object-cover" />

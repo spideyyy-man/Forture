@@ -188,7 +188,7 @@ function formatTime(secs: number): string {
 function tabCls(active: boolean, disabled = false) {
   return [
     'flex items-center justify-center rounded-full p-2 transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-    active ? 'bg-[#1e1e22] text-sf-primary shadow-sm' : 'text-sf-secondary hover:text-sf-primary',
+    active ? 'bg-[#1a1f2e] text-sf-primary shadow-sm' : 'text-sf-secondary hover:text-sf-primary',
     disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer',
   ]
     .filter(Boolean)
@@ -2369,7 +2369,7 @@ export const FloatingToolbar = () => {
         </div>
         <div
           ref={toolbarRootRef}
-          className="relative h-[60px] overflow-hidden rounded-full border border-sf-border-lt bg-[#111113]/90 shadow-2xl"
+          className="relative h-[60px] overflow-hidden rounded-full border border-sf-border-lt bg-[#0f121b]/90 shadow-2xl"
           style={{ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}
         >
           <div className="flex h-full w-max items-center px-4">
@@ -2479,7 +2479,7 @@ export const FloatingToolbar = () => {
                               <motion.span
                                 layoutId="capture-mode-pill"
                                 transition={modeSpring}
-                                className="absolute inset-0 rounded-full bg-[#1e1e22] shadow-sm"
+                                className="absolute inset-0 rounded-full bg-[#1a1f2e] shadow-sm"
                               />
                             )}
                             <span className="relative z-10 flex">
@@ -2621,7 +2621,7 @@ export const FloatingToolbar = () => {
                                   focusDesktopSourceWindow(src);
                                 }}
                                 className={
-                                  selectedSource?.id === src.id ? 'bg-[#17171c] font-medium' : ''
+                                  selectedSource?.id === src.id ? 'bg-[#151a27] font-medium' : ''
                                 }
                               >
                                 {src.appIcon && (
@@ -2790,7 +2790,7 @@ export const FloatingToolbar = () => {
                                   aria-label={cameraEnabled ? t('cameraOff') : t('cameraOn')}
                                   className={`${toolbarButtonCls} cursor-pointer rounded-full transition-colors ${
                                     cameraEnabled
-                                      ? 'bg-[#1e1e22] text-sf-primary'
+                                      ? 'bg-[#1a1f2e] text-sf-primary'
                                       : 'text-sf-secondary hover:text-sf-primary'
                                   }`}
                                 >
@@ -2831,7 +2831,7 @@ export const FloatingToolbar = () => {
                                       disabled={
                                         cameraLocked || cameraLoading || cameraDevices.length === 0
                                       }
-                                      className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1e1e22] hover:text-sf-primary`}
+                                      className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1a1f2e] hover:text-sf-primary`}
                                     >
                                       <ChevronDown className="size-3.5" strokeWidth={2.25} />
                                     </Button>
@@ -2897,7 +2897,7 @@ export const FloatingToolbar = () => {
                                     variant="ghost"
                                     size="icon-sm"
                                     aria-label={t('moreOptions')}
-                                    className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary ${moreMenuOpen ? 'bg-[#1e1e22] text-sf-primary' : ''}`}
+                                    className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary ${moreMenuOpen ? 'bg-[#1a1f2e] text-sf-primary' : ''}`}
                                   >
                                     <IconMoreVertical size={16} />
                                   </Button>
@@ -3022,7 +3022,7 @@ export const FloatingToolbar = () => {
                           <motion.span
                             key={captureMode}
                             className={`relative z-10 flex ${
-                              captureMode === 'photo' ? 'text-[#111113]' : 'text-white'
+                              captureMode === 'photo' ? 'text-[#0f121b]' : 'text-white'
                             }`}
                             initial={{ opacity: 0, scale: 0.5, rotate: -45, filter: 'blur(3px)' }}
                             animate={{
