@@ -7,14 +7,14 @@ import log from '../../lib/logger';
 /** Runs the helper that gives Forture Win+Shift+R while the app is open. */
 export function startWindowsRecordHotkey(onRecord: () => void): () => void {
   if (process.platform !== 'win32') {
-    return () => {};
+    return () => undefined;
   }
   const exe = app.isPackaged
     ? path.join(process.resourcesPath, 'FortureHotkey.exe')
     : path.join(app.getAppPath(), 'native', 'bin', 'win32-x64', 'FortureHotkey.exe');
   if (!fs.existsSync(exe)) {
     log.warn('[capture-shortcuts] hotkey helper missing', { exe });
-    return () => {};
+    return () => undefined;
   }
   const child = spawn(exe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
   child.on('error', (error) => log.warn('[capture-shortcuts] hotkey helper failed', { error }));
