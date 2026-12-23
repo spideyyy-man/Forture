@@ -844,7 +844,7 @@ export const framePixiEffect: PixiEffect<null> = {
           }
           const incomingSeg = sortedSegs[segIdx];
           const outgoingSeg = lastKnownSegIdx >= 0 ? sortedSegs[lastKnownSegIdx] : null;
-          window.framewright.writeDiagnosticLog('frame-pixi.segment-enter', {
+          window.forture.writeDiagnosticLog('frame-pixi.segment-enter', {
             segIdx,
             lastKnownSegIdx,
             timelineT: Math.round(timelineT * 1000) / 1000,
@@ -885,7 +885,7 @@ export const framePixiEffect: PixiEffect<null> = {
           // fadeInWallStart is null (no hold) and stageAlpha is non-zero — this is
           // the instant-cut path. Log it once per segment entry to confirm no flash.
           if (segIdx !== lastKnownSegIdx) {
-            window.framewright.writeDiagnosticLog('frame-pixi.instant-cut', {
+            window.forture.writeDiagnosticLog('frame-pixi.instant-cut', {
               segIdx,
               stageAlpha: Math.round(fadeOutAlpha * 100) / 100,
               timelineT: Math.round(timelineT * 1000) / 1000,
@@ -901,7 +901,7 @@ export const framePixiEffect: PixiEffect<null> = {
         // ── Export transition diagnostics: log on first frame of each segment ──
         if (!isPreviewMode && segIdx !== exportLastLoggedSegIdx) {
           exportLastLoggedSegIdx = segIdx;
-          window.framewright.writeDiagnosticLog('export.transition.seg-enter', {
+          window.forture.writeDiagnosticLog('export.transition.seg-enter', {
             segIdx,
             outputTime: Math.round((renderContext.outputTime ?? t) * 1000) / 1000,
             sourceTime: Math.round(t * 1000) / 1000,
@@ -927,7 +927,7 @@ export const framePixiEffect: PixiEffect<null> = {
           // ── Log first frame where fade-in actually starts ───────────────
           if (!isPreviewMode && exportFadeInLoggedForSeg !== segIdx) {
             exportFadeInLoggedForSeg = segIdx;
-            window.framewright.writeDiagnosticLog('export.transition.fade-in-start', {
+            window.forture.writeDiagnosticLog('export.transition.fade-in-start', {
               segIdx,
               outputTime: Math.round((renderContext.outputTime ?? t) * 1000) / 1000,
               timeInSeg: Math.round(timeInSeg * 1000) / 1000,
@@ -966,7 +966,7 @@ export const framePixiEffect: PixiEffect<null> = {
           // ── Log first frame where fade-out starts ──────────────────────
           if (!isPreviewMode && exportFadeOutLoggedForSeg !== segIdx) {
             exportFadeOutLoggedForSeg = segIdx;
-            window.framewright.writeDiagnosticLog('export.transition.fade-out-start', {
+            window.forture.writeDiagnosticLog('export.transition.fade-out-start', {
               segIdx,
               outputTime: Math.round((renderContext.outputTime ?? t) * 1000) / 1000,
               timelineT: Math.round(timelineT * 1000) / 1000,
@@ -1119,7 +1119,7 @@ export const framePixiEffect: PixiEffect<null> = {
         if (inFadeOut || inFadeIn) {
           const frameNo = Math.round((renderContext.outputTime ?? t) * 60);
           if (frameNo % 5 === 0) {
-            window.framewright.writeDiagnosticLog('export.transition.alpha-sample', {
+            window.forture.writeDiagnosticLog('export.transition.alpha-sample', {
               segIdx,
               outputTime: Math.round((renderContext.outputTime ?? t) * 1000) / 1000,
               timelineT: Math.round(timelineT * 1000) / 1000,

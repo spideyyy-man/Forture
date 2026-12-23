@@ -79,18 +79,18 @@ static BOOL ensureScreenCapturePermission(void) {
     }
 
     fprintf(stderr,
-            "[FramewrightCapture] Screen Recording permission is missing for the helper process.\n");
+            "[FortureCapture] Screen Recording permission is missing for the helper process.\n");
     fprintf(stderr,
-            "[FramewrightCapture] Requesting permission...\n");
+            "[FortureCapture] Requesting permission...\n");
 
     BOOL granted = CGRequestScreenCaptureAccess();
     if (granted && CGPreflightScreenCaptureAccess()) {
-        fprintf(stderr, "[FramewrightCapture] Screen Recording permission granted.\n");
+        fprintf(stderr, "[FortureCapture] Screen Recording permission granted.\n");
         return YES;
     }
 
     fprintf(stderr,
-            "[FramewrightCapture] Permission denied. Enable FramewrightCapture/Framewright in System Settings > Privacy & Security > Screen Recording.\n");
+            "[FortureCapture] Permission denied. Enable FortureCapture/Forture in System Settings > Privacy & Security > Screen Recording.\n");
     return NO;
 }
 
@@ -112,9 +112,9 @@ static BOOL ensureAccessibilityPermission(void) {
     }
 
     fprintf(stderr,
-            "[FramewrightCapture] Accessibility permission is missing; cursor/zoom tracking requires it.\n");
+            "[FortureCapture] Accessibility permission is missing; cursor/zoom tracking requires it.\n");
     fprintf(stderr,
-            "[FramewrightCapture] Enable FramewrightCapture/Framewright in System Settings > Privacy & Security > Accessibility.\n");
+            "[FortureCapture] Enable FortureCapture/Forture in System Settings > Privacy & Security > Accessibility.\n");
     return NO;
 }
 
@@ -190,7 +190,7 @@ static int listWindows(void) {
                                                    options:0
                                                      error:&jsonError];
     if (!json || jsonError) {
-        fprintf(stderr, "FramewrightCapture list-windows error: %s\n",
+        fprintf(stderr, "FortureCapture list-windows error: %s\n",
                 jsonError.localizedDescription.UTF8String);
         return 1;
     }
@@ -289,7 +289,7 @@ int main(int argc, const char *argv[]) {
         }
 
         if (!cfg.outputPath) {
-            fprintf(stderr, "FramewrightCapture: --output <path> is required\n");
+            fprintf(stderr, "FortureCapture: --output <path> is required\n");
             return 1;
         }
 
@@ -298,7 +298,7 @@ int main(int argc, const char *argv[]) {
         }
         if (!ensureAccessibilityPermission()) {
             fprintf(stderr,
-                    "[FramewrightCapture] Continuing without event tap; recording will not include cursor/click analytics.\n");
+                    "[FortureCapture] Continuing without event tap; recording will not include cursor/click analytics.\n");
         }
 
         signal(SIGTERM, signalHandler);
@@ -321,7 +321,7 @@ int main(int argc, const char *argv[]) {
 
         [gEngine startWithCompletion:^(NSError *error) {
             if (error) {
-                fprintf(stderr, "FramewrightCapture start error: %s\n",
+                fprintf(stderr, "FortureCapture start error: %s\n",
                         error.localizedDescription.UTF8String);
                 exit(1);
             }

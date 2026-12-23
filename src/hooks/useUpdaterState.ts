@@ -8,12 +8,12 @@ export function useUpdaterState(): UpdaterState | null {
     let isMounted = true;
     let receivedStateChange = false;
 
-    const unsubscribe = window.framewright.onUpdaterStateChanged((nextState) => {
+    const unsubscribe = window.forture.onUpdaterStateChanged((nextState) => {
       receivedStateChange = true;
       setState(nextState);
     });
 
-    void window.framewright
+    void window.forture
       .getUpdaterState()
       .then((nextState) => {
         if (isMounted && !receivedStateChange) {

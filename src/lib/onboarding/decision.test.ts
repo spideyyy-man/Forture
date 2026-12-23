@@ -10,7 +10,7 @@ describe('decideOnboarding', () => {
     });
   });
 
-  it('never shows to someone who used Framewright before onboarding existed', () => {
+  it('never shows to someone who used Forture before onboarding existed', () => {
     expect(decideOnboarding({ record: undefined, isExistingInstall: true })).toEqual({
       show: false,
       resumeStep: null,

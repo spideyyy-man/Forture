@@ -5,7 +5,7 @@ import { ShortcutsModal } from './ShortcutsModal';
 
 const renderWithShortcuts = (live: RegisteredCaptureShortcuts) => {
   const getCaptureShortcuts = vi.fn().mockResolvedValue(live);
-  Object.defineProperty(window, 'framewright', {
+  Object.defineProperty(window, 'forture', {
     value: { getCaptureShortcuts },
     configurable: true,
     writable: true,

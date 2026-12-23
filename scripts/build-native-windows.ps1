@@ -1,5 +1,5 @@
 # build-native-windows.ps1
-# Builds FramewrightCapture.exe (native Windows capture helper) using CMake.
+# Builds FortureCapture.exe (native Windows capture helper) using CMake.
 # Run from the repo root: powershell -File scripts/build-native-windows.ps1
 
 param(
@@ -10,7 +10,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $RepoRoot   = Split-Path -Parent $PSScriptRoot
-$SourceDir  = Join-Path $RepoRoot "native\windows\FramewrightCapture"
+$SourceDir  = Join-Path $RepoRoot "native\windows\FortureCapture"
 $BuildDir   = Join-Path $RepoRoot "build\windows"
 $OutputDir  = Join-Path $RepoRoot "native\bin\win32-x64"
 
@@ -23,9 +23,9 @@ Write-Host "==> Building ($Config)..." -ForegroundColor Cyan
 cmake --build $BuildDir --config $Config
 if ($LASTEXITCODE -ne 0) { throw "CMake build failed" }
 
-$Exe = Join-Path $OutputDir "FramewrightCapture.exe"
+$Exe = Join-Path $OutputDir "FortureCapture.exe"
 if (Test-Path $Exe) {
     Write-Host "==> Built: $Exe" -ForegroundColor Green
 } else {
-    throw "Build succeeded but FramewrightCapture.exe not found at: $Exe"
+    throw "Build succeeded but FortureCapture.exe not found at: $Exe"
 }

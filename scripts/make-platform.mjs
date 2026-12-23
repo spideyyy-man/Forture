@@ -73,7 +73,7 @@ try {
   let pnpmShimDir;
   const temporaryVendorAliases = [];
   if (process.platform === 'win32') {
-    pnpmShimDir = path.join(os.tmpdir(), `framewright-build-tools-${process.pid}`);
+    pnpmShimDir = path.join(os.tmpdir(), `forture-build-tools-${process.pid}`);
     fs.mkdirSync(pnpmShimDir, { recursive: true });
     const pathEntries = (spawnEnv.PATH ?? '').split(path.delimiter);
     const pnpmAvailable = pathEntries.some((entry) =>

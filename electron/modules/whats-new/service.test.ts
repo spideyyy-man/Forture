@@ -28,7 +28,7 @@ describe('whats-new service', () => {
   };
 
   beforeEach(() => {
-    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'framewright-whats-new-'));
+    userData = fs.mkdtempSync(path.join(os.tmpdir(), 'forture-whats-new-'));
     electronMock.app.getPath.mockReturnValue(userData);
     electronMock.app.getVersion.mockReturnValue('0.8.0');
   });

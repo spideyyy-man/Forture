@@ -190,7 +190,7 @@ describe('pickWaylandScreen', () => {
     const { helper, hasWaylandShare, getWaylandShare } = await picked();
 
     expect(spawnMock).toHaveBeenCalledWith(
-      `/dev/project/native/bin/linux-${process.arch}/framewright-wayland-capture`,
+      `/dev/project/native/bin/linux-${process.arch}/forture-wayland-capture`,
       [],
       expect.anything(),
     );

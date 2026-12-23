@@ -28,16 +28,16 @@ export const useNewRecordingFlow = () => {
       return;
     }
 
-    await window.framewright.clearAppendMode().catch(() => undefined);
-    window.framewright.showToolbar();
+    await window.forture.clearAppendMode().catch(() => undefined);
+    window.forture.showToolbar();
   };
 
   const discardAndOpenNewRecording = async () => {
     discardPendingSave();
     resetEditorSession();
     setShowUnsavedWarning(false);
-    await window.framewright.clearAppendMode().catch(() => undefined);
-    window.framewright.showToolbar();
+    await window.forture.clearAppendMode().catch(() => undefined);
+    window.forture.showToolbar();
   };
 
   return {

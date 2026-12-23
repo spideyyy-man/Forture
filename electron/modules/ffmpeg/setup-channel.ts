@@ -14,7 +14,7 @@ export function registerFFmpegSetupChannels(): void {
   ipcMain.on(CH.ffmpeg.INSTALL, (event) => {
     BrowserWindow.fromWebContents(event.sender)?.webContents.send(CH.ffmpeg.INSTALL_DONE, {
       success: false,
-      error: 'Automatic install is not available. Install FFmpeg, then restart Framewright.',
+      error: 'Automatic install is not available. Install FFmpeg, then restart Forture.',
     });
   });
 }

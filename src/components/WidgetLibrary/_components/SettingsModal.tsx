@@ -105,7 +105,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
     }
     hasOpenedRef.current = true;
     trackEvent('settings_opened');
-    window.framewright.getSettings().then((s) => {
+    window.forture.getSettings().then((s) => {
       setProfile(s.profile);
       setSavedProfile(s.profile);
       const lang = s.language.split('-')[0];
@@ -142,7 +142,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
       setIsSaving(true);
       try {
         await Promise.all([
-          window.framewright.saveSettings({ telemetryEnabled }),
+          window.forture.saveSettings({ telemetryEnabled }),
           new Promise((r) => setTimeout(r, 500)),
         ]);
         setSavedTelemetryEnabled(telemetryEnabled);
@@ -157,14 +157,14 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
       setIsSaving(true);
       try {
         await Promise.all([
-          window.framewright.saveSettings({ earlyUpdates }),
+          window.forture.saveSettings({ earlyUpdates }),
           new Promise((r) => setTimeout(r, 500)),
         ]);
         setSavedEarlyUpdates(earlyUpdates);
         trackEvent('settings_early_updates_changed', { enabled: earlyUpdates });
         toast.success(t('saved'));
         // The new feed applies at the next check: run it now.
-        void window.framewright.checkForUpdatesNow().catch(() => undefined);
+        void window.forture.checkForUpdatesNow().catch(() => undefined);
       } finally {
         setIsSaving(false);
       }
@@ -175,7 +175,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
       setIsSaving(true);
       try {
         await Promise.all([
-          window.framewright.saveSettings({ language: currentLang }),
+          window.forture.saveSettings({ language: currentLang }),
           new Promise((r) => setTimeout(r, 500)),
         ]);
         void i18n.changeLanguage(currentLang);
@@ -198,7 +198,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
     setIsSaving(true);
     try {
       await Promise.all([
-        window.framewright.saveSettings({ profile: trimmed }),
+        window.forture.saveSettings({ profile: trimmed }),
         new Promise((r) => setTimeout(r, 500)),
       ]);
       identifyUser(trimmed);

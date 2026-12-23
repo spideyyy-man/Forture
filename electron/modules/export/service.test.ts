@@ -86,7 +86,7 @@ describe('export service', () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.clearAllMocks();
-    tempRoot = path.join('/tmp', `framewright-export-service-${Date.now()}-${Math.random()}`);
+    tempRoot = path.join('/tmp', `forture-export-service-${Date.now()}-${Math.random()}`);
     electronMock.app.getPath.mockReturnValue(tempRoot);
     ffmpegJobsMock.startExportJob.mockImplementation(() => {
       throw new Error('FFmpeg should not start for this test');
@@ -219,7 +219,7 @@ describe('export service', () => {
     });
 
     it('fails with a clear message when the recording file is empty', async () => {
-      // The framewright:// protocol answers 416 to every range request on a
+      // The forture:// protocol answers 416 to every range request on a
       // 0-byte file, which surfaced as a cryptic fetch error mid-export.
       const filePath = await writeSource('empty.mp4', '');
       const { runCaptureInWindow } = await import('./service');

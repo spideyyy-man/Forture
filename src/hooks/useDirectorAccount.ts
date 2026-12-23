@@ -10,12 +10,12 @@ export function useDirectorAccount(): DirectorAccountState | null {
     let receivedChange = false;
 
     // Subscribe first, so a change pushed while the snapshot loads wins.
-    const unsubscribe = window.framewright.onDirectorAccountChanged((next) => {
+    const unsubscribe = window.forture.onDirectorAccountChanged((next) => {
       receivedChange = true;
       setState(next);
     });
 
-    void window.framewright
+    void window.forture
       .getDirectorAccount()
       .then((next) => {
         if (isMounted && !receivedChange) {

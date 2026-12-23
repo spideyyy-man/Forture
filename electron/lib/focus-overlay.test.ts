@@ -21,7 +21,7 @@ describe('focusOverlay', () => {
     appFocus.mockClear();
   });
 
-  it('brings Framewright forward on macOS, so keys reach the overlay', () => {
+  it('brings Forture forward on macOS, so keys reach the overlay', () => {
     setPlatform('darwin');
     const win = fakeWindow();
     focusOverlay(win as never);

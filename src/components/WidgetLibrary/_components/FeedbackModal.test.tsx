@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({
 }));
 
 beforeEach(() => {
-  Object.defineProperty(window, 'framewright', {
+  Object.defineProperty(window, 'forture', {
     value: {
       getSettings: vi.fn().mockResolvedValue({
         profile: { name: 'Ada', email: 'ada@example.com' },

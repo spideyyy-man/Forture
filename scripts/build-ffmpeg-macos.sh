@@ -8,10 +8,10 @@ if [[ "${1:-}" == "--" ]]; then
   shift
 fi
 
-SOURCE_DIR="${1:-${FRAMEWRIGHT_FFMPEG_SOURCE_DIR:-}}"
+SOURCE_DIR="${1:-${FORTURE_FFMPEG_SOURCE_DIR:-}}"
 ARCH="$(uname -m)"
 TARGET_ID="darwin-$ARCH"
-BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/framewright-ffmpeg-build.XXXXXX")"
+BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/forture-ffmpeg-build.XXXXXX")"
 INSTALL_DIR="$BUILD_DIR/install"
 OUTPUT_DIR="$ROOT/native/bin/ffmpeg/$TARGET_ID"
 DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
@@ -25,7 +25,7 @@ trap cleanup EXIT
 
 if [[ -z "$SOURCE_DIR" ]]; then
   echo "Usage: pnpm build:ffmpeg:macos -- /absolute/path/to/ffmpeg"
-  echo "Or set FRAMEWRIGHT_FFMPEG_SOURCE_DIR."
+  echo "Or set FORTURE_FFMPEG_SOURCE_DIR."
   exit 1
 fi
 

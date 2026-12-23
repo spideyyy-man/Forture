@@ -64,7 +64,7 @@ export const SharePanel = ({ filePath, format, durationS, title, projectId }: Sh
   // Signs in right here: the browser opens to approve, and the panel follows
   // the account state, so there's no detour through Settings.
   const signIn = () => {
-    void window.framewright.signInToDirector().catch(() => toast.error(t('share_error_failed')));
+    void window.forture.signInToDirector().catch(() => toast.error(t('share_error_failed')));
   };
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export const SharePanel = ({ filePath, format, durationS, title, projectId }: Sh
       return;
     }
     let cancelled = false;
-    void window.framewright
+    void window.forture
       .canResumeShare(filePath)
       .then((value) => {
         if (!cancelled) {
@@ -91,7 +91,7 @@ export const SharePanel = ({ filePath, format, durationS, title, projectId }: Sh
 
   const startShare = () => {
     trackEvent('share_link_started', { format, resumed: canResume });
-    void window.framewright
+    void window.forture
       .shareVideo({ filePath, projectId, title, durationS })
       .then((result) => {
         if (result.status === 'done') {
@@ -109,7 +109,7 @@ export const SharePanel = ({ filePath, format, durationS, title, projectId }: Sh
       return;
     }
     const copied = projectId
-      ? await window.framewright.copyShareLink(projectId).catch(() => false)
+      ? await window.forture.copyShareLink(projectId).catch(() => false)
       : await navigator.clipboard.writeText(link.watchUrl).then(
           () => true,
           () => false,
@@ -155,7 +155,7 @@ export const SharePanel = ({ filePath, format, durationS, title, projectId }: Sh
   );
   const note = (text: string) => <p className="text-sm text-sf-muted">{text}</p>;
   const cancelButton = (
-    <Button size="sm" variant="ghost" onClick={() => void window.framewright.cancelShare()}>
+    <Button size="sm" variant="ghost" onClick={() => void window.forture.cancelShare()}>
       {t('share_cancel')}
     </Button>
   );
@@ -174,7 +174,7 @@ export const SharePanel = ({ filePath, format, durationS, title, projectId }: Sh
       <Button
         size="sm"
         variant="ghost"
-        onClick={() => void window.framewright.cancelDirectorSignIn().catch(() => undefined)}
+        onClick={() => void window.forture.cancelDirectorSignIn().catch(() => undefined)}
       >
         {t('share_cancel')}
       </Button>,
@@ -237,7 +237,7 @@ export const SharePanel = ({ filePath, format, durationS, title, projectId }: Sh
               type="button"
               className="min-w-0 flex-1 cursor-pointer truncate rounded-md border border-sf-border bg-sf-bg px-2 py-1.5 text-left text-md text-sf-primary underline-offset-2 hover:underline"
               title={link.watchUrl}
-              onClick={() => link.watchUrl && window.framewright.openExternalUrl(link.watchUrl)}
+              onClick={() => link.watchUrl && window.forture.openExternalUrl(link.watchUrl)}
             >
               {link.watchUrl}
             </button>

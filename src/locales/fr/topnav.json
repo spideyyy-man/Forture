@@ -14,19 +14,19 @@
   "update": "Mettre à jour",
   "toast_exported": "Exporté : {{path}}",
   "toast_nameBeforeUpdate": "Nommez cet enregistrement avant d'installer la mise à jour.",
-  "toast_saveFailed": "Framewright n'a pas pu sauvegarder vos dernières modifications. Réessayez dans un moment.",
-  "toast_upToDate": "Framewright est à jour.",
+  "toast_saveFailed": "Forture n'a pas pu sauvegarder vos dernières modifications. Réessayez dans un moment.",
+  "toast_upToDate": "Forture est à jour.",
   "toast_updateCheckFailed": "Impossible de vérifier les mises à jour.",
   "toast_autoUpdateUnavailable": "La mise à jour automatique n'est pas disponible pour cette version.",
   "toast_exportRunning": "Exportation en arrière-plan",
   "exporting": "Exportation",
   "export": "Exporter",
-  "support": "Soutenir Framewright",
+  "support": "Soutenir Forture",
   "settingsLabel": "Paramètres",
   "personalAccount": "Compte personnel",
   "logOut": "Se déconnecter",
   "prerenderPreparing": "Pré-rendu en cours {{percent}} %",
   "prerenderPartial": "{{percent}} % pré-rendu",
   "prerenderReady": "Export prêt",
-  "prerenderHint": "Framewright prépare votre export en arrière-plan pendant que vous montez, pour qu'il se termine en quelques secondes."
+  "prerenderHint": "Forture prépare votre export en arrière-plan pendant que vous montez, pour qu'il se termine en quelques secondes."
 }

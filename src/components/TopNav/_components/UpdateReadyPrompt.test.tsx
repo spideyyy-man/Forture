@@ -101,7 +101,7 @@ describe('UpdateReadyPrompt', () => {
 
   it('links to the download page when a newer version must be installed by hand', async () => {
     const openExternalUrl = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('framewright', { openExternalUrl });
+    vi.stubGlobal('forture', { openExternalUrl });
 
     render(
       <UpdateReadyPrompt

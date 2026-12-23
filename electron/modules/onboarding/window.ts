@@ -60,7 +60,7 @@ export function runOnboardingWindow(deps: OnboardingWindowDeps): Promise<Onboard
       maximizable: false,
       fullscreenable: false,
       backgroundColor: '#0b0b0d',
-      title: 'Framewright',
+      title: 'Forture',
       icon: deps.iconPath,
       webPreferences: {
         preload: deps.preloadPath,

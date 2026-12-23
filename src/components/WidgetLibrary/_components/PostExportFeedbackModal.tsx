@@ -38,7 +38,7 @@ export const PostExportFeedbackModal = ({ open, onClose }: PostExportFeedbackMod
 
   useEffect(() => {
     if (open) {
-      window.framewright.getSettings().then((s) => {
+      window.forture.getSettings().then((s) => {
         setName(s.profile.name);
         setEmail(s.profile.email);
       });
@@ -85,7 +85,7 @@ export const PostExportFeedbackModal = ({ open, onClose }: PostExportFeedbackMod
     trackEvent('first_export_feedback_submit_started', { rating });
 
     try {
-      const appVersion = await window.framewright.getAppVersion().catch(() => 'unknown');
+      const appVersion = await window.forture.getAppVersion().catch(() => 'unknown');
 
       submitFeedback({
         message: comment.trim() || `Rating: ${rating}/5 — ${STAR_LABELS[rating - 1]}`,
@@ -104,8 +104,8 @@ export const PostExportFeedbackModal = ({ open, onClose }: PostExportFeedbackMod
 
       const trimmedName = name.trim();
       const trimmedEmail = email.trim();
-      void window.framewright.saveSettings({ profile: { name: trimmedName, email: trimmedEmail } });
-      window.framewright.identifyUser({
+      void window.forture.saveSettings({ profile: { name: trimmedName, email: trimmedEmail } });
+      window.forture.identifyUser({
         name: trimmedName || undefined,
         email: trimmedEmail || undefined,
       });

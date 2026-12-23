@@ -149,7 +149,7 @@ describe('playback does not re-render panels every frame', () => {
   it('the Captions panel re-renders only when the highlighted word changes', () => {
     // The panel asks the main process about the speech model when it mounts.
     Object.assign(window, {
-      framewright: {
+      forture: {
         onTranscribeProgress: () => noop,
         // Never settle: the test is about playback, not transcription.
         getWhisperModelStatus: () => new Promise(noop),

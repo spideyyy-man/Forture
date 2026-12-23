@@ -19,7 +19,7 @@ const showing = (state: DirectorAccountState) => {
 };
 
 beforeEach(() => {
-  Object.defineProperty(window, 'framewright', { value: api, writable: true, configurable: true });
+  Object.defineProperty(window, 'forture', { value: api, writable: true, configurable: true });
 });
 
 afterEach(() => {
@@ -30,9 +30,9 @@ afterEach(() => {
 describe('DirectorAccountPanel', () => {
   it('explains what signing in adds, and that it is optional', async () => {
     showing({ status: 'signed-out' });
-    // The text names Framewright Director; the button stays short.
+    // The text names Forture Director; the button stays short.
     expect(
-      await screen.findByText(/sign in to a framewright director workspace to share videos/i),
+      await screen.findByText(/sign in to a forture director workspace to share videos/i),
     ).toBeInTheDocument();
     const signIn = screen.getByRole('button', { name: 'Sign in' });
     // The Director mark sits in the button, decorative so the name stays "Sign in".
@@ -55,7 +55,7 @@ describe('DirectorAccountPanel', () => {
     api.cancelDirectorSignIn.mockRejectedValueOnce(new Error('no handler'));
     showing({
       status: 'signing-in',
-      approveUrl: 'https://director.framewright.invalid/desktop-login/C',
+      approveUrl: 'https://director.forture.invalid/desktop-login/C',
     });
     fireEvent.click(await screen.findByRole('button', { name: /cancel/i }));
     await waitFor(() =>
@@ -68,12 +68,12 @@ describe('DirectorAccountPanel', () => {
   it('says to approve in the browser while waiting, and can cancel or reopen the page', async () => {
     showing({
       status: 'signing-in',
-      approveUrl: 'https://director.framewright.invalid/desktop-login/C',
+      approveUrl: 'https://director.forture.invalid/desktop-login/C',
     });
     expect(await screen.findByText(/approve the sign-in in your browser/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /open the page again/i }));
     expect(api.openExternalUrl).toHaveBeenCalledWith(
-      'https://director.framewright.invalid/desktop-login/C',
+      'https://director.forture.invalid/desktop-login/C',
     );
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(api.cancelDirectorSignIn).toHaveBeenCalled();
@@ -82,12 +82,12 @@ describe('DirectorAccountPanel', () => {
   it('shows who is signed in to which workspace, and signs out', async () => {
     showing({
       status: 'signed-in',
-      user: { id: 'u', email: 'dev@framewright.invalid' },
-      workspace: { id: 'w', name: 'Framewright' },
+      user: { id: 'u', email: 'dev@forture.invalid' },
+      workspace: { id: 'w', name: 'Forture' },
       remembered: true,
     });
-    expect(await screen.findByText(/dev@framewright\.invalid/)).toBeInTheDocument();
-    expect(screen.getByText(/Framewright$/)).toBeInTheDocument();
+    expect(await screen.findByText(/dev@forture\.invalid/)).toBeInTheDocument();
+    expect(screen.getByText(/Forture$/)).toBeInTheDocument();
     expect(screen.queryByText(/sign in again after quitting/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
     await waitFor(() => expect(api.signOutOfDirector).toHaveBeenCalled());
@@ -97,8 +97,8 @@ describe('DirectorAccountPanel', () => {
     api.signOutOfDirector.mockRejectedValueOnce(new Error('EPERM'));
     showing({
       status: 'signed-in',
-      user: { id: 'u', email: 'dev@framewright.invalid' },
-      workspace: { id: 'w', name: 'Framewright' },
+      user: { id: 'u', email: 'dev@forture.invalid' },
+      workspace: { id: 'w', name: 'Forture' },
       remembered: true,
     });
     fireEvent.click(await screen.findByRole('button', { name: /sign out/i }));
@@ -119,7 +119,7 @@ describe('DirectorAccountPanel', () => {
   it.each([
     ['expired', /link expired/i],
     ['failed', /couldn.t sign in/i],
-    ['disconnected', /disconnected from framewright director/i],
+    ['disconnected', /disconnected from forture director/i],
   ] as const)('explains a %s sign-in', async (error, text) => {
     showing({ status: 'signed-out', error });
     expect(await screen.findByText(text)).toBeInTheDocument();

@@ -12,9 +12,9 @@
   "ffprobePath": "native/bin/ffmpeg/darwin-arm64/ffprobe",
   "ffmpegVersionLine": "ffmpeg version N-123773-g7d57621b83 Copyright (c) 2000-2026 the FFmpeg developers",
   "ffprobeVersionLine": "ffprobe version N-123773-g7d57621b83 Copyright (c) 2007-2026 the FFmpeg developers",
-  "configurationLine": "--prefix=/var/folders/2g/gy2yd8v93n7bfcfv7l4c0mnh0000gn/T//framewright-ffmpeg-build.qD5LBm/install --disable-debug --disable-doc --disable-ffplay --disable-xlib --disable-libxcb --enable-ffmpeg --enable-ffprobe --enable-avfoundation --enable-audiotoolbox --enable-videotoolbox --enable-libopus --extra-cflags='-mmacosx-version-min=11.0' --extra-ldflags='-mmacosx-version-min=11.0'",
+  "configurationLine": "--prefix=/var/folders/2g/gy2yd8v93n7bfcfv7l4c0mnh0000gn/T//forture-ffmpeg-build.qD5LBm/install --disable-debug --disable-doc --disable-ffplay --disable-xlib --disable-libxcb --enable-ffmpeg --enable-ffprobe --enable-avfoundation --enable-audiotoolbox --enable-videotoolbox --enable-libopus --extra-cflags='-mmacosx-version-min=11.0' --extra-ldflags='-mmacosx-version-min=11.0'",
   "configureArgs": [
-    "--prefix=/var/folders/2g/gy2yd8v93n7bfcfv7l4c0mnh0000gn/T//framewright-ffmpeg-build.qD5LBm/install",
+    "--prefix=/var/folders/2g/gy2yd8v93n7bfcfv7l4c0mnh0000gn/T//forture-ffmpeg-build.qD5LBm/install",
     "--disable-debug",
     "--disable-doc",
     "--disable-ffplay",

@@ -85,7 +85,7 @@ export const MusicWidget = () => {
         return;
       }
 
-      const filePath = window.framewright.getPathForFile(file);
+      const filePath = window.forture.getPathForFile(file);
       if (!filePath) {
         toast.error(t('errorReadPath'));
         return;
@@ -95,7 +95,7 @@ export const MusicWidget = () => {
       setUploading(true);
       try {
         const originalName = file.name.replace(/\.[^.]+$/, '');
-        const { filePath: savedPath, duration } = await window.framewright.saveMusic(
+        const { filePath: savedPath, duration } = await window.forture.saveMusic(
           filePath,
           projectId,
         );

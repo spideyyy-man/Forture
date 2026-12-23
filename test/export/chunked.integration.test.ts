@@ -29,7 +29,7 @@ const processTree = require('../../shared/process-tree.js');
 const ROOT = path.resolve(__dirname, '../..');
 const MEDIA = path.join(ROOT, 'test/fixtures/export/media/screen-motion-20s.mp4');
 // Software WebGL (GPU-less CI) renders several times slower.
-const HARNESS_TIMEOUT_MS = process.env.FRAMEWRIGHT_SOFTWARE_GL === '1' ? 600_000 : 240_000;
+const HARNESS_TIMEOUT_MS = process.env.FORTURE_SOFTWARE_GL === '1' ? 600_000 : 240_000;
 const FPS = 30;
 const DURATION = 20;
 const WIDTH = 640;
@@ -179,15 +179,15 @@ async function exportThroughApp(
     env: {
       ...process.env,
       CI: '1',
-      FRAMEWRIGHT_EXPORT_TEST_MANIFEST: manifestPath,
-      FRAMEWRIGHT_EXPORT_TEST_RESULT: resultPath,
-      FRAMEWRIGHT_EXPORT_CHUNKED: chunked ? '1' : '0',
-      FRAMEWRIGHT_EXPORT_CACHE_DIR: options.cache ?? cacheDir,
-      FRAMEWRIGHT_EXPORT_PRERENDER: options.prerender ? '1' : '0',
+      FORTURE_EXPORT_TEST_MANIFEST: manifestPath,
+      FORTURE_EXPORT_TEST_RESULT: resultPath,
+      FORTURE_EXPORT_CHUNKED: chunked ? '1' : '0',
+      FORTURE_EXPORT_CACHE_DIR: options.cache ?? cacheDir,
+      FORTURE_EXPORT_PRERENDER: options.prerender ? '1' : '0',
       // Development builds turn every feature flag on; test what release builds
       // ship unless the run asks otherwise.
-      FRAMEWRIGHT_FEATURE_FAST_EXPORT_EDGES:
-        process.env.FRAMEWRIGHT_FEATURE_FAST_EXPORT_EDGES ?? '0',
+      FORTURE_FEATURE_FAST_EXPORT_EDGES:
+        process.env.FORTURE_FEATURE_FAST_EXPORT_EDGES ?? '0',
     },
     detached: process.platform !== 'win32',
     shell: launch.shell,
@@ -277,7 +277,7 @@ async function framePsnr(a: string, b: string): Promise<number[]> {
 describe.sequential('chunked export', () => {
   beforeAll(async () => {
     ffmpegPath = await resolveTestFFmpegPath();
-    workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'framewright-chunked-'));
+    workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'forture-chunked-'));
     cacheDir = path.join(workDir, 'cache');
   });
 

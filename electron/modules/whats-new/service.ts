@@ -13,7 +13,7 @@ export type WhatsNewLaunchState = {
   currentVersion: string;
 };
 
-// Files in userData that exist only once Framewright has run here before.
+// Files in userData that exist only once Forture has run here before.
 // "Local State" is Chromium's own and covers builds older than any of ours.
 const PRIOR_RUN_MARKERS = [
   'Local State',
@@ -46,7 +46,7 @@ export function recordInstallStateAtLaunch(): void {
   }
 }
 
-/** Whether Framewright had run here before this launch (onboarding is for new installs only). */
+/** Whether Forture had run here before this launch (onboarding is for new installs only). */
 export function wasExistingInstallAtLaunch(): boolean {
   return existingInstallAtLaunch;
 }

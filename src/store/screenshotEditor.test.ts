@@ -4,7 +4,7 @@ import type { ScreenshotCapture } from '../types';
 
 const capture: ScreenshotCapture = {
   kind: 'area',
-  imageUrl: 'blob:framewright/a',
+  imageUrl: 'blob:forture/a',
   width: 10,
   height: 10,
 };
@@ -36,10 +36,10 @@ describe('screenshot editor state', () => {
     openScreenshotEditor(capture);
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 
-    openScreenshotEditor({ ...capture, imageUrl: 'blob:framewright/b' });
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:framewright/a');
+    openScreenshotEditor({ ...capture, imageUrl: 'blob:forture/b' });
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:forture/a');
 
     closeScreenshotEditor();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:framewright/b');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:forture/b');
   });
 });

@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-namespace framewright::capture::timing {
+namespace forture::capture::timing {
 inline constexpr std::int64_t kHnsPerSecond = 10'000'000;
 
 constexpr bool ShouldWriteSample(bool writerAvailable, bool paused, bool stopping) {

@@ -36,7 +36,7 @@ export const useImportVideo = () => {
     }
     setIsImporting(true);
     try {
-      const result = await window.framewright.importVideo();
+      const result = await window.forture.importVideo();
       if (!result) {
         return;
       }
@@ -65,7 +65,7 @@ export const useImportVideo = () => {
       }
       setIsImporting(true);
       try {
-        const imported = await window.framewright.importVideoForInsert();
+        const imported = await window.forture.importVideoForInsert();
         if (!imported) {
           return;
         }
@@ -79,9 +79,9 @@ export const useImportVideo = () => {
           recordingResult.filePath,
           useStore.getState().frame,
           undefined,
-          window.framewright.probeExportSource,
+          window.forture.probeExportSource,
         );
-        const mergedPath = await window.framewright.concatRecordings(
+        const mergedPath = await window.forture.concatRecordings(
           recordingResult.filePath,
           imported.filePath,
           placement,
@@ -90,7 +90,7 @@ export const useImportVideo = () => {
         // Probe the actual merged file duration so sourceStart is frame-accurate.
         // existingDuration is a sum of probed durations and drifts from the real
         // frame-aligned boundary after each -r 30 re-encode.
-        const mergedProbe = await window.framewright
+        const mergedProbe = await window.forture
           .probeExportSource(mergedPath)
           .catch(() => null);
         const actualMergedDuration =
@@ -117,7 +117,7 @@ export const useImportVideo = () => {
             imported,
             sourceStart,
             newSegment,
-            window.framewright.concatAudioTracks,
+            window.forture.concatAudioTracks,
           )),
         };
 
@@ -125,7 +125,7 @@ export const useImportVideo = () => {
         trackEvent('video_imported', { source: 'insert_clip' });
       } catch (error) {
         // Cancelling returns null above, so this is a real failure; the project is unchanged.
-        window.framewright.systemWarning(
+        window.forture.systemWarning(
           `Could not insert the video. Your recording is unchanged.\n${error instanceof Error ? error.message : String(error)}`,
         );
       } finally {

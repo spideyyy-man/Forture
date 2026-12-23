@@ -64,7 +64,7 @@ vi.mock('../ffmpeg/index', () => ({
 
 vi.mock('../../lib/logger', () => ({
   default: loggerMock,
-  getLogFilePath: vi.fn(() => '/tmp/framewright.log'),
+  getLogFilePath: vi.fn(() => '/tmp/forture.log'),
   writeRendererDiagnostic: vi.fn(),
 }));
 

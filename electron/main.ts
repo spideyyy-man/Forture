@@ -81,6 +81,7 @@ import { getToolbarLayout, getToolbarWindowSize } from './modules/app/toolbar-la
 import { takeShareKind } from './modules/sources/share-kind';
 import { onWaylandShareEnded } from './modules/recording/wayland-capture';
 import { registerCaptureShortcutChannels } from './modules/capture-shortcuts/channel';
+import { startWindowsRecordHotkey } from './modules/capture-shortcuts/windows-record-hotkey';
 import {
   isToolbarRecording,
   registerCaptureShortcuts,
@@ -116,13 +117,13 @@ process.on('unhandledRejection', (reason) => {
 });
 
 // Profiles created under the app's previous folder name keep being used, so upgrades
-// never open an empty library. New installs get "Framewright".
+// never open an empty library. New installs get "Forture".
 const previousProfile = path.join(app.getPath('appData'), 'Screenforge');
 app.setPath(
   'userData',
   fsSync.existsSync(previousProfile)
     ? previousProfile
-    : path.join(app.getPath('appData'), 'Framewright'),
+    : path.join(app.getPath('appData'), 'Forture'),
 );
 
 if (started) {
@@ -148,7 +149,7 @@ if (process.platform === 'linux') {
 
 // Tests on machines without a GPU (Linux CI runners): render WebGL in
 // software. Chromium no longer falls back to SwiftShader on its own.
-if (process.env.FRAMEWRIGHT_SOFTWARE_GL === '1') {
+if (process.env.FORTURE_SOFTWARE_GL === '1') {
   app.commandLine.appendSwitch('use-angle', 'swiftshader');
   app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 }
@@ -176,7 +177,7 @@ const TRAY_ICON_PATH = app.isPackaged
   : path.join(app.getAppPath(), 'src/assets/tray-icon-dark.png');
 const PACKAGED_EXPORT_HARNESS_REQUEST_PATH = path.join(
   os.tmpdir(),
-  'framewright-packaged-export-harness.json',
+  'forture-packaged-export-harness.json',
 );
 
 function getCliArgumentValue(flag: string): string | null {
@@ -251,13 +252,13 @@ function getCommandLineSwitchValue(flag: string): string | null {
 const PACKAGED_EXPORT_HARNESS_REQUEST = readPackagedExportHarnessRequest();
 
 const EXPORT_HARNESS_MANIFEST =
-  process.env.FRAMEWRIGHT_EXPORT_TEST_MANIFEST ??
+  process.env.FORTURE_EXPORT_TEST_MANIFEST ??
   getCliArgumentValue('--export-harness-manifest') ??
   getCommandLineSwitchValue('--export-harness-manifest') ??
   PACKAGED_EXPORT_HARNESS_REQUEST?.manifestPath ??
   null;
 const EXPORT_HARNESS_RESULT =
-  process.env.FRAMEWRIGHT_EXPORT_TEST_RESULT ??
+  process.env.FORTURE_EXPORT_TEST_RESULT ??
   getCliArgumentValue('--export-harness-result') ??
   getCommandLineSwitchValue('--export-harness-result') ??
   PACKAGED_EXPORT_HARNESS_REQUEST?.resultPath ??
@@ -279,8 +280,8 @@ if (IS_EXPORT_HARNESS_MODE && EXPORT_HARNESS_RESULT) {
   }
 }
 
-// ── App links (framewright-app://) ─────────────────────────────────────────────
-// One Framewright handles links: a second launch (how Windows and Linux
+// ── App links (forture-app://) ─────────────────────────────────────────────
+// One Forture handles links: a second launch (how Windows and Linux
 // deliver a clicked link) hands its link to the first and quits. The export
 // harness runs headless next to a normal instance, so it never takes the lock.
 const HAS_SINGLE_INSTANCE_LOCK = IS_EXPORT_HARNESS_MODE || app.requestSingleInstanceLock();
@@ -309,11 +310,11 @@ function handleAppLink(url: string): void {
   }
   const link = parseAppLink(url);
   log.info('[app-link] received', { type: link?.type ?? 'unknown' });
-  // Any page can open a framewright-app:// URL: only links we know bring the app forward.
+  // Any page can open a forture-app:// URL: only links we know bring the app forward.
   if (!link) {
     return;
   }
-  // Every link we handle today brings Framewright forward: after a Director
+  // Every link we handle today brings Forture forward: after a Director
   // sign-in the app finishes it on its own, by polling.
   mainWindow.show();
   mainWindow.focus();
@@ -479,7 +480,7 @@ function createToolbarWindow(startQuickRecord = false): BrowserWindow {
     resetToolbarMousePassthrough(win);
   }
   // Give the toolbar a stable title so the native SCK helper can exclude it by name.
-  win.setTitle('FramewrightToolbar');
+  win.setTitle('FortureToolbar');
 
   // A toolbar closed mid-countdown can't report going idle itself.
   win.on('closed', () => setToolbarRecording(false));
@@ -775,20 +776,23 @@ app.on('ready', async () => {
       }
     });
   };
+  const startRecordingFromShortcut = () => {
+      if (
+        isRecordingBusy() ||
+        isToolbarRecording() ||
+        getAreaSelectorWindow() ||
+        isAreaScreenshotInFlight()
+      ) {
+        return;
+      }
+      openToolbar(true);
+  };
+  const stopRecordHotkey = startWindowsRecordHotkey(startRecordingFromShortcut);
+  app.on('will-quit', stopRecordHotkey);
   const captureShortcuts = registerCaptureShortcuts(
     {
       screenshot: takeScreenshot,
-      record: () => {
-        if (
-          isRecordingBusy() ||
-          isToolbarRecording() ||
-          getAreaSelectorWindow() ||
-          isAreaScreenshotInFlight()
-        ) {
-          return;
-        }
-        openToolbar(true);
-      },
+      record: startRecordingFromShortcut,
     },
     undefined,
     // Wayland can't confirm a bind, so its shortcuts aren't shown in the UI.
@@ -813,9 +817,9 @@ app.on('ready', async () => {
     accelerators: captureShortcuts,
   });
 
-  setToolbarWindowTitle('FramewrightToolbar');
+  setToolbarWindowTitle('FortureToolbar');
 
-  // Exclude Framewright's own overlay windows from click/scroll recording.
+  // Exclude Forture's own overlay windows from click/scroll recording.
   setExcludedWindowBoundsProvider(() => {
     const rects = [];
     const overlay = getOverlayWindow();
@@ -837,7 +841,7 @@ app.on('ready', async () => {
     isAppBusy: () => isRecordingBusy() || isExportBusy(),
     getChannel: () =>
       resolveUpdateChannel({
-        override: process.env.FRAMEWRIGHT_UPDATE_CHANNEL,
+        override: process.env.FORTURE_UPDATE_CHANNEL,
         earlyUpdates: getSettingsSync().earlyUpdates === true,
         betaFlag: getFeatureFlags().betaUpdates,
       }),

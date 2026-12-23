@@ -14,7 +14,7 @@ import {
 import type { UpdaterState } from 'src/types';
 
 // Only Linux reaches the 'available' state: the user downloads the new
-// package and installs it the same way they installed Framewright.
+// package and installs it the same way they installed Forture.
 const LINUX_DOWNLOAD_URL = 'https://github.com/spideyyy-man/ScreenForge/releases';
 
 type UpdateReadyPromptProps = {
@@ -67,7 +67,7 @@ export const UpdateReadyPrompt = ({
         variant="ghost"
         className="h-8 gap-1.5 border border-sf-border px-3 hover:border-sf-border-lt"
         title={t('updateAvailableTitle', { version: availableLabel })}
-        onClick={() => void window.framewright.openExternalUrl(LINUX_DOWNLOAD_URL)}
+        onClick={() => void window.forture.openExternalUrl(LINUX_DOWNLOAD_URL)}
       >
         <IconUpload />
         <span>{t('updateAvailable')}</span>
@@ -157,7 +157,7 @@ export const UpdateReadyPrompt = ({
             <button
               type="button"
               className="group flex items-center gap-1 text-sm text-sf-secondary transition-colors duration-150 hover:text-sf-primary"
-              onClick={() => window.framewright.openExternalUrl(CHANGELOG_URL)}
+              onClick={() => window.forture.openExternalUrl(CHANGELOG_URL)}
             >
               {t('viewChangelog')}
               <span className="text-sf-muted transition-colors duration-150 group-hover:text-sf-primary">

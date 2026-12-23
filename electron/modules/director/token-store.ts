@@ -15,7 +15,7 @@ export interface SafeStorageLike {
  * The Director account, encrypted with the OS keychain (macOS Keychain,
  * Windows DPAPI, the Linux secret service) and kept in userData. Where
  * there is no real keychain the account is never written: the user stays
- * signed in until Framewright quits.
+ * signed in until Forture quits.
  */
 export function createTokenStore({
   filePath,

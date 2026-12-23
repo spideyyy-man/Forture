@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE_ICON="${1:-$ROOT_DIR/src/assets/app-icon.png}"
-OUTPUT_ICON="${2:-$ROOT_DIR/build/icons/framewright.icns}"
+OUTPUT_ICON="${2:-$ROOT_DIR/build/icons/forture.icns}"
 
 if [[ ! -f "$SOURCE_ICON" ]]; then
   echo "Source icon not found: $SOURCE_ICON" >&2

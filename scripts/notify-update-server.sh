@@ -165,7 +165,7 @@ else
   exit 1
 fi
 
-prefix="${R2_RELEASE_PREFIX:-framewright}"
+prefix="${R2_RELEASE_PREFIX:-forture}"
 if ! is_safe_path_component "$prefix"; then
   echo "R2_RELEASE_PREFIX is invalid." >&2
   exit 1
@@ -311,7 +311,7 @@ while (( attempt <= max_attempts )); do
       --request POST \
       --header "Content-Type: application/json" \
       --header "x-internal-api-key: ${INTERNAL_API_TOKEN}" \
-      --header "User-Agent: framewright-release-webhook" \
+      --header "User-Agent: forture-release-webhook" \
       --data "$payload" \
       "$server_webhook_url" || true
   )"

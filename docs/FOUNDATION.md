@@ -1,4 +1,4 @@
-# Framewright Foundation
+# Forture Foundation
 
 Last updated: 2026-03-13
 
@@ -6,7 +6,7 @@ This document is the working baseline for implementing features safely and consi
 
 ## 1) What this project is
 
-Framewright is an Electron desktop app for screen recording and post-processing with cursor/zoom/background effects. The current implementation includes:
+Forture is an Electron desktop app for screen recording and post-processing with cursor/zoom/background effects. The current implementation includes:
 
 - Multi-window app shell (splash, floating toolbar, main editor)
 - Screen capture via FFmpeg in main process
@@ -18,7 +18,7 @@ Framewright is an Electron desktop app for screen recording and post-processing 
 ## 2) High-level architecture
 
 - Main process: window lifecycle, IPC handlers, capture/merge/persistence services
-- Preload: exposes a typed `window.framewright` bridge
+- Preload: exposes a typed `window.forture` bridge
 - Renderer: React app (toolbar + editor UI + timeline + canvas preview)
 - Effects pipeline: pluggable `effectRegistry` with analyze/load/wrapper/layer phases
 
@@ -79,7 +79,7 @@ Important shared types are in `src/types/index.ts`:
   - `filePath`, `mouseData`, `duration`, `startTime`, `recordingArea`, optional `audioPath`
 - `SavedProject`
   - `id`, `name`, `result`, `zoomClips`, optional `background`, `savedAt`, `thumbnail`
-- `FramewrightAPI`
+- `FortureAPI`
   - Full renderer-facing preload bridge surface
 
 Timeline types live in `src/types/timeline.ts`.
@@ -116,7 +116,7 @@ Pipeline in `useCanvasRenderer`:
 
 - Project JSON files: `app.getPath('userData')/projects/*.json`
 - Temporary capture/merge outputs: `app.getPath('temp')`
-- Custom media protocol for local playback: `framewright://local/<absolute-path>`
+- Custom media protocol for local playback: `forture://local/<absolute-path>`
 
 ## 10) Current known constraints
 

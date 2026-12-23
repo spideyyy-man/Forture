@@ -181,7 +181,7 @@ LONGLONG CaptureEngine::NowHns() const {
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
     // Use the same integer QPC epoch conversion as WASAPI audio timestamps.
-    return framewright::capture::timing::ComputeSessionPts(
+    return forture::capture::timing::ComputeSessionPts(
         static_cast<UINT64>(now.QuadPart),
         static_cast<UINT64>(m_sessionStart.QuadPart),
         m_perfFreq.QuadPart,
@@ -734,7 +734,7 @@ void CaptureEngine::AudioCaptureLoop() {
             // packets no longer need the one-packet conservative fallback.
             m_discardNextUncertainAudioPacket.store(false, std::memory_order_release);
         }
-        if (framewright::capture::timing::ShouldDiscardAudioPacket(
+        if (forture::capture::timing::ShouldDiscardAudioPacket(
                 qpcPos, uncertainPacket, resumeBoundary, discardUncertainPacket)) {
             // A packet that begins before the latest resume belongs to the paused
             // interval. If WASAPI marks its timestamp unreliable, discard the
@@ -746,7 +746,7 @@ void CaptureEngine::AudioCaptureLoop() {
         // the system QPC epoch. Remove the session origin and paused intervals
         // to align audio with video. A valid discontinuity keeps its real time gap.
         LONGLONG packetPts = 0;
-        if (!framewright::capture::timing::ComputeAudioPacketPts(
+        if (!forture::capture::timing::ComputeAudioPacketPts(
                 qpcPos, timestampError, m_sessionStartHns,
                 m_pauseOffset.load(std::memory_order_acquire),
                 lastAudioEndPts, packetPts)) {
@@ -797,7 +797,7 @@ void CaptureEngine::AudioCaptureLoop() {
             // after acquiring it: a packet prepared just before pause must not
             // be written into the paused interval while waiting for the lock.
             if (m_hasAudioStream.load(std::memory_order_acquire) &&
-                framewright::capture::timing::ShouldWriteSample(
+                forture::capture::timing::ShouldWriteSample(
                     static_cast<bool>(m_sinkWriter),
                     m_isPaused.load(std::memory_order_acquire),
                     m_stopping.load(std::memory_order_acquire))) {
@@ -889,7 +889,7 @@ void CaptureEngine::OnFrameArrived(
 
     if (!m_sessionStarted) {
         QueryPerformanceCounter(&m_sessionStart);
-        m_sessionStartHns = framewright::capture::timing::QpcTicksToHns(
+        m_sessionStartHns = forture::capture::timing::QpcTicksToHns(
             static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
         m_sessionStarted = true;
     }
@@ -909,7 +909,7 @@ void CaptureEngine::OnFrameArrived(
 
     {
         std::lock_guard<std::mutex> lock(m_mfMutex);
-        if (framewright::capture::timing::ShouldWriteSample(
+        if (forture::capture::timing::ShouldWriteSample(
                 static_cast<bool>(m_sinkWriter),
                 m_isPaused.load(std::memory_order_acquire),
                 m_stopping.load(std::memory_order_acquire))) {
@@ -920,7 +920,7 @@ void CaptureEngine::OnFrameArrived(
             // compress video time while audio continues, causing A/V drift.
             // NowHns() also removes paused intervals, matching the audio sample clock.
             LONGLONG dur = 10'000'000LL / m_cfg.fps;
-            LONGLONG pts = framewright::capture::timing::ComputeVideoSamplePts(
+            LONGLONG pts = forture::capture::timing::ComputeVideoSamplePts(
                 NowHns(), m_lastVideoPts, dur);
             pSample->SetSampleTime(pts);
             pSample->SetSampleDuration(dur);
@@ -988,7 +988,7 @@ void CaptureEngine::Start(std::function<void(bool)> completion) {
                     // Establish the session clock before any frame or audio write
                     // can call NowHns(). Publish it before the ready flag.
                     QueryPerformanceCounter(&m_sessionStart);
-                    m_sessionStartHns = framewright::capture::timing::QpcTicksToHns(
+                    m_sessionStartHns = forture::capture::timing::QpcTicksToHns(
                         static_cast<UINT64>(m_sessionStart.QuadPart), m_perfFreq.QuadPart);
                     m_sessionStarted.store(true, std::memory_order_relaxed);
                     m_sinkWriterReady.store(true, std::memory_order_release);
@@ -1143,14 +1143,14 @@ void CaptureEngine::Resume() {
         if (!m_isPaused.load(std::memory_order_acquire)) return;
         LARGE_INTEGER li;
         QueryPerformanceCounter(&li);
-        const LONGLONG now = framewright::capture::timing::QpcElapsedHns(
+        const LONGLONG now = forture::capture::timing::QpcElapsedHns(
             static_cast<UINT64>(li.QuadPart),
             static_cast<UINT64>(m_sessionStart.QuadPart),
             m_perfFreq.QuadPart);
         // Publish the absolute resume edge before clearing the paused flag so
         // the audio thread can reject packets captured during the paused interval.
         m_resumeBoundaryHns.store(
-            framewright::capture::timing::QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
+            forture::capture::timing::QpcTicksToHns(static_cast<UINT64>(li.QuadPart), m_perfFreq.QuadPart),
             std::memory_order_release);
         m_discardNextUncertainAudioPacket.store(true, std::memory_order_release);
         const LONGLONG pauseDuration = now - m_pauseStart;

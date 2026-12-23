@@ -47,7 +47,7 @@ beforeEach(() => {
     duration: 10,
     warnings: [],
   });
-  Object.defineProperty(window, 'framewright', {
+  Object.defineProperty(window, 'forture', {
     value: {
       startExportPrerender,
       stopExportPrerender,

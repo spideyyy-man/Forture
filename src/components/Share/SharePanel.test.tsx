@@ -13,8 +13,8 @@ vi.mock('src/lib/settingsNavigation', () => ({
 
 const SIGNED_IN: DirectorAccountState = {
   status: 'signed-in',
-  user: { id: 'u1', email: 'dev@framewright.invalid' },
-  workspace: { id: 'w1', name: 'Framewright' },
+  user: { id: 'u1', email: 'dev@forture.invalid' },
+  workspace: { id: 'w1', name: 'Forture' },
   remembered: true,
 };
 
@@ -51,7 +51,7 @@ const renderPanel = ({
 };
 
 beforeEach(() => {
-  Object.defineProperty(window, 'framewright', { value: api, writable: true, configurable: true });
+  Object.defineProperty(window, 'forture', { value: api, writable: true, configurable: true });
   api.getShareState.mockResolvedValue({ status: 'idle' });
   api.canResumeShare.mockResolvedValue(false);
   api.shareVideo.mockResolvedValue({ status: 'idle' });
@@ -71,7 +71,7 @@ describe('SharePanel', () => {
     // The other free-plan limits only show up as errors, when they're hit.
     expect(screen.queryByText(/25 active links/i)).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'What is Framewright Director?' }),
+      screen.getByRole('button', { name: 'What is Forture Director?' }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /share link/i }));
     expect(api.shareVideo).toHaveBeenCalledWith({
@@ -119,7 +119,7 @@ describe('SharePanel', () => {
         link: {
           shareId: 's1',
           title: 'Demo',
-          watchUrl: 'https://director.framewright.invalid/s/s1',
+          watchUrl: 'https://director.forture.invalid/s/s1',
           expiresAt: '2099-12-06T10:00:00.000Z',
           status: 'live',
           sharedAt: null,
@@ -127,7 +127,7 @@ describe('SharePanel', () => {
       }),
     );
     expect(screen.getByText(/link copied/i)).toBeInTheDocument();
-    expect(screen.getByText('https://director.framewright.invalid/s/s1')).toBeInTheDocument();
+    expect(screen.getByText('https://director.forture.invalid/s/s1')).toBeInTheDocument();
     expect(screen.getByText(/^expires /i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /copy link/i }));
     expect(api.copyShareLink).toHaveBeenCalledWith('p1');
@@ -145,7 +145,7 @@ describe('SharePanel', () => {
         link: {
           shareId: 's1',
           title: 'Demo',
-          watchUrl: 'https://director.framewright.invalid/s/s1',
+          watchUrl: 'https://director.forture.invalid/s/s1',
           expiresAt: null,
           status: 'live',
           sharedAt: null,
@@ -197,7 +197,7 @@ describe('SharePanel', () => {
         link: {
           shareId: 's1',
           title: 'Demo',
-          watchUrl: 'https://director.framewright.invalid/s/s1',
+          watchUrl: 'https://director.forture.invalid/s/s1',
           expiresAt: null,
           status: 'live',
           sharedAt: null,
@@ -320,7 +320,7 @@ describe('SharePanel', () => {
     act(() =>
       pushAccount({
         status: 'signing-in',
-        approveUrl: 'https://director.framewright.invalid/desktop-login/X',
+        approveUrl: 'https://director.forture.invalid/desktop-login/X',
       }),
     );
 

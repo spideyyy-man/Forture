@@ -52,7 +52,7 @@ export const BT709_TAG_ARGS = [
 
 /**
  * Linux X11 display grab. `displayEnv` is the X11 DISPLAY string (e.g. ":0").
- * The cursor is not drawn — Framewright renders its own cursor from the
+ * The cursor is not drawn — Forture renders its own cursor from the
  * uiohook event stream.
  */
 export function buildX11GrabArgs(
@@ -345,7 +345,7 @@ export function buildWaylandTranscodeArgs(
 }
 
 /**
- * Command line for the native capture helper (FramewrightCapture, macOS and
+ * Command line for the native capture helper (FortureCapture, macOS and
  * Windows). A window is named by its id. A display is named by its index in
  * screen.getAllDisplays() (`--display`) and its id (`--display-id`, the
  * CGDirectDisplayID the macOS helper matches on). On Windows it is also named by

@@ -19,7 +19,7 @@ const SplashScreen = () => {
   const percent = useMemo(() => getPreloadPercent(preloadProgress), [preloadProgress]);
 
   useEffect(() => {
-    const unsub = window.framewright.onPreloadProgress((progress) => {
+    const unsub = window.forture.onPreloadProgress((progress) => {
       setPreloadProgress(progress);
     });
     return unsub;
@@ -38,7 +38,7 @@ const SplashScreen = () => {
         <div className="flex flex-col items-center gap-4">
           <BrandMark size={84} live />
           <p className="fw-rise-2 font-display text-4xl font-bold tracking-tight text-sf-primary">
-            Framewright
+            Forture
           </p>
         </div>
 

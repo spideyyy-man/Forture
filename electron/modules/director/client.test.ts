@@ -9,26 +9,26 @@ const json = (status: number, body: unknown) =>
 
 describe('directorApiBase', () => {
   it('is production Director unless overridden', () => {
-    expect(directorApiBase({})).toBe('https://api.director.framewright.invalid/api');
-    expect(directorApiBase({ FRAMEWRIGHT_DIRECTOR_API_URL: 'http://localhost:8000/api/' })).toBe(
+    expect(directorApiBase({})).toBe('https://api.director.forture.invalid/api');
+    expect(directorApiBase({ FORTURE_DIRECTOR_API_URL: 'http://localhost:8000/api/' })).toBe(
       'http://localhost:8000/api',
     );
   });
 
   it('keeps an https override, and plain http only on this computer', () => {
-    const base = (url: string) => directorApiBase({ FRAMEWRIGHT_DIRECTOR_API_URL: url });
+    const base = (url: string) => directorApiBase({ FORTURE_DIRECTOR_API_URL: url });
     expect(base('https://staging.director.test/api/')).toBe('https://staging.director.test/api');
     expect(base('http://127.0.0.1:8000/api')).toBe('http://127.0.0.1:8000/api');
     expect(base('http://[::1]:8000/api')).toBe('http://[::1]:8000/api');
   });
 
   it('falls back to production Director rather than send the token in clear text', () => {
-    const base = (url: string) => directorApiBase({ FRAMEWRIGHT_DIRECTOR_API_URL: url });
+    const base = (url: string) => directorApiBase({ FORTURE_DIRECTOR_API_URL: url });
     expect(base('http://director.example.com/api')).toBe(
-      'https://api.director.framewright.invalid/api',
+      'https://api.director.forture.invalid/api',
     );
-    expect(base('not a url')).toBe('https://api.director.framewright.invalid/api');
-    expect(base('file:///etc/passwd')).toBe('https://api.director.framewright.invalid/api');
+    expect(base('not a url')).toBe('https://api.director.forture.invalid/api');
+    expect(base('file:///etc/passwd')).toBe('https://api.director.forture.invalid/api');
   });
 });
 

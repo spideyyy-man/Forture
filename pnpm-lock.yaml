@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   '@xzdarcy/react-timeline-editor@1.0.0':
-    hash: 1dbb9afdda43f943f27bc8a87c39a9af5e135abb0191af9f8cdbb42676a3aee1
+    hash: 605db7a08cd885483d85fa8f17ae2c4dfd37db6e937f0adf4c14c86b48880288
     path: patches/@xzdarcy__react-timeline-editor@1.0.0.patch
 
 importers:
@@ -51,7 +51,7 @@ importers:
         version: 1.2.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@xzdarcy/react-timeline-editor':
         specifier: ^1.0.0
-        version: 1.0.0(patch_hash=1dbb9afdda43f943f27bc8a87c39a9af5e135abb0191af9f8cdbb42676a3aee1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        version: 1.0.0(patch_hash=605db7a08cd885483d85fa8f17ae2c4dfd37db6e937f0adf4c14c86b48880288)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -9307,7 +9307,7 @@ snapshots:
 
   '@xtuc/long@4.2.2': {}
 
-  '@xzdarcy/react-timeline-editor@1.0.0(patch_hash=1dbb9afdda43f943f27bc8a87c39a9af5e135abb0191af9f8cdbb42676a3aee1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@xzdarcy/react-timeline-editor@1.0.0(patch_hash=605db7a08cd885483d85fa8f17ae2c4dfd37db6e937f0adf4c14c86b48880288)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@interactjs/types': 1.10.27
       '@types/react-virtualized': 9.22.3

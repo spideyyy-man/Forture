@@ -39,7 +39,7 @@ export function useRecordingHealth(
     }
     const check = async () => {
       try {
-        if (isDiskLow(await window.framewright.getFreeDiskBytes?.())) {
+        if (isDiskLow(await window.forture.getFreeDiskBytes?.())) {
           warn('lowDisk');
         }
         const battery = await (navigator as BatteryNavigator).getBattery?.();

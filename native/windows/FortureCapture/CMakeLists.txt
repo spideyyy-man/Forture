@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FramewrightCapture LANGUAGES CXX)
+project(FortureCapture LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,16 +9,24 @@ if(NOT CMAKE_SYSTEM_VERSION)
   set(CMAKE_SYSTEM_VERSION "10.0.19041.0")
 endif()
 
-add_executable(FramewrightCapture
+add_executable(FortureCapture
     src/main.cpp
     src/CaptureEngine.cpp
     src/EventMonitor.cpp
 )
 
+# ── Win+Shift+R helper ────────────────────────────────────────────────────────
+add_executable(FortureHotkey src/HotkeyHook.cpp)
+target_link_libraries(FortureHotkey PRIVATE user32.lib)
+set_target_properties(FortureHotkey PROPERTIES
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/../../bin/win32-x64"
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/../../bin/win32-x64")
+
 # ── C++/WinRT headers ─────────────────────────────────────────────────────────
 # The Windows SDK ships C++/WinRT projections under Include\<sdk>\cppwinrt.
 # CMake's find_package doesn't cover this; we set it via compile options.
-target_compile_options(FramewrightCapture PRIVATE
+target_compile_options(FortureCapture PRIVATE
     /W3
     /WX-
     /permissive-
@@ -30,7 +38,7 @@ target_compile_options(FramewrightCapture PRIVATE
     /utf-8
 )
 
-target_link_libraries(FramewrightCapture PRIVATE
+target_link_libraries(FortureCapture PRIVATE
     d3d11.lib
     dxgi.lib
     mf.lib
@@ -46,11 +54,11 @@ target_link_libraries(FramewrightCapture PRIVATE
 )
 
 # ── Static CRT (no VC++ Redist dependency) ────────────────────────────────────
-set_property(TARGET FramewrightCapture PROPERTY
+set_property(TARGET FortureCapture PROPERTY
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # ── Output directly into native/bin/win32-x64 ─────────────────────────────────
-set_target_properties(FramewrightCapture PROPERTIES
+set_target_properties(FortureCapture PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE
         "${CMAKE_SOURCE_DIR}/../../bin/win32-x64"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG

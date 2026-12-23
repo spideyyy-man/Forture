@@ -27,7 +27,7 @@ describe('pickAndImportVideo', () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.clearAllMocks();
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'framewright-import-'));
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'forture-import-'));
     electronMock.app.getPath.mockReturnValue(path.join(tempDir, 'userData'));
     exportServiceMock.probeExportSource.mockResolvedValue({ duration: 2, width: 640, height: 360 });
   });

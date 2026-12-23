@@ -96,7 +96,7 @@ import {
   toCategorizedKeyboardEvent,
 } from './input-events';
 
-// ── Framewright window exclusion ──────────────────────────────────────────────
+// ── Forture window exclusion ──────────────────────────────────────────────
 
 type Rectangle = { x: number; y: number; width: number; height: number };
 type BoundsProvider = () => Rectangle[];
@@ -111,7 +111,7 @@ function isPointInRect(px: number, py: number, rect: Rectangle): boolean {
   return px >= rect.x && px <= rect.x + rect.width && py >= rect.y && py <= rect.y + rect.height;
 }
 
-function isOnFramewrightWindow(x: number, y: number): boolean {
+function isOnFortureWindow(x: number, y: number): boolean {
   if (!excludedBoundsProvider) {
     return false;
   }
@@ -181,7 +181,7 @@ let appendMode = false;
 // competing CGEventTap / SetWindowsHookEx handlers at OS level, causing
 // system-wide input stalls. A file lock prevents the second instance from
 // starting uiohook and allows it to degrade gracefully.
-const UIOHOOK_LOCK_PATH = path.join(os.tmpdir(), 'framewright-uiohook.lock');
+const UIOHOOK_LOCK_PATH = path.join(os.tmpdir(), 'forture-uiohook.lock');
 let uiohookLockFd: number | null = null;
 
 function acquireUiohookLock(): boolean {
@@ -370,16 +370,16 @@ function getPackagedUiohookDir(resourcesPath: string): string {
 function getNativeHelperPath(): string {
   if (process.platform === 'win32') {
     if (app.isPackaged) {
-      return path.join(process.resourcesPath, 'FramewrightCapture.exe');
+      return path.join(process.resourcesPath, 'FortureCapture.exe');
     }
     // Dev: run `pnpm build:native:windows` first to produce this binary.
-    return path.join(app.getAppPath(), 'native', 'bin', 'win32-x64', 'FramewrightCapture.exe');
+    return path.join(app.getAppPath(), 'native', 'bin', 'win32-x64', 'FortureCapture.exe');
   }
   if (app.isPackaged) {
-    return path.join(process.resourcesPath, 'FramewrightCapture');
+    return path.join(process.resourcesPath, 'FortureCapture');
   }
   // Dev: run `pnpm build:native:macos` first to produce this binary.
-  return path.join(app.getAppPath(), 'native', 'bin', 'FramewrightCapture');
+  return path.join(app.getAppPath(), 'native', 'bin', 'FortureCapture');
 }
 
 export function setToolbarWindowTitle(title: string): void {
@@ -550,7 +550,7 @@ function buildCaptureArgs(
  * MediaRecorder output has no audio (mic is a separate track merged later).
  */
 async function finalizeRendererCapture(webmPath: string): Promise<string> {
-  const outPath = createTempPath('framewright-wayland', 'mp4');
+  const outPath = createTempPath('forture-wayland', 'mp4');
   const args = buildWaylandTranscodeArgs(webmPath, outPath);
 
   log.info('[recording:wayland] transcoding renderer capture', { webmPath, outPath });
@@ -598,7 +598,7 @@ function waitForChildClose(proc: ChildProcess, timeoutMs: number): Promise<boole
  * monitor or this FFmpeg build does not support Pulse input.
  */
 async function startWaylandSystemAudioCapture(monitorSource: string): Promise<boolean> {
-  const outPath = createTempPath('framewright-wayland-system-audio', 'flac');
+  const outPath = createTempPath('forture-wayland-system-audio', 'flac');
   try {
     const bin = await getFFmpegPath();
     const proc = spawn(bin, buildWaylandSystemAudioCaptureArgs(monitorSource, outPath), {
@@ -711,7 +711,7 @@ async function mergeWaylandSystemAudioIntoVideo(
       log.warn('[recording:wayland-audio] no active audio interval; keeping video-only output');
       return videoPath;
     }
-    trimmedPath = createTempPath('framewright-wayland-system-audio-trimmed', 'flac');
+    trimmedPath = createTempPath('forture-wayland-system-audio-trimmed', 'flac');
     await runFFmpeg(
       buildWaylandSystemAudioTrimArgs(capture.path, trimmedPath, activeWindow),
       trimmedPath,
@@ -785,12 +785,12 @@ function recordCursorEvent(event: Omit<CursorEvent, 'timestamp'>): void {
     return;
   }
 
-  // Drop clicks and scrolls that land on Framewright's own overlay windows.
+  // Drop clicks and scrolls that land on Forture's own overlay windows.
   if (
     (event.type === 'mousedown' || event.type === 'mouseup' || event.type === 'scroll') &&
     typeof event.x === 'number' &&
     typeof event.y === 'number' &&
-    isOnFramewrightWindow(event.x, event.y)
+    isOnFortureWindow(event.x, event.y)
   ) {
     return;
   }
@@ -867,7 +867,7 @@ async function startCursorTracking(): Promise<void> {
   // handlers that cause system-wide input stalls.
   if (!acquireUiohookLock()) {
     log.warn(
-      '[recording] uiohook-napi: another Framewright instance already holds the global cursor hook; skipping uiohook for this recording',
+      '[recording] uiohook-napi: another Forture instance already holds the global cursor hook; skipping uiohook for this recording',
     );
     return;
   }
@@ -1153,12 +1153,12 @@ async function startNativeCapture(
           const nx = normalizedPoint?.x ?? evt.x;
           const ny = normalizedPoint?.y ?? evt.y;
 
-          // Drop clicks and scrolls on Framewright's own overlay windows.
+          // Drop clicks and scrolls on Forture's own overlay windows.
           if (
             (evt.type === 'mousedown' || evt.type === 'mouseup' || evt.type === 'scroll') &&
             typeof nx === 'number' &&
             typeof ny === 'number' &&
-            isOnFramewrightWindow(nx, ny)
+            isOnFortureWindow(nx, ny)
           ) {
             continue;
           }
@@ -1441,7 +1441,7 @@ export function clearActiveCropArea(): void {
 // ── Public API ────────────────────────────────────────────────────────────────
 
 export async function saveRecording(buffer: ArrayBuffer): Promise<string> {
-  const tempPath = createTempPath('framewright', 'webm');
+  const tempPath = createTempPath('forture', 'webm');
   await fs.writeFile(tempPath, Buffer.from(buffer));
   return tempPath;
 }
@@ -1451,7 +1451,7 @@ export async function saveRecording(buffer: ArrayBuffer): Promise<string> {
  * Distinct from saveRecording(), which is for final export output.
  */
 export async function saveAudioCapture(buffer: ArrayBuffer): Promise<string> {
-  const tempPath = createTempPath('framewright-audio', 'webm');
+  const tempPath = createTempPath('forture-audio', 'webm');
   await fs.writeFile(tempPath, Buffer.from(buffer));
   return tempPath;
 }
@@ -1460,7 +1460,7 @@ export async function saveAudioCapture(buffer: ArrayBuffer): Promise<string> {
  * Saves raw camera capture (webm from MediaRecorder) to a temp file.
  */
 export async function saveCameraCapture(buffer: ArrayBuffer): Promise<string> {
-  const tempPath = createTempPath('framewright-camera', 'webm');
+  const tempPath = createTempPath('forture-camera', 'webm');
   await fs.writeFile(tempPath, Buffer.from(buffer));
   return tempPath;
 }
@@ -1502,7 +1502,7 @@ export async function abortRecordingStreamsForSender(senderId: number): Promise<
  * No re-encoding — this is a container-only remux that consolidates the fragments.
  */
 async function faststartMp4(inputPath: string): Promise<string> {
-  const outputPath = createTempPath('framewright-fs', 'mp4');
+  const outputPath = createTempPath('forture-fs', 'mp4');
   log.info('[recording] faststart remux starting', { inputPath, outputPath });
   try {
     const args = ['-y', '-i', inputPath, '-movflags', '+faststart', '-c', 'copy', outputPath];
@@ -1535,7 +1535,7 @@ export async function extractAudioTrack(videoPath: string): Promise<string | nul
     return null;
   }
 
-  const outPath = createTempPath('framewright-system-audio', 'flac');
+  const outPath = createTempPath('forture-system-audio', 'flac');
   try {
     await runFFmpeg(buildExtractAudioArgs(videoPath, outPath), outPath).promise;
     return outPath;
@@ -1553,7 +1553,7 @@ export async function extractAudioTrack(videoPath: string): Promise<string | nul
  * length mismatches introduced by the native Media Foundation encoder.
  */
 export async function mergeAudio(videoPath: string, audioPath: string): Promise<string> {
-  const outPath = createTempPath('framewright-merged', 'mp4');
+  const outPath = createTempPath('forture-merged', 'mp4');
 
   const sourceHasAudio = await hasAudioStream(videoPath);
   const targetDurationMs = await probeMediaDurationMs(videoPath);
@@ -1602,7 +1602,7 @@ export async function concatAudioTracks(parts: AudioTrackPart[]): Promise<string
   // undoing an append must still find the file.
   const source = parts.find((part) => part.path && !part.fromVideo)?.path;
   const outPath = createTempPath(
-    'framewright-concat-audio',
+    'forture-concat-audio',
     source?.endsWith('.webm') ? 'webm' : 'flac',
   );
   await runFFmpeg(buildConcatAudioTrackArgs(resolved, outPath), outPath).promise;
@@ -1634,7 +1634,7 @@ export async function concatRecordings(
   secondPath: string,
   options: { secondCrop?: CaptureBounds; target?: CaptureBounds } = {},
 ): Promise<string> {
-  const outPath = createTempPath('framewright-concat', 'mp4');
+  const outPath = createTempPath('forture-concat', 'mp4');
 
   // Probe dimensions for output sizing. We always re-encode rather than stream-copying
   // because desktop and window recordings come from different capture pipelines
@@ -1735,7 +1735,7 @@ export async function concatRecordings(
  * concat files produced by the old -c copy path (VT -12909 decode error).
  */
 export async function reencodeRecording(filePath: string): Promise<string> {
-  const tempPath = createTempPath('framewright-reencode', 'mp4');
+  const tempPath = createTempPath('forture-reencode', 'mp4');
   const [sourceHasAudio, source] = await Promise.all([
     hasAudioStream(filePath),
     probeExportSource(filePath),
@@ -1939,7 +1939,7 @@ export async function startRecording(
     }
 
     if (!options?.rendererCapture) {
-      const outPath = createTempPath('framewright-wayland', 'mp4');
+      const outPath = createTempPath('forture-wayland', 'mp4');
       try {
         const { fps } = await startWaylandShareRecording(await getFFmpegPath(), outPath);
         shareCapturePath = outPath;
@@ -1981,7 +1981,7 @@ export async function startRecording(
     return;
   }
 
-  const outPath = createTempPath('framewright', 'mp4');
+  const outPath = createTempPath('forture', 'mp4');
 
   // Watch from before the capture starts: a display unplugged while FFmpeg or
   // the native helper is still starting must not leave a dead recording.
@@ -2697,7 +2697,7 @@ async function probeMediaDurationMs(filePath: string): Promise<number | null> {
 }
 
 async function tryRecoverIncompleteCapture(inputPath: string): Promise<string | null> {
-  const outputPath = createTempPath('framewright-recovered', 'mp4');
+  const outputPath = createTempPath('forture-recovered', 'mp4');
   try {
     const inputHasAudio = await hasAudioStream(inputPath);
     const bin = await getFFmpegPath();
@@ -2836,7 +2836,7 @@ async function startNextFFmpegSegment(): Promise<void> {
   if (!ffmpegCaptureSpawn || ffmpegProc) {
     return;
   }
-  await startFFmpegSegment(createTempPath('framewright', 'mp4'));
+  await startFFmpegSegment(createTempPath('forture', 'mp4'));
   log.info('[recording] resumed into a new capture segment', {
     segmentIndex: ffmpegSegments.length,
   });
@@ -2904,8 +2904,8 @@ async function collectFFmpegSegments(): Promise<CaptureSegment[]> {
 }
 
 async function joinFFmpegSegments(segments: CaptureSegment[]): Promise<string> {
-  const listPath = createTempPath('framewright-segments', 'txt');
-  const outPath = createTempPath('framewright-joined', 'mp4');
+  const listPath = createTempPath('forture-segments', 'txt');
+  const outPath = createTempPath('forture-joined', 'mp4');
 
   await fs.writeFile(listPath, buildSegmentConcatList(segments), 'utf8');
   try {

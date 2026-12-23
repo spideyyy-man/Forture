@@ -27,7 +27,7 @@ export function isAppPageUrl(url: string, appPageUrl: string): boolean {
 
 /**
  * Keeps foreign pages out of app windows: they could otherwise read local
- * files through the framewright:// scheme. Navigation away from the app page
+ * files through the forture:// scheme. Navigation away from the app page
  * is blocked, and new windows are denied, with web links opened in the
  * system browser instead.
  */

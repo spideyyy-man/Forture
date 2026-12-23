@@ -15,7 +15,7 @@ export const useShareLibrary = (enabled = true): ShareLibrary => {
       return;
     }
     let isMounted = true;
-    const unsubscribe = window.framewright.onShareLibraryChanged((next) => {
+    const unsubscribe = window.forture.onShareLibraryChanged((next) => {
       if (isMounted) {
         setLibrary(next);
       }
@@ -25,10 +25,10 @@ export const useShareLibrary = (enabled = true): ShareLibrary => {
         setLibrary(next);
       }
     };
-    void window.framewright
+    void window.forture
       .getShareLibrary()
       .then(apply)
-      .then(() => window.framewright.refreshShareLibrary())
+      .then(() => window.forture.refreshShareLibrary())
       .then(apply)
       .catch(() => undefined);
     return () => {

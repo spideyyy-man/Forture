@@ -105,8 +105,8 @@ describe('buildTreeKillCommand', () => {
 
 describe('releaseCacheDir', () => {
   it("keeps the release samples in the repo's own cache, not the shared temp directory", () => {
-    expect(releaseCacheDir('/work/framewright')).toBe(
-      path.join('/work/framewright', 'node_modules', '.cache', 'framewright-bench-export'),
+    expect(releaseCacheDir('/work/forture')).toBe(
+      path.join('/work/forture', 'node_modules', '.cache', 'forture-bench-export'),
     );
   });
 });

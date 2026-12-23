@@ -10,11 +10,11 @@ export const useShareJob = (): ShareJobState => {
   useEffect(() => {
     let isMounted = true;
     let receivedChange = false;
-    const unsubscribe = window.framewright.onShareStateChanged((next) => {
+    const unsubscribe = window.forture.onShareStateChanged((next) => {
       receivedChange = true;
       setState(next);
     });
-    void window.framewright
+    void window.forture
       .getShareState()
       .then((next) => {
         if (isMounted && !receivedChange) {

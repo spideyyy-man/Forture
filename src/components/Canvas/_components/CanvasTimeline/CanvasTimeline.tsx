@@ -1,4 +1,4 @@
-import { createFramewrightFileUrl } from 'src/lib/framewright-url';
+import { createFortureFileUrl } from 'src/lib/forture-url';
 import { getMusicClipFadeGain } from '../../../../lib/timeline';
 import { getMusicSourceTime } from '../../../../lib/helpers/segments';
 import { Timeline } from '@xzdarcy/react-timeline-editor';
@@ -414,7 +414,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       hasEmbeddedAudio: recordingHasEmbeddedAudio,
     });
 
-    return resolvedAudioPath ? createFramewrightFileUrl(resolvedAudioPath) : null;
+    return resolvedAudioPath ? createFortureFileUrl(resolvedAudioPath) : null;
   }, [audioPath, recordingFilePath, recordingHasEmbeddedAudio]);
 
   useEffect(() => {
@@ -482,7 +482,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         });
         audios.set(id, audio);
       }
-      const src = createFramewrightFileUrl(path);
+      const src = createFortureFileUrl(path);
       if (audio.src !== src) {
         audio.pause();
         audio.src = src;
@@ -725,8 +725,8 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
   const handleAppendClick = useCallback(() => {
     setAppendStartTime(lastSegmentEnd);
     setIsAppendMode(true);
-    window.framewright.activateAppendMode();
-    window.framewright.showToolbar();
+    window.forture.activateAppendMode();
+    window.forture.showToolbar();
   }, [lastSegmentEnd, setAppendStartTime, setIsAppendMode]);
 
   const { isImporting, insertImportedClip } = useImportVideo();
@@ -846,7 +846,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       if (!file) {
         return;
       }
-      const filePath = window.framewright.getPathForFile(file);
+      const filePath = window.forture.getPathForFile(file);
       if (!filePath) {
         return;
       }
@@ -854,7 +854,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       const projectId = useStore.getState().currentProjectId ?? 'default';
       const insertTime = hoverGhostTimeRef.current;
       try {
-        const { filePath: savedPath, duration } = await window.framewright.saveMusic(
+        const { filePath: savedPath, duration } = await window.forture.saveMusic(
           filePath,
           projectId,
         );
@@ -1724,7 +1724,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audios.set(clip.id, audio);
       }
       if (clip.filePath) {
-        const src = createFramewrightFileUrl(clip.filePath);
+        const src = createFortureFileUrl(clip.filePath);
         if (audio.src !== src) {
           audio.pause();
           audio.src = src;
@@ -2638,7 +2638,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             : action.id.endsWith(MICROPHONE_ACTION_SUFFIX)
               ? recordingMicrophonePath
               : null;
-      const waveformSrc = waveformPath ? createFramewrightFileUrl(waveformPath) : audioSrc;
+      const waveformSrc = waveformPath ? createFortureFileUrl(waveformPath) : audioSrc;
 
       return (
         <ActionClip

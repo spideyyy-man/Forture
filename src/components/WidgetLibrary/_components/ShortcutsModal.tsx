@@ -94,7 +94,7 @@ export const ShortcutsModal = ({ open, onClose }: ShortcutsModalProps) => {
     if (!open) {
       return;
     }
-    window.framewright
+    window.forture
       .getCaptureShortcuts()
       .then(setLiveCaptureShortcuts)
       .catch(() => setLiveCaptureShortcuts({}));

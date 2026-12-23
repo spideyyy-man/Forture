@@ -49,12 +49,12 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
             call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           )
-          cmake -B build/windows -G "Ninja" -DCMAKE_BUILD_TYPE=Release -S native/windows/FramewrightCapture
+          cmake -B build/windows -G "Ninja" -DCMAKE_BUILD_TYPE=Release -S native/windows/FortureCapture
           cmake --build build/windows
       - run: node scripts/make-platform.mjs win --arch x64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: framewright-windows-installer
-          path: out/make/squirrel.windows/x64/FramewrightSetup.exe
+          name: forture-windows-installer
+          path: out/make/squirrel.windows/x64/FortureSetup.exe
           if-no-files-found: error
           retention-days: 14

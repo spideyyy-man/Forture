@@ -19,10 +19,10 @@ function Solid($r,$gr,$bl){ New-Object System.Drawing.SolidBrush([System.Drawing
 $ink=Solid 16 19 29; $lime=Solid 200 245 66; $coral=Solid 255 106 85; $white=[System.Drawing.Brushes]::White; $dark=Solid 30 30 34
 function AppIcon($n){ $b,$g=New-Canvas $n $n; $s=$n/100.0; RR $g $ink (4*$s) (4*$s) (92*$s) (92*$s) (22*$s); Mark $g $s $lime $coral; $g.Dispose(); return $b }
 (AppIcon 512).Save("$root\src\assets\app-icon.png")
-(AppIcon 512).Save("$root\build\icons\framewright.png")
+(AppIcon 512).Save("$root\build\icons\forture.png")
 # ICO with PNG entries
 $sizes=16,24,32,48,64,128,256; $data=@(); foreach($n in $sizes){ $data+=,(Png (AppIcon $n)) }
-$fs=[IO.File]::Create("$root\build\icons\framewright.ico"); $w=New-Object IO.BinaryWriter($fs)
+$fs=[IO.File]::Create("$root\build\icons\forture.ico"); $w=New-Object IO.BinaryWriter($fs)
 $w.Write([uint16]0);$w.Write([uint16]1);$w.Write([uint16]$sizes.Count); $off=6+16*$sizes.Count
 for($i=0;$i -lt $sizes.Count;$i++){ $n=$sizes[$i]; $w.Write([byte]($n%256));$w.Write([byte]($n%256));$w.Write([byte]0);$w.Write([byte]0);$w.Write([uint16]1);$w.Write([uint16]32);$w.Write([uint32]$data[$i].Length);$w.Write([uint32]$off);$off+=$data[$i].Length }
 foreach($d in $data){$w.Write($d)}; $w.Close()
@@ -30,6 +30,6 @@ foreach($d in $data){$w.Write($d)}; $w.Close()
 function BE([uint32]$v){ $x=[BitConverter]::GetBytes($v); [Array]::Reverse($x); return ,$x }
 $m=New-Object IO.MemoryStream
 foreach($e in @(@('icp4',16),@('icp5',32),@('ic07',128),@('ic08',256),@('ic09',512),@('ic10',1024))){ $d=Png (AppIcon $e[1]); $m.Write([Text.Encoding]::ASCII.GetBytes($e[0]),0,4); $m.Write((BE ($d.Length+8)),0,4); $m.Write($d,0,$d.Length) }
-$body=$m.ToArray(); $o=[IO.File]::Create("$root\build\icons\framewright.icns"); $o.Write([Text.Encoding]::ASCII.GetBytes('icns'),0,4); $o.Write((BE ($body.Length+8)),0,4); $o.Write($body,0,$body.Length); $o.Close()
+$body=$m.ToArray(); $o=[IO.File]::Create("$root\build\icons\forture.icns"); $o.Write([Text.Encoding]::ASCII.GetBytes('icns'),0,4); $o.Write((BE ($body.Length+8)),0,4); $o.Write($body,0,$body.Length); $o.Close()
 # Tray glyphs, square: "-dark" is white (for dark themes), "-light" is dark.
 foreach($t in @(@('dark',$white),@('light',$dark))){ $b,$g=New-Canvas 64 64; $g.TranslateTransform(-16,-16); Mark $g 0.96 $t[1] $t[1]; $g.Dispose(); $b.Save("$root\src\assets\tray-icon-$($t[0]).png") }

@@ -1,4 +1,4 @@
-import { createFramewrightFileUrl } from 'src/lib/framewright-url';
+import { createFortureFileUrl } from 'src/lib/forture-url';
 import type { CropRect } from 'src/lib/effects/frame';
 import { useRef, useCallback, useEffect, useState } from 'react';
 
@@ -125,7 +125,7 @@ export const ZoomPositionPicker = ({
       {/* Hidden video for frame thumbnail, scaled and shifted so the crop fills the picker */}
       <video
         ref={videoRef}
-        src={createFramewrightFileUrl(videoPath)}
+        src={createFortureFileUrl(videoPath)}
         className="absolute max-w-none object-fill pointer-events-none"
         style={{
           width: `${100 / crop.width}%`,

@@ -45,7 +45,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 async function getFeedbackContext(activeWidget: WidgetTab) {
-  const appVersion = await window.framewright.getAppVersion().catch(() => 'unknown');
+  const appVersion = await window.forture.getAppVersion().catch(() => 'unknown');
   return {
     app_version: appVersion,
     active_widget: activeWidget,
@@ -79,7 +79,7 @@ export const FeedbackModal = ({
 
   useEffect(() => {
     if (open) {
-      window.framewright.getSettings().then((s) => {
+      window.forture.getSettings().then((s) => {
         setName(s.profile.name);
         setEmail(s.profile.email);
       });
@@ -128,7 +128,7 @@ export const FeedbackModal = ({
       const context = await getFeedbackContext(activeWidget);
       const logContent =
         reportType === 'bug' && shareLogs
-          ? await window.framewright.readLogFile().catch(() => '')
+          ? await window.forture.readLogFile().catch(() => '')
           : '';
 
       submitFeedback({
@@ -142,10 +142,10 @@ export const FeedbackModal = ({
       });
 
       if (trimmedName || trimmedEmail) {
-        void window.framewright.saveSettings({
+        void window.forture.saveSettings({
           profile: { name: trimmedName, email: trimmedEmail },
         });
-        window.framewright.identifyUser({
+        window.forture.identifyUser({
           name: trimmedName || undefined,
           email: trimmedEmail || undefined,
         });

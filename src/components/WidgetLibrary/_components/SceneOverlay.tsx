@@ -98,8 +98,8 @@ export const SceneOverlayWindow = () => {
 
   // Track teleprompter state
   useEffect(() => {
-    const unsubReady = window.framewright.onTeleprompterReady(() => setTeleprompterOpen(true));
-    const unsubClosed = window.framewright.onTeleprompterClosed(() => setTeleprompterOpen(false));
+    const unsubReady = window.forture.onTeleprompterReady(() => setTeleprompterOpen(true));
+    const unsubClosed = window.forture.onTeleprompterClosed(() => setTeleprompterOpen(false));
     return () => {
       unsubReady();
       unsubClosed();
@@ -114,7 +114,7 @@ export const SceneOverlayWindow = () => {
     }
     const observer = new ResizeObserver(([entry]) => {
       const h = Math.ceil(entry.contentRect.height) + 8; // 8px top padding in container
-      void window.framewright.resizeSceneOverlay(h);
+      void window.forture.resizeSceneOverlay(h);
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -139,7 +139,7 @@ export const SceneOverlayWindow = () => {
     if (scene && !isRecorded) {
       const status: Scene['status'] = 'recorded';
       setScenes((prev) => prev.map((s) => (s.id === scene.id ? { ...s, status } : s)));
-      window.framewright.updateSceneFromOverlay({ id: scene.id, patch: { status } });
+      window.forture.updateSceneFromOverlay({ id: scene.id, patch: { status } });
     }
     setSlideDir(1);
     setCurrentIndex((i) => Math.min(i + 1, sorted.length - 1));
@@ -147,8 +147,8 @@ export const SceneOverlayWindow = () => {
 
   // Wire up global [ / ] keyboard shortcuts from main process
   useEffect(() => {
-    const unsubNext = window.framewright.onSceneNextRequested(goNextWithMark);
-    const unsubPrev = window.framewright.onScenePrevRequested(goPrev);
+    const unsubNext = window.forture.onSceneNextRequested(goNextWithMark);
+    const unsubPrev = window.forture.onScenePrevRequested(goPrev);
     return () => {
       unsubNext();
       unsubPrev();
@@ -159,7 +159,7 @@ export const SceneOverlayWindow = () => {
   const syncScriptAndOpenTeleprompter = useEffectEvent((script: string) => {
     localStorage.setItem(TP_SCRIPT_KEY, script);
     if (!teleprompterOpen) {
-      window.framewright.openTeleprompterBelowOverlay();
+      window.forture.openTeleprompterBelowOverlay();
     }
   });
 
@@ -182,7 +182,7 @@ export const SceneOverlayWindow = () => {
     setScenes((prev) =>
       prev.map((s) => (s.id === scene.id ? { ...s, status: nextStatus as Scene['status'] } : s)),
     );
-    window.framewright.updateSceneFromOverlay({ id: scene.id, patch: { status: nextStatus } });
+    window.forture.updateSceneFromOverlay({ id: scene.id, patch: { status: nextStatus } });
     // Auto-advance to next scene when marking done
     if (!isRecorded) {
       setSlideDir(1);
@@ -197,7 +197,7 @@ export const SceneOverlayWindow = () => {
         return;
       }
       localStorage.setItem(TP_SCRIPT_KEY, scene.script);
-      window.framewright.openTeleprompterBelowOverlay();
+      window.forture.openTeleprompterBelowOverlay();
       setTeleprompterOpen(true);
     },
     [scene],

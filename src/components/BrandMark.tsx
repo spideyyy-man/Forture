@@ -7,7 +7,7 @@ const CORNERS = [
   'M30 90H18a8 8 0 0 1-8-8V70',
 ];
 
-/** The Framewright mark: viewfinder corners around a record dot. */
+/** The Forture mark: viewfinder corners around a record dot. */
 export const BrandMark = ({ size = 48, live = false }: { size?: number; live?: boolean }) => (
   <svg
     width={size}
