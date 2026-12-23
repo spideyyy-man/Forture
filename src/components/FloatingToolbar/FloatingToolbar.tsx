@@ -28,6 +28,7 @@ import {
 import { grabStreamStill } from 'src/lib/recording/streamStill';
 import { cn } from 'src/lib/utils';
 import { formatShortcut } from 'src/lib/captureShortcuts';
+import { useRecordingHealth } from './_components/useRecordingHealth';
 import { readableErrorMessage } from 'src/lib/ipcError';
 import {
   Button,
@@ -1064,6 +1065,10 @@ export const FloatingToolbar = () => {
       camera?.removeEventListener('ended', onCameraEnded);
     };
   }, [capturing]);
+
+  useRecordingHealth(recordState === 'recording', capturing, micStreamRef, (warning) =>
+    window.framewright.systemWarning(t(warning)),
+  );
 
   useEffect(() => {
     if (!screenTrack) {

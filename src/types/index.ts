@@ -960,6 +960,7 @@ export interface FramewrightAPI {
   saveRecording: (buffer: ArrayBuffer) => Promise<string>;
   saveAudioCapture: (buffer: ArrayBuffer) => Promise<string>;
   saveCameraCapture: (buffer: ArrayBuffer) => Promise<string>;
+  getFreeDiskBytes: () => Promise<number | null>;
   beginRecordingStream: (kind: 'microphone' | 'camera' | 'screen') => Promise<string>;
   appendRecordingStream: (sessionId: string, buffer: ArrayBuffer) => Promise<void>;
   finishRecordingStream: (sessionId: string) => Promise<string>;

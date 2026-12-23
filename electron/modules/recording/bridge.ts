@@ -20,6 +20,7 @@ import type {
 } from '../../../src/types/index';
 
 export const recordingBridge = {
+  getFreeDiskBytes: createInvokeBridge<[], number | null>(CH.recording.FREE_DISK),
   startRecording: createInvokeBridge<
     [
       string,

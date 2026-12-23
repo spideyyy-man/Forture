@@ -1,4 +1,5 @@
-import type { WebContents } from 'electron';
+import { app, type WebContents } from 'electron';
+import { statfs } from 'node:fs/promises';
 import { CH } from '../../channels';
 import { handleChannel, handleChannelWithSender, listenChannel } from '../../lib/ipc-main';
 import type {
@@ -94,6 +95,15 @@ export function registerRecordingChannels(): void {
     saveAudioCapture(buffer),
   );
 
+  // Recordings are written to the temp folder, so that is the drive that matters.
+  handleChannel<[], number | null>(CH.recording.FREE_DISK, async () => {
+    try {
+      const stats = await statfs(app.getPath('temp'));
+      return stats.bavail * stats.bsize;
+    } catch {
+      return null;
+    }
+  });
   handleChannel<[ArrayBuffer], string>(CH.recording.SAVE_CAMERA, (buffer) =>
     saveCameraCapture(buffer),
   );

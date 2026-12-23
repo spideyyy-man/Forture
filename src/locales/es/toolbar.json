@@ -58,5 +58,8 @@
   "systemAudioUnsupported_macosTooOld": "El audio del sistema no se graba en esta versión de macOS (se necesita macOS 13 o posterior). Solo se graba tu micrófono.",
   "systemAudioUnsupported_linux": "El audio del sistema no está disponible con la configuración de audio actual de Linux. Solo se grabará tu micrófono.",
   "systemAudioUnsupported_platform": "El audio del sistema no se puede grabar en este sistema. Solo se graba tu micrófono.",
-  "recordingDisplayRemoved": "La pantalla que estabas grabando se desconectó, así que la grabación se detuvo. Se conservó todo hasta ese momento."
+  "recordingDisplayRemoved": "La pantalla que estabas grabando se desconectó, así que la grabación se detuvo. Se conservó todo hasta ese momento.",
+  "lowDisk": "Quedan menos de 2 GB de disco. Detén pronto o libera espacio.",
+  "lowBattery": "Batería baja. Conecta el cargador para no perder la grabación.",
+  "silentMic": "El micrófono aún no emite sonido. Comprueba que no esté silenciado."
 }

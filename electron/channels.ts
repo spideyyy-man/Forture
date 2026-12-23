@@ -20,6 +20,7 @@ export const CH = {
     SAVE: 'recording:save',
     SAVE_AUDIO: 'recording:save-audio',
     SAVE_CAMERA: 'recording:save-camera',
+    FREE_DISK: 'recording:free-disk',
     STREAM_BEGIN: 'recording:stream-begin',
     STREAM_APPEND: 'recording:stream-append',
     STREAM_FINISH: 'recording:stream-finish',

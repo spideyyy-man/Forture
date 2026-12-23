@@ -1,0 +1,60 @@
+name: Test installer (Windows)
+
+# Unsigned installer for trying a branch out. Nothing is released or uploaded elsewhere.
+on:
+  push:
+    branches: ['ci/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10
+      # Same drive as the workspace, or Squirrel's bundled 7z gets broken copies.
+      - run: |
+          pnpm config set store-dir D:\.pnpm-store --location project
+          pnpm config set node-linker hoisted --location project
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Add the 7z names Squirrel expects
+        shell: pwsh
+        run: |
+          $vendor = "node_modules\electron-winstaller\vendor"
+          Copy-Item "$vendor\7z-x64.exe" "$vendor\7z.exe" -Force
+          Copy-Item "$vendor\7z-x64.dll" "$vendor\7z.dll" -Force
+      - run: bash scripts/download-ffmpeg-windows.sh
+        shell: bash
+      - name: Build native Windows helper
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
+            call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          )
+          cmake -B build/windows -G "Ninja" -DCMAKE_BUILD_TYPE=Release -S native/windows/FramewrightCapture
+          cmake --build build/windows
+      - run: node scripts/make-platform.mjs win --arch x64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: framewright-windows-installer
+          path: out/make/squirrel.windows/x64/FramewrightSetup.exe
+          if-no-files-found: error
+          retention-days: 14
