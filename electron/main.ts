@@ -574,6 +574,17 @@ app.on('ready', async () => {
     return;
   }
 
+  // Claim Win+Shift+R before the slow part of startup, so Snipping Tool never gets it.
+  // An early press only opens the recorder later: never start capturing long after the key.
+  let pressedEarly = false;
+  let onRecordHotkey = () => {
+    pressedEarly = true;
+  };
+  app.on(
+    'will-quit',
+    startWindowsRecordHotkey(() => onRecordHotkey()),
+  );
+
   splashWindow = createSplashWindow();
   mainWindow = createMainWindow();
   setMainWindowForCapture(mainWindow.webContents);
@@ -788,8 +799,10 @@ app.on('ready', async () => {
       }
       openToolbar(true);
   };
-  const stopRecordHotkey = startWindowsRecordHotkey(startRecordingFromShortcut);
-  app.on('will-quit', stopRecordHotkey);
+  onRecordHotkey = startRecordingFromShortcut;
+  if (pressedEarly) {
+    openToolbar();
+  }
   const captureShortcuts = registerCaptureShortcuts(
     {
       screenshot: takeScreenshot,
