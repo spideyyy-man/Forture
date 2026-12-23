@@ -85,17 +85,6 @@ export interface MusicClip {
   fadeOutDuration?: number;
 }
 
-/** Position in the audio file `offset` seconds into a clip; loops from startTime, as export does. */
-export function getMusicSourceTime(
-  clip: MusicClip,
-  offset: number,
-  fileDuration = clip.duration,
-): number {
-  const start = Math.max(0, clip.startTime);
-  const loop = fileDuration - start;
-  return start + (loop > 0 ? offset % loop : offset);
-}
-
 /** Returns the linear fade envelope for a music clip at a timeline position. */
 export function getMusicClipFadeGain(
   clip: MusicClip,

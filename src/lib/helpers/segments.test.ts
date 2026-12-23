@@ -7,7 +7,7 @@ import {
   splitMediaSegmentsAtTime,
   trimSegmentAtTime,
 } from './segments';
-import { getMusicSourceTime } from '../timeline';
+import { getMusicSourceTime } from './segments';
 import type { RippleState } from './segments';
 
 const seg = (id: string, timelineStart: number, timelineEnd: number): MediaSegment => ({

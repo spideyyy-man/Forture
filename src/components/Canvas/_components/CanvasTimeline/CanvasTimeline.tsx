@@ -1,5 +1,6 @@
 import { createFramewrightFileUrl } from 'src/lib/framewright-url';
-import { getMusicClipFadeGain, getMusicSourceTime } from '../../../../lib/timeline';
+import { getMusicClipFadeGain } from '../../../../lib/timeline';
+import { getMusicSourceTime } from '../../../../lib/helpers/segments';
 import { Timeline } from '@xzdarcy/react-timeline-editor';
 import type { TimelineState } from '@xzdarcy/react-timeline-editor';
 import '@xzdarcy/react-timeline-editor/dist/react-timeline-editor.css';

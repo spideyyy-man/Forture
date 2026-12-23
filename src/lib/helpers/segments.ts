@@ -10,7 +10,6 @@ import { NO_CLIP_TRANSITION } from '../../types/timeline';
 import { getMotionGroup, layoutMotionClips, rippleMotionClips } from '../animation/motionClips';
 import type { MotionClip } from '../animation/motionClips';
 import type { RecordingResult, TextClip } from '../../types';
-import { getMusicSourceTime } from '../timeline';
 import type { MusicClip } from '../timeline';
 
 export const MIN_MEDIA_SEGMENT_DURATION = 0.1;
@@ -747,4 +746,15 @@ export function rippleTimeline(
         },
       }),
   };
+}
+
+/** Position in the audio file `offset` seconds into a clip; loops from startTime, as export does. */
+export function getMusicSourceTime(
+  clip: MusicClip,
+  offset: number,
+  fileDuration = clip.duration,
+): number {
+  const start = Math.max(0, clip.startTime);
+  const loop = fileDuration - start;
+  return start + (loop > 0 ? offset % loop : offset);
 }
