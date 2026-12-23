@@ -19,8 +19,6 @@ jobs:
     timeout-minutes: 45
     env:
       CI: true
-      # Forge refuses to package a pnpm project unless the linker is hoisted.
-      npm_config_node_linker: hoisted
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -32,7 +30,6 @@ jobs:
       - run: |
           pnpm config set store-dir D:\.pnpm-store --location project
           pnpm config set node-linker hoisted --location project
-          Add-Content .npmrc "`nnode-linker=hoisted"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -54,14 +51,6 @@ jobs:
           )
           cmake -B build/windows -G "Ninja" -DCMAKE_BUILD_TYPE=Release -S native/windows/FramewrightCapture
           cmake --build build/windows
-      - name: Show what Forge will read
-        run: |
-          pnpm --version
-          pnpm config get node-linker
-          pnpm config get hoist-pattern
-          pnpm config get public-hoist-pattern
-          Get-Content .npmrc
-          node -p "require('./package.json').packageManager"
       - run: node scripts/make-platform.mjs win --arch x64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

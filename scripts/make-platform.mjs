@@ -54,6 +54,13 @@ try {
   // Invoke Forge's Node entry directly. Spawning the Windows .cmd shim through
   // shell:true breaks when the repository path contains spaces.
   const spawnEnv = { ...process.env };
+  // Windows names it `Path`; a second `PATH` key would replace the real search path.
+  for (const key of Object.keys(spawnEnv)) {
+    if (key !== 'PATH' && key.toUpperCase() === 'PATH') {
+      spawnEnv.PATH = spawnEnv[key];
+      delete spawnEnv[key];
+    }
+  }
   const windowsRoot = spawnEnv.SystemRoot ?? spawnEnv.WINDIR;
   if (process.platform === 'win32' && windowsRoot) {
     const system32 = path.join(windowsRoot, 'System32');
