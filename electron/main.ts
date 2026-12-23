@@ -582,7 +582,8 @@ app.on('ready', async () => {
   // stays in the Dock and can be re-opened by clicking the Dock icon.
   // app.exit() (used in before-quit) bypasses window close events, so quitting
   // via Cmd+Q still works correctly.
-  if (process.platform === 'darwin') {
+  // Windows too: Forture stays in the tray so Win+Shift+R keeps working. Quit from the tray.
+  if (process.platform === 'darwin' || process.platform === 'win32') {
     mainWindow.on('close', (event) => {
       if (isQuittingForUpdate()) {
         return;
