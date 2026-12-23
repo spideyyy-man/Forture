@@ -54,6 +54,14 @@ jobs:
           )
           cmake -B build/windows -G "Ninja" -DCMAKE_BUILD_TYPE=Release -S native/windows/FramewrightCapture
           cmake --build build/windows
+      - name: Show what Forge will read
+        run: |
+          pnpm --version
+          pnpm config get node-linker
+          pnpm config get hoist-pattern
+          pnpm config get public-hoist-pattern
+          Get-Content .npmrc
+          node -p "require('./package.json').packageManager"
       - run: node scripts/make-platform.mjs win --arch x64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
