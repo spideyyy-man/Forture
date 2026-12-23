@@ -84,3 +84,23 @@ export function resolveAudioDecodeCandidates(recording: RecordingAudioSource): s
     ),
   );
 }
+
+/** The file to transcribe (the voice), and where it starts relative to the video. */
+export function resolveTranscriptionSource(
+  recording: RecordingAudioSource & Pick<RecordingResult, 'microphoneStartOffsetSeconds'>,
+): { path: string; offsetSeconds: number } | null {
+  // Appended recordings have both sessions' sound merged into the video itself.
+  if (recording.audioPath && recording.audioPath === recording.filePath) {
+    return { path: recording.filePath, offsetSeconds: 0 };
+  }
+  if (recording.microphonePath) {
+    return {
+      path: recording.microphonePath,
+      offsetSeconds: recording.microphoneStartOffsetSeconds ?? 0,
+    };
+  }
+  if (recording.audioPath || recording.hasEmbeddedAudio) {
+    return { path: recording.filePath, offsetSeconds: 0 };
+  }
+  return null;
+}

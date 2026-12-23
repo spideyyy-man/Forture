@@ -41,5 +41,9 @@
   "positionBottom": "Unten",
   "reset": "Zurücksetzen",
   "resetToDefaults": "Auf Standardwerte zurücksetzen",
-  "resetAlreadyDefault": "Bereits Standardwerte"
+  "resetAlreadyDefault": "Bereits Standardwerte",
+  "cutWords_one": "{{count}} Wort aus dem Video schneiden",
+  "cutWords_other": "{{count}} Wörter aus dem Video schneiden",
+  "removePauses": "Pausen entfernen ({{seconds}} s)",
+  "cutHint": "Ein Wort anklicken, mit Umschalt-Klick erweitern. Pausen umfassen jede Zeit ohne Sprache. Rückgängig stellt alles wieder her."
 }

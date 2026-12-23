@@ -41,5 +41,9 @@
   "positionBottom": "Bas",
   "reset": "Réinitialiser",
   "resetToDefaults": "Réinitialiser aux valeurs par défaut",
-  "resetAlreadyDefault": "Déjà en valeurs par défaut"
+  "resetAlreadyDefault": "Déjà en valeurs par défaut",
+  "cutWords_one": "Couper {{count}} mot de la vidéo",
+  "cutWords_other": "Couper {{count}} mots de la vidéo",
+  "removePauses": "Supprimer les pauses ({{seconds}} s)",
+  "cutHint": "Cliquez sur un mot, puis Maj-clic sur un autre pour étendre. Les pauses couvrent tout moment sans parole. Annuler restaure."
 }

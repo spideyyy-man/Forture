@@ -709,20 +709,7 @@ export function rippleTimeline(
         fitToVideo: clip.fitToVideo && close(to) >= close(videoEnd) - 0.0001,
       }));
     }),
-    cameraMediaSegments: state.cameraMediaSegments.flatMap((seg) =>
-      cutSpan(seg.timelineStart, seg.timelineEnd, ranges).map(([from, to], i) => {
-        const speed = seg.speed ?? 1;
-        const sourceStart = seg.sourceStart + (from - seg.timelineStart) * speed;
-        return {
-          ...seg,
-          id: i === 0 ? seg.id : `${seg.id}-cut-${i}`,
-          timelineStart: close(from),
-          timelineEnd: close(to),
-          sourceStart,
-          sourceEnd: sourceStart + (to - from) * speed,
-        };
-      }),
-    ),
+    cameraMediaSegments: cutMediaSegments(state.cameraMediaSegments, ranges),
     // Recorded audio that was never edited is derived from mediaSegments, so only
     // materialised clips need cutting.
     ...(audio &&
@@ -757,4 +744,84 @@ export function getMusicSourceTime(
   const start = Math.max(0, clip.startTime);
   const loop = fileDuration - start;
   return start + (loop > 0 ? offset % loop : offset);
+}
+
+/** Removes `ranges` (sorted, not overlapping) from a media lane and closes the gaps. */
+export function cutMediaSegments(
+  segments: MediaSegment[],
+  ranges: readonly TimeRange[],
+): MediaSegment[] {
+  return segments.flatMap((seg) =>
+    cutSpan(seg.timelineStart, seg.timelineEnd, ranges).map(([from, to], i) => {
+      const speed = seg.speed ?? 1;
+      const sourceStart = seg.sourceStart + (from - seg.timelineStart) * speed;
+      return {
+        ...seg,
+        id: i === 0 ? seg.id : `${seg.id}-cut-${i}`,
+        timelineStart: closeGaps(from, ranges),
+        timelineEnd: closeGaps(to, ranges),
+        sourceStart,
+        sourceEnd: sourceStart + (to - from) * speed,
+      };
+    }),
+  );
+}
+
+/** Where stretches of the source recording sit on the timeline now, ready to cut. */
+export function sourceRangesToTimeline(
+  segments: readonly MediaSegment[],
+  sourceRanges: readonly TimeRange[],
+): TimeRange[] {
+  const found: TimeRange[] = [];
+  for (const seg of segments) {
+    const speed = seg.speed ?? 1;
+    for (const r of sourceRanges) {
+      const from = Math.max(r.start, seg.sourceStart);
+      const to = Math.min(r.end, seg.sourceEnd);
+      if (to <= from) {
+        continue;
+      }
+      const start = seg.timelineStart + (from - seg.sourceStart) / speed;
+      const end = seg.timelineStart + (to - seg.sourceStart) / speed;
+      // Swallow slivers too short to be a clip of their own.
+      found.push({
+        start: start - seg.timelineStart < MIN_MEDIA_SEGMENT_DURATION ? seg.timelineStart : start,
+        end: seg.timelineEnd - end < MIN_MEDIA_SEGMENT_DURATION ? seg.timelineEnd : end,
+      });
+    }
+  }
+  const merged: TimeRange[] = [];
+  for (const r of found.sort((a, b) => a.start - b.start)) {
+    const last = merged[merged.length - 1];
+    if (last && r.start - last.end < MIN_MEDIA_SEGMENT_DURATION) {
+      last.end = Math.max(last.end, r.end);
+    } else {
+      merged.push(r);
+    }
+  }
+  return merged;
+}
+
+/** Stretches with no speech, keeping a short breath around the words. */
+export function findPauseRanges(
+  speech: readonly TimeRange[],
+  duration: number,
+  minPause = 1,
+  padding = 0.2,
+): TimeRange[] {
+  if (speech.length === 0) {
+    return [];
+  }
+  const pauses: TimeRange[] = [];
+  let quietFrom = 0;
+  for (const word of [...speech, { start: duration, end: duration }]) {
+    if (word.start - quietFrom >= minPause) {
+      pauses.push({
+        start: quietFrom === 0 ? 0 : quietFrom + padding,
+        end: word.start === duration ? duration : word.start - padding,
+      });
+    }
+    quietFrom = Math.max(quietFrom, word.end);
+  }
+  return pauses;
 }

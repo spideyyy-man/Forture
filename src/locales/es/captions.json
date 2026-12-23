@@ -41,5 +41,9 @@
   "positionBottom": "Abajo",
   "reset": "Restablecer",
   "resetToDefaults": "Restablecer a valores predeterminados",
-  "resetAlreadyDefault": "Ya usa los valores predeterminados"
+  "resetAlreadyDefault": "Ya usa los valores predeterminados",
+  "cutWords_one": "Cortar {{count}} palabra del vídeo",
+  "cutWords_other": "Cortar {{count}} palabras del vídeo",
+  "removePauses": "Quitar pausas ({{seconds}} s)",
+  "cutHint": "Haz clic en una palabra y Mayús-clic en otra para ampliar. Las pausas incluyen todo momento sin voz. Deshacer lo restaura."
 }

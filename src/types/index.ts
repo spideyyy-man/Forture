@@ -690,6 +690,8 @@ export interface StylePreset {
 }
 
 export interface CaptionSettings {
+  /** Every word as first transcribed, so deleting a caption never counts as a pause. */
+  speech?: { start: number; end: number }[];
   segments: CaptionSegment[];
   model: WhisperModel;
   language: string;

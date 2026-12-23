@@ -1,3 +1,4 @@
+import { cutMediaSegments, findPauseRanges, sourceRangesToTimeline } from './segments';
 import { describe, expect, it } from 'vitest';
 import type { MediaSegment } from 'src/types/timeline';
 import {
@@ -140,5 +141,34 @@ describe('getMusicSourceTime', () => {
     const clip = { startTime: 4, duration: 10 } as Parameters<typeof getMusicSourceTime>[0];
     expect(getMusicSourceTime(clip, 1)).toBe(5);
     expect(getMusicSourceTime(clip, 7)).toBe(5);
+  });
+});
+
+describe('cutting from the transcript', () => {
+  const clip = { id: 'a', timelineStart: 0, timelineEnd: 10, sourceStart: 0, sourceEnd: 10 };
+
+  it('cuts a word out of the middle and closes the gap', () => {
+    const ranges = sourceRangesToTimeline([clip], [{ start: 4, end: 5 }]);
+    expect(cutMediaSegments([clip], ranges)).toMatchObject([
+      { timelineStart: 0, timelineEnd: 4, sourceStart: 0, sourceEnd: 4 },
+      { timelineStart: 4, timelineEnd: 9, sourceStart: 5, sourceEnd: 10 },
+    ]);
+  });
+
+  it('finds the silence around speech', () => {
+    const pauses = findPauseRanges(
+      [
+        { start: 2, end: 3 },
+        { start: 3.2, end: 4 },
+        { start: 7, end: 8 },
+      ],
+      10,
+    );
+    expect(pauses).toEqual([
+      { start: 0, end: 1.8 },
+      { start: 4.2, end: 6.8 },
+      { start: 8.2, end: 10 },
+    ]);
+    expect(findPauseRanges([], 10)).toEqual([]);
   });
 });

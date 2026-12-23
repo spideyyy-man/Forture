@@ -41,5 +41,9 @@
   "positionBottom": "Bottom",
   "reset": "Reset",
   "resetToDefaults": "Reset to defaults",
-  "resetAlreadyDefault": "Already using defaults"
+  "resetAlreadyDefault": "Already using defaults",
+  "cutWords_one": "Cut {{count}} word from video",
+  "cutWords_other": "Cut {{count}} words from video",
+  "removePauses": "Remove pauses ({{seconds}} s)",
+  "cutHint": "Click a word, then Shift-click another to select more. Pauses include any time nobody is speaking. Undo restores."
 }
