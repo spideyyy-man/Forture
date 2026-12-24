@@ -13,44 +13,6 @@ async function ensureImportsDir(): Promise<string> {
   return dir;
 }
 
-/**
- * Deletes our copies of imported videos that no saved project mentions (a saved project keeps
- * its own copy). Anything recent is left alone, and nothing is deleted if a project can't be read.
- */
-export async function removeUnusedImports(now = Date.now()): Promise<void> {
-  const projectsDir = path.join(app.getPath('userData'), 'projects');
-  let projects: string;
-  try {
-    const names = await fs.readdir(projectsDir).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') {
-        return [] as string[];
-      }
-      throw error;
-    });
-    const texts = await Promise.all(
-      names
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => fs.readFile(path.join(projectsDir, name), 'utf8')),
-    );
-    projects = texts.join('\n');
-  } catch {
-    return;
-  }
-
-  const imports = await fs.readdir(IMPORTS_DIR()).catch((): string[] => []);
-  for (const name of imports) {
-    if (!name.startsWith('import-') || projects.includes(name)) {
-      continue;
-    }
-    const file = path.join(IMPORTS_DIR(), name);
-    const stat = await fs.stat(file).catch((): null => null);
-    // A copy can keep its source's modified time, so take the newest of the three.
-    if (stat && now - Math.max(stat.mtimeMs, stat.ctimeMs, stat.birthtimeMs) > 24 * 3_600_000) {
-      await fs.rm(file, { force: true }).catch((): void => undefined);
-    }
-  }
-}
-
 // Electron 43+ opens dialogs in Downloads unless given a defaultPath, and the
 // OS no longer remembers the last folder, so remember it for this session.
 let lastImportDir: string | undefined;
