@@ -363,11 +363,17 @@ export function buildNativeCaptureArgs(options: {
   windowId: number | null;
   excludeWindowTitle?: string | null;
   excludeWindowTitles?: string[];
+  /** Display-local logical-pixel rectangles to black out before persistence (Windows native path). */
+  excludeRegions?: CaptureBounds[];
   /** Electron's screen.dipToScreenRect, needed on Windows. */
   dipToScreenRect?: (rect: CaptureBounds) => CaptureBounds;
 }): string[] {
   const { platform, outPath, display, displayIndex, displayId, windowId } = options;
   const args = ['--output', outPath, '--fps', '60'];
+
+  if (options.excludeRegions?.length && (platform !== 'win32' || windowId !== null)) {
+    throw new Error('excludeRegions is only supported for Windows display capture');
+  }
 
   if (windowId !== null) {
     args.push('--window-id', String(windowId));
@@ -383,6 +389,38 @@ export function buildNativeCaptureArgs(options: {
       const physical = options.dipToScreenRect(display.bounds);
       const parts = [physical.x, physical.y, physical.width, physical.height].map(Math.round);
       args.push('--display-bounds', parts.join(','));
+      for (const region of options.excludeRegions ?? []) {
+        if (
+          ![region.x, region.y, region.width, region.height].every(Number.isFinite) ||
+          region.x < 0 ||
+          region.y < 0 ||
+          region.width <= 0 ||
+          region.height <= 0 ||
+          region.x + region.width > display.bounds.width ||
+          region.y + region.height > display.bounds.height
+        ) {
+          throw new Error(
+            'excludeRegions must be finite, positive rectangles inside the selected display',
+          );
+        }
+        const absoluteDip = {
+          x: display.bounds.x + region.x,
+          y: display.bounds.y + region.y,
+          width: region.width,
+          height: region.height,
+        };
+        const physicalRegion = options.dipToScreenRect(absoluteDip);
+        const regionParts = [
+          physicalRegion.x,
+          physicalRegion.y,
+          physicalRegion.width,
+          physicalRegion.height,
+        ].map(Math.round);
+        if (regionParts[2] <= 0 || regionParts[3] <= 0) {
+          throw new Error('excludeRegions must convert to positive physical rectangles');
+        }
+        args.push('--exclude-region', regionParts.join(','));
+      }
     }
   }
 

@@ -202,7 +202,7 @@ HRESULT CaptureEngine::InitD3D() {
         return hr;
     }
 
-    if (!m_cfg.excludeTitles.empty()) {
+    if (m_cfg.HasPrivacyMask()) {
         hr = m_d3dCtx->QueryInterface(IID_PPV_ARGS(m_d3dCtx1.put()));
         if (FAILED(hr)) {
             LogFmt("[CaptureEngine] D3D11.1 context required for privacy masking: 0x%08lX\n", hr);
@@ -349,7 +349,7 @@ HRESULT CaptureEngine::BuildCaptureItem(
 }
 
 HRESULT CaptureEngine::ResolveExcludedWindows() {
-    if (m_cfg.excludeTitles.empty()) return S_OK;
+    if (!m_cfg.HasPrivacyMask()) return S_OK;
     if (!m_hasCaptureBounds) {
         LogFmt("[CaptureEngine] privacy exclusion requires a display capture with known bounds\n");
         return E_INVALIDARG;
@@ -397,7 +397,7 @@ HRESULT CaptureEngine::ResolveExcludedWindows() {
 HRESULT CaptureEngine::ApplyPrivacyMask(
     ID3D11Texture2D* texture,
     ID3D11RenderTargetView* target) {
-    if (m_cfg.excludeTitles.empty()) return S_OK;
+    if (!m_cfg.HasPrivacyMask()) return S_OK;
     if (!texture || !target || !m_d3dCtx1 || !m_hasCaptureBounds) return E_POINTER;
 
     D3D11_TEXTURE2D_DESC textureDesc{};
@@ -408,7 +408,7 @@ HRESULT CaptureEngine::ApplyPrivacyMask(
         static_cast<double>(m_captureBounds.bottom - m_captureBounds.top);
 
     std::vector<D3D11_RECT> rectangles;
-    rectangles.reserve(m_excludedWindows.size());
+    rectangles.reserve(m_excludedWindows.size() + m_cfg.excludeRegions.size());
     for (HWND hwnd : m_excludedWindows) {
         // A closed, hidden or minimised target cannot contribute pixels.
         if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || IsIconic(hwnd)) continue;
@@ -438,6 +438,28 @@ HRESULT CaptureEngine::ApplyPrivacyMask(
         if (right > left && bottom > top) {
             rectangles.push_back({ left, top, right, bottom });
         }
+    }
+
+    // Explicit region exclusions are supplied in absolute physical-screen
+    // coordinates. Clip them to this monitor, then scale edges independently
+    // so fractional display scaling cannot leave a one-pixel privacy seam.
+    for (const RECT& region : m_cfg.excludeRegions) {
+        if (region.right <= region.left || region.bottom <= region.top) return E_INVALIDARG;
+        RECT clipped{};
+        if (!IntersectRect(&clipped, &region, &m_captureBounds)) return E_INVALIDARG;
+        const LONG left = static_cast<LONG>(std::clamp(
+            std::floor((clipped.left - m_captureBounds.left) * scaleX),
+            0.0, static_cast<double>(textureDesc.Width)));
+        const LONG top = static_cast<LONG>(std::clamp(
+            std::floor((clipped.top - m_captureBounds.top) * scaleY),
+            0.0, static_cast<double>(textureDesc.Height)));
+        const LONG right = static_cast<LONG>(std::clamp(
+            std::ceil((clipped.right - m_captureBounds.left) * scaleX),
+            0.0, static_cast<double>(textureDesc.Width)));
+        const LONG bottom = static_cast<LONG>(std::clamp(
+            std::ceil((clipped.bottom - m_captureBounds.top) * scaleY),
+            0.0, static_cast<double>(textureDesc.Height)));
+        if (right > left && bottom > top) rectangles.push_back({ left, top, right, bottom });
     }
 
     if (!rectangles.empty()) {
@@ -481,7 +503,7 @@ HRESULT CaptureEngine::SetupFramePool(
     m_copyTexPool.clear();
     m_copyRtvPool.clear();
     m_copyTexPool.reserve(kCopyTexturePoolSize);
-    if (!m_cfg.excludeTitles.empty()) m_copyRtvPool.reserve(kCopyTexturePoolSize);
+    if (m_cfg.HasPrivacyMask()) m_copyRtvPool.reserve(kCopyTexturePoolSize);
     for (std::size_t i = 0; i < kCopyTexturePoolSize; ++i) {
         winrt::com_ptr<ID3D11Texture2D> tex;
         HRESULT hr = m_d3dDevice->CreateTexture2D(&td, nullptr, tex.put());
@@ -489,7 +511,7 @@ HRESULT CaptureEngine::SetupFramePool(
             LogFmt("[CaptureEngine] CreateTexture2D(pool[%zu]) failed: 0x%08lX\n", i, hr);
             return hr;
         }
-        if (!m_cfg.excludeTitles.empty()) {
+        if (m_cfg.HasPrivacyMask()) {
             winrt::com_ptr<ID3D11RenderTargetView> rtv;
             hr = m_d3dDevice->CreateRenderTargetView(tex.get(), nullptr, rtv.put());
             if (FAILED(hr)) {
@@ -861,7 +883,7 @@ void CaptureEngine::OnFrameArrived(
         m_d3dCtx->CopySubresourceRegion(
             frameTex.get(), 0, 0, 0, 0, srcTex.get(), 0, &box);
 
-        if (!m_cfg.excludeTitles.empty()) {
+        if (m_cfg.HasPrivacyMask()) {
             if (textureIndex >= m_copyRtvPool.size()) {
                 LogFmt("[CaptureEngine] privacy mask render target is missing\n");
                 return;

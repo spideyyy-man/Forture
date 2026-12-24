@@ -239,6 +239,8 @@ struct Args {
     UINT64      windowId         = 0;
     bool        hasWindowId      = false;
     std::vector<std::wstring> excludeTitles;
+    std::vector<RECT> excludeRegions;
+    bool        badExcludeRegion = false;
 };
 
 // "x,y,w,h" in physical pixels (x and y may be negative) -> RECT.
@@ -286,6 +288,10 @@ static Args ParseArgs(int argc, wchar_t* argv[]) {
         } else if (arg == L"--exclude-window-title") {
             const std::wstring title = next();
             if (!title.empty()) a.excludeTitles.push_back(title);
+        } else if (arg == L"--exclude-region") {
+            RECT region{};
+            if (ParseDisplayBounds(next(), region)) a.excludeRegions.push_back(region);
+            else a.badExcludeRegion = true;
         }
     }
     return a;
@@ -355,6 +361,11 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
+    if (args.badExcludeRegion) {
+        fprintf(stderr, "ScreenforgeCapture: --exclude-region must be x,y,width,height\n");
+        return 1;
+    }
+
     // Build config
     CaptureConfig cfg;
     cfg.displayIndex  = args.displayIndex;
@@ -365,6 +376,7 @@ int wmain(int argc, wchar_t* argv[]) {
     cfg.windowId      = args.windowId;
     cfg.hasWindowId   = args.hasWindowId;
     cfg.excludeTitles = args.excludeTitles;
+    cfg.excludeRegions = args.excludeRegions;
     cfg.outputPath    = Utf8ToWide(args.outputPath);
     cfg.fps           = args.fps;
 

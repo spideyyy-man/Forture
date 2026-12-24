@@ -42,8 +42,11 @@ struct CaptureConfig {
     UINT64      windowId       = 0;
     bool        hasWindowId    = false;
     std::vector<std::wstring> excludeTitles;
+    // Absolute physical-screen rectangles, in the same coordinate space as displayBounds.
+    std::vector<RECT> excludeRegions;
     std::wstring outputPath;
     int         fps            = 60;
+    bool HasPrivacyMask() const { return !excludeTitles.empty() || !excludeRegions.empty(); }
 };
 
 class CaptureEngine {
