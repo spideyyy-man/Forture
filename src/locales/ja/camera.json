@@ -23,5 +23,9 @@
   "padding": "余白",
   "shadow": "シャドウ",
   "blur": "ブラー",
-  "opacity": "不透明度"
+  "opacity": "不透明度",
+  "topLeft": "左上",
+  "topRight": "右上",
+  "bottomLeft": "左下",
+  "bottomRight": "右下"
 }

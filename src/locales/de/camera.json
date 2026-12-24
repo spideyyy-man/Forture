@@ -23,5 +23,9 @@
   "padding": "Abstand",
   "shadow": "Schatten",
   "blur": "Unschärfe",
-  "opacity": "Deckkraft"
+  "opacity": "Deckkraft",
+  "topLeft": "Oben links",
+  "topRight": "Oben rechts",
+  "bottomLeft": "Unten links",
+  "bottomRight": "Unten rechts"
 }

@@ -64,5 +64,8 @@
   "share_copyFailed": "Couldn't copy the link.",
   "share_waiting": "Approve in your browser",
   "prerendered": "{{percent}}% prerendered",
-  "prerenderedAll": "Ready to export"
+  "prerenderedAll": "Ready to export",
+  "size720": "720p · smaller file",
+  "size1080": "1080p · recommended",
+  "size4k": "4K · upscaled, large file"
 }

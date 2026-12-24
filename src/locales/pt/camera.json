@@ -23,5 +23,9 @@
   "padding": "Preenchimento",
   "shadow": "Sombra",
   "blur": "Desfoque",
-  "opacity": "Opacidade"
+  "opacity": "Opacidade",
+  "topLeft": "Superior esquerdo",
+  "topRight": "Superior direito",
+  "bottomLeft": "Inferior esquerdo",
+  "bottomRight": "Inferior direito"
 }

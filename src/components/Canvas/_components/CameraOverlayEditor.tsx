@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { motion } from 'motion/react';
@@ -10,6 +11,8 @@ import {
   getMinCameraWidth,
   getZoomAdjustedCameraScale,
   resolveCameraRect,
+  CAMERA_CORNERS,
+  getCameraCornerPosition,
   SIDE_LAYOUT_WIDTH_RATIO,
   toNormalizedSize,
   toNormalizedX,
@@ -74,6 +77,7 @@ export const CameraOverlayEditor = ({ containerRef, canvasRef }: Props) => {
       };
     }),
   );
+  const { t } = useTranslation('camera');
 
   const [box, setBox] = useState({ width: 0, height: 0, canvasWidth: 0, canvasHeight: 0 });
   const [drag, setDrag] = useState<DragState>(null);
@@ -321,6 +325,31 @@ export const CameraOverlayEditor = ({ containerRef, canvasRef }: Props) => {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
+      {isEditing && isPipLayout && (
+        <div className="pointer-events-auto absolute left-1/2 top-2 flex -translate-x-1/2 gap-1 rounded-md border border-sf-border bg-sf-panel p-1">
+          {CAMERA_CORNERS.map((corner) => (
+            <button
+              key={corner}
+              type="button"
+              className="cursor-pointer whitespace-nowrap rounded px-2 py-1 text-xs text-sf-secondary hover:bg-sf-border hover:text-sf-primary"
+              onClick={() =>
+                updateCameraClip(
+                  'Move camera',
+                  getCameraCornerPosition(
+                    corner,
+                    rect.baseWidth,
+                    rect.baseHeight,
+                    rect.canvasWidth,
+                    rect.canvasHeight,
+                  ),
+                )
+              }
+            >
+              {t(corner)}
+            </button>
+          ))}
+        </div>
+      )}
       <motion.div
         layout={animatesLayout}
         transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}

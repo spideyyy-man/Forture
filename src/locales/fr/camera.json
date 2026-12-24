@@ -23,5 +23,9 @@
   "padding": "Marge",
   "shadow": "Ombre",
   "blur": "Flou",
-  "opacity": "Opacité"
+  "opacity": "Opacité",
+  "topLeft": "Haut gauche",
+  "topRight": "Haut droite",
+  "bottomLeft": "Bas gauche",
+  "bottomRight": "Bas droite"
 }

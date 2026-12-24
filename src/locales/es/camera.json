@@ -23,5 +23,9 @@
   "padding": "Relleno",
   "shadow": "Sombra",
   "blur": "Desenfoque",
-  "opacity": "Opacidad"
+  "opacity": "Opacidad",
+  "topLeft": "Arriba izquierda",
+  "topRight": "Arriba derecha",
+  "bottomLeft": "Abajo izquierda",
+  "bottomRight": "Abajo derecha"
 }

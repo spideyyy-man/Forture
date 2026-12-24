@@ -64,5 +64,8 @@
   "share_copyFailed": "링크를 복사하지 못했습니다.",
   "share_waiting": "브라우저에서 승인하세요",
   "prerendered": "{{percent}}% 미리 렌더링됨",
-  "prerenderedAll": "바로 내보낼 수 있음"
+  "prerenderedAll": "바로 내보낼 수 있음",
+  "size720": "720p · 작은 파일",
+  "size1080": "1080p · 권장",
+  "size4k": "4K · 업스케일, 큰 파일"
 }

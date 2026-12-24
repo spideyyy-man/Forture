@@ -113,6 +113,23 @@ export function toNormalizedSize(width: number, canvasWidth: number): number {
   return clamp(width / Math.max(1, canvasWidth), MIN_CAMERA_WIDTH_RATIO, MAX_CAMERA_WIDTH_RATIO);
 }
 
+export type CameraCorner = 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
+export const CAMERA_CORNERS: CameraCorner[] = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+
+/** Normalized clip x/y that parks a picture-in-picture camera in a corner, with a small margin. */
+export function getCameraCornerPosition(
+  corner: CameraCorner,
+  width: number,
+  height: number,
+  canvasWidth: number,
+  canvasHeight: number,
+): { x: number; y: number } {
+  const margin = canvasWidth * 0.02;
+  const x = corner.endsWith('Left') ? margin : canvasWidth - width - margin;
+  const y = corner.startsWith('top') ? margin : canvasHeight - height - margin;
+  return { x: toNormalizedX(x, canvasWidth), y: toNormalizedY(y, canvasHeight) };
+}
+
 export function getMinCameraWidth(canvasWidth: number): number {
   return Math.max(1, canvasWidth * MIN_CAMERA_WIDTH_RATIO);
 }

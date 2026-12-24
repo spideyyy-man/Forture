@@ -508,9 +508,9 @@ const ExportModal = ({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="720p">720p</SelectItem>
-                    <SelectItem value="1080p">1080p</SelectItem>
-                    <SelectItem value="4k">4K</SelectItem>
+                    <SelectItem value="720p">{t('size720')}</SelectItem>
+                    <SelectItem value="1080p">{t('size1080')}</SelectItem>
+                    <SelectItem value="4k">{t('size4k')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

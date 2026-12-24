@@ -23,5 +23,9 @@
   "padding": "Padding",
   "shadow": "Shadow",
   "blur": "Blur",
-  "opacity": "Opacity"
+  "opacity": "Opacity",
+  "topLeft": "Top left",
+  "topRight": "Top right",
+  "bottomLeft": "Bottom left",
+  "bottomRight": "Bottom right"
 }

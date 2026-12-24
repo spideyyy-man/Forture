@@ -61,7 +61,7 @@ const EditButton = ({ icon, label, tooltip, disabled, onClick }: EditButtonProps
       <Button
         variant="ghost"
         size="sm"
-        className="gap-1 px-2 text-xs"
+        className="gap-1.5 border border-sf-border-lt px-2.5 text-xs font-semibold text-sf-primary"
         onMouseDown={(event) => event.preventDefault()}
         onClick={onClick}
         disabled={disabled}
@@ -112,7 +112,7 @@ export const TimelineToolbar = ({
       className="flex shrink-0 items-center border-b border-sf-border bg-sf-panel px-3"
       style={{ height: TOOLBAR_H }}
     >
-      <div className="mr-auto flex items-center gap-1">
+      <div className="mr-auto flex items-center gap-1.5">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
