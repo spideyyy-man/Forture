@@ -58,5 +58,12 @@
     "failed": "No se pudo leer la grabación para buscar una barra. Ajusta el recorte para quitarla a mano.",
     "manual": "Recortando las {{rows}} filas superiores.",
     "off": "Se mantiene la barra grabada."
-  }
+  },
+  "videoFilter": "Filtro de video",
+  "filterNone": "Ninguno",
+  "filter_grayscale": "Blanco y negro",
+  "filter_sepia": "Sepia",
+  "filter_vivid": "Intenso",
+  "filter_bright": "Más brillante",
+  "filter_contrast": "Alto contraste"
 }

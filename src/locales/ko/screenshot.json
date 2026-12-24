@@ -54,5 +54,14 @@
   "softerShadows": "그림자 부드럽게",
   "crisperShadows": "그림자 선명하게",
   "readoutBlur": "흐림 {{value}}%",
-  "readoutSoftness": "부드러운 빛 {{value}}%"
+  "readoutSoftness": "부드러운 빛 {{value}}%",
+  "filter": "필터",
+  "exportSize": "내보내기 크기",
+  "upscale": "{{factor}}배 확대",
+  "filterNone": "필터 없음",
+  "filterGrayscale": "흑백",
+  "filterSepia": "세피아",
+  "filterVivid": "선명하게",
+  "filterBright": "밝게",
+  "filterContrast": "고대비"
 }

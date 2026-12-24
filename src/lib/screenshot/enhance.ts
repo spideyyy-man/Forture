@@ -1,12 +1,13 @@
 import { MAX_SCREENSHOT_DIMENSION } from './compose';
 
+/** [translation key, CSS filter] */
 export const SCREENSHOT_FILTERS = [
-  ['No filter', 'none'],
-  ['Black & white', 'grayscale(1)'],
-  ['Sepia', 'sepia(0.8)'],
-  ['Vivid', 'saturate(1.5) contrast(1.08)'],
-  ['Brighter', 'brightness(1.15)'],
-  ['High contrast', 'contrast(1.35)'],
+  ['filterNone', 'none'],
+  ['filterGrayscale', 'grayscale(1)'],
+  ['filterSepia', 'sepia(0.8)'],
+  ['filterVivid', 'saturate(1.5) contrast(1.08)'],
+  ['filterBright', 'brightness(1.15)'],
+  ['filterContrast', 'contrast(1.35)'],
 ] as const;
 
 /** Clamps a requested upscale so the longest side stays within what can be encoded. */

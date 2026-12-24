@@ -1,5 +1,6 @@
 import type { TimelineAction } from '@xzdarcy/timeline-engine';
 import type {
+  DrawStroke,
   CameraClip,
   MaskClip,
   ZoomClip,
@@ -644,6 +645,7 @@ export interface RippleState {
   maskClips: MaskClip[];
   motionClips: MotionClip[];
   musicClips: MusicClip[];
+  drawStrokes: DrawStroke[];
   recordingResult: RecordingResult | null;
 }
 
@@ -709,6 +711,15 @@ export function rippleTimeline(
         fitToVideo: clip.fitToVideo && close(to) >= close(videoEnd) - 0.0001,
       }));
     }),
+    drawStrokes: state.drawStrokes
+      .map((stroke) => ({
+        ...stroke,
+        end: close(stroke.end),
+        points: stroke.points
+          .filter((p) => !ranges.some((r) => p.t > r.start && p.t < r.end))
+          .map((p) => ({ ...p, t: close(p.t) })),
+      }))
+      .filter((stroke) => stroke.points.length > 0 && stroke.end > stroke.points[0].t),
     cameraMediaSegments: cutMediaSegments(state.cameraMediaSegments, ranges),
     // Recorded audio that was never edited is derived from mediaSegments, so only
     // materialised clips need cutting.

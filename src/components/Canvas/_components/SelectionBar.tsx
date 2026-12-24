@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../../store';
+import { AssistantPanel } from './AssistantPanel';
 import { Button } from '../../../lib/ui';
 import { formatTime } from '../../../lib/utils';
 import {
@@ -12,6 +14,8 @@ import {
 
 /** Drag over the bar to select parts of the video, then remove them or keep only them. */
 export const SelectionBar = () => {
+  const { t } = useTranslation('timeline');
+  const [showAssistant, setShowAssistant] = useState(false);
   const { segments, currentTime, commitEdit, requestSeekTo } = useStore(
     useShallow((s) => ({
       segments: s.mediaSegments,
@@ -52,76 +56,100 @@ export const SelectionBar = () => {
   const removesAll = ranges.length === 1 && ranges[0].start < 0.1 && ranges[0].end > total - 0.1;
 
   return (
-    <div className="flex shrink-0 items-center gap-2 border-t border-sf-border bg-sf-panel px-3 py-1.5">
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => {
-          if (markStart === null) {
-            setMarkStart(currentTime);
-          } else {
-            add(markStart, currentTime);
-            setMarkStart(null);
+    <>
+      {showAssistant && (
+        <AssistantPanel
+          onPick={(picks) =>
+            setRanges(
+              mergeRanges(picks.map((p) => ({ start: p.start, end: Math.min(p.end, total) }))),
+            )
           }
-        }}
-      >
-        {markStart === null ? 'Mark start' : 'Mark end'}
-      </Button>
-      <div
-        ref={trackRef}
-        className="relative h-7 flex-1 cursor-crosshair touch-none rounded bg-white/5"
-        title="Drag to select a part. Click to jump."
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          const t = timeAt(e.clientX);
-          setDrag({ start: t, end: t });
-        }}
-        onPointerMove={(e) => drag && setDrag({ start: drag.start, end: timeAt(e.clientX) })}
-        onPointerUp={() => {
-          if (drag && Math.abs(drag.end - drag.start) >= 0.2) {
-            add(drag.start, drag.end);
-          } else if (drag) {
-            requestSeekTo(drag.start);
-          }
-          setDrag(null);
-        }}
-        onPointerCancel={() => setDrag(null)}
-      >
-        {shown.map((r, i) => (
-          <div
-            key={i}
-            className="absolute inset-y-0 rounded border border-[var(--primary)] bg-[var(--primary)]/35"
-            style={{ left: pct(r.start), width: pct(r.end - r.start) }}
-          >
-            {!drag && (
-              <button
-                type="button"
-                className="absolute top-0 right-0 cursor-pointer px-1 text-xs text-white"
-                aria-label={`Unselect ${formatTime(r.start)} to ${formatTime(r.end)}`}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => setRanges((prev) => prev.filter((_, j) => j !== i))}
-              >
-                ×
-              </button>
-            )}
-          </div>
-        ))}
-        <div
-          className="pointer-events-none absolute inset-y-0 w-px bg-white/70"
-          style={{ left: pct(Math.min(currentTime, total)) }}
         />
+      )}
+      <div className="flex shrink-0 items-center gap-2 border-t border-sf-border bg-sf-panel px-3 py-1.5">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            if (markStart === null) {
+              setMarkStart(currentTime);
+            } else {
+              add(markStart, currentTime);
+              setMarkStart(null);
+            }
+          }}
+        >
+          {markStart === null ? t('markStart') : t('markEnd')}
+        </Button>
+        <div
+          ref={trackRef}
+          className="relative h-7 flex-1 cursor-crosshair touch-none rounded bg-white/5"
+          title={t('selectHint')}
+          data-testid="selection-track"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const t = timeAt(e.clientX);
+            setDrag({ start: t, end: t });
+          }}
+          onPointerMove={(e) => drag && setDrag({ start: drag.start, end: timeAt(e.clientX) })}
+          onPointerUp={() => {
+            if (drag && Math.abs(drag.end - drag.start) >= 0.2) {
+              add(drag.start, drag.end);
+            } else if (drag) {
+              requestSeekTo(drag.start);
+            }
+            setDrag(null);
+          }}
+          onPointerCancel={() => setDrag(null)}
+        >
+          {shown.map((r, i) => (
+            <div
+              key={i}
+              className="absolute inset-y-0 rounded border border-[var(--primary)] bg-[var(--primary)]/35"
+              style={{ left: pct(r.start), width: pct(r.end - r.start) }}
+            >
+              {!drag && (
+                <button
+                  type="button"
+                  className="absolute top-0 right-0 cursor-pointer px-1 text-xs text-white"
+                  aria-label={t('unselect', { from: formatTime(r.start), to: formatTime(r.end) })}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => setRanges((prev) => prev.filter((_, j) => j !== i))}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+          <div
+            className="pointer-events-none absolute inset-y-0 w-px bg-white/70"
+            style={{ left: pct(Math.min(currentTime, total)) }}
+          />
+        </div>
+        <Button
+          size="sm"
+          disabled={ranges.length === 0 || removesAll}
+          onClick={() => apply(ranges)}
+        >
+          {t('removeSelected')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={ranges.length === 0}
+          onClick={() => apply(invertRanges(ranges, total))}
+        >
+          {t('keepSelected')}
+        </Button>
+        <Button
+          variant={showAssistant ? 'default' : 'ghost'}
+          size="sm"
+          aria-expanded={showAssistant}
+          onClick={() => setShowAssistant(!showAssistant)}
+        >
+          {t('aiButton')}
+        </Button>
       </div>
-      <Button size="sm" disabled={ranges.length === 0 || removesAll} onClick={() => apply(ranges)}>
-        Remove selected
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={ranges.length === 0}
-        onClick={() => apply(invertRanges(ranges, total))}
-      >
-        Keep only selected
-      </Button>
-    </div>
+    </>
   );
 };

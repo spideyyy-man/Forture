@@ -1483,26 +1483,26 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
         </div>
 
         <select
-          aria-label="Filter"
+          aria-label={t('filter')}
           className="h-7 rounded-md border border-sf-border bg-sf-panel px-1 text-xs text-sf-primary"
           value={style.filter ?? 'none'}
           onChange={(e) => setStyle({ ...style, filter: e.target.value })}
         >
           {SCREENSHOT_FILTERS.map(([label, value]) => (
             <option key={label} value={value}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>
         <select
-          aria-label="Export size"
+          aria-label={t('exportSize')}
           className="h-7 rounded-md border border-sf-border bg-sf-panel px-1 text-xs text-sf-primary"
           value={exportScale}
           onChange={(e) => setExportScale(Number(e.target.value))}
         >
           <option value={1}>1×</option>
-          <option value={2}>2× upscale</option>
-          <option value={4}>4× upscale</option>
+          <option value={2}>{t('upscale', { factor: 2 })}</option>
+          <option value={4}>{t('upscale', { factor: 4 })}</option>
         </select>
 
         <Button variant="secondary" size="sm" disabled={!canExport} onClick={handleCopy}>

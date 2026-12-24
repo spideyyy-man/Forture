@@ -103,6 +103,7 @@ describe('rippleTimeline', () => {
     cameraClips: [{ id: 'c', start: 0, end: 20 }],
     maskClips: [{ id: 'gone', start: 5, end: 7 }],
     motionClips: [],
+    drawStrokes: [],
     musicClips: [music],
     recordingResult: {
       audioTimelineClips: {

@@ -325,8 +325,8 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-          title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
+          title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
           onClick={toggleFullscreen}
           className="absolute top-2 right-2 z-30 size-7 rounded-md text-sf-secondary/60 hover:text-sf-primary hover:bg-white/8"
         >

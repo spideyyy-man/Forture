@@ -58,5 +58,12 @@
     "failed": "Não foi possível ler a gravação para procurar uma barra. Ajuste o recorte para removê-la à mão.",
     "manual": "Recortando as {{rows}} linhas de cima.",
     "off": "A barra gravada é mantida."
-  }
+  },
+  "videoFilter": "Filtro de vídeo",
+  "filterNone": "Nenhum",
+  "filter_grayscale": "Preto e branco",
+  "filter_sepia": "Sépia",
+  "filter_vivid": "Vívido",
+  "filter_bright": "Mais claro",
+  "filter_contrast": "Alto contraste"
 }

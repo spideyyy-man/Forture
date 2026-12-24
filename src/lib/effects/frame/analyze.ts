@@ -146,6 +146,7 @@ export function cloneFrameSettings(frame: FrameSettings): FrameSettings {
     cropRect: { ...frame.cropRect },
     background: { ...frame.background },
     ...(frame.windowBar && { windowBar: { ...frame.windowBar } }),
+    ...(frame.videoFilter && { videoFilter: frame.videoFilter }),
     ...(frame.recordedBar && { recordedBar: { ...frame.recordedBar } }),
   };
 }

@@ -68,6 +68,7 @@ export async function runExportHarness(
       frame: manifest.frame,
       zoomClips: manifest.zoomClips,
       textClips: [],
+      drawStrokes: manifest.drawStrokes ?? [],
       camera: manifest.camera,
       keyboard: manifest.keyboard,
       cursorEnabled: true,
@@ -115,10 +116,7 @@ export async function runExportHarness(
 
     // FORTURE_PRERENDER_PROBE=1 measures editor smoothness during a
     // pre-render instead of exporting.
-    if (
-      process.env.FORTURE_PRERENDER_PROBE === '1' &&
-      process.env.FORTURE_EXPORT_CACHE_DIR
-    ) {
+    if (process.env.FORTURE_PRERENDER_PROBE === '1' && process.env.FORTURE_EXPORT_CACHE_DIR) {
       const duties = (process.env.FORTURE_PRERENDER_PROBE_DUTIES ?? '1,0.5,0.33')
         .split(',')
         .map(Number)

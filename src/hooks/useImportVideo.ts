@@ -61,7 +61,7 @@ export const useImportVideo = () => {
   /** Throws with a message the form can show. */
   const importFromYouTube = useCallback(
     async (url: string) => {
-      const result = await window.screenforge.importFromYouTube(url);
+      const result = await window.forture.importFromYouTube(url);
       // A download takes a while: save what is open before replacing it.
       if (!result || !(await flushPendingSave())) {
         return;
@@ -113,9 +113,7 @@ export const useImportVideo = () => {
         // Probe the actual merged file duration so sourceStart is frame-accurate.
         // existingDuration is a sum of probed durations and drifts from the real
         // frame-aligned boundary after each -r 30 re-encode.
-        const mergedProbe = await window.forture
-          .probeExportSource(mergedPath)
-          .catch(() => null);
+        const mergedProbe = await window.forture.probeExportSource(mergedPath).catch(() => null);
         const actualMergedDuration =
           mergedProbe?.duration ?? recordingResult.duration + imported.duration;
         const sourceStart = actualMergedDuration - imported.duration;

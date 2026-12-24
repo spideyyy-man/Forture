@@ -189,6 +189,11 @@ export const CH = {
     PICK_FILE: 'music:pick-file',
     SAVE: 'music:save',
   },
+  agent: {
+    STATUS: 'agent:status',
+    SET_KEY: 'agent:set-key',
+    ANALYZE: 'agent:analyze',
+  },
   import: {
     PICK: 'import:pick',
     PICK_FOR_INSERT: 'import:pick-for-insert',

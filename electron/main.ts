@@ -63,6 +63,7 @@ import { registerAreaSelectorChannels } from './modules/area-selector/channel';
 import { registerDisplayPickerChannels } from './modules/display-picker/channel';
 import { openDisplayPicker } from './modules/display-picker/service';
 import { registerImportChannels } from './modules/import/channel';
+import { registerAgentChannels } from './modules/agent/channel';
 import { registerScreenshotChannels } from './modules/screenshot/channel';
 import { pickAndImportVideo } from './modules/import/service';
 import {
@@ -618,6 +619,7 @@ app.on('ready', async () => {
   registerAreaSelectorChannels(PRELOAD_PATH, loadURL);
   registerDisplayPickerChannels(PRELOAD_PATH, loadURL);
   registerImportChannels();
+  registerAgentChannels();
   registerFeatureChannels();
   registerDirectorChannels();
   registerShareChannels();
@@ -781,15 +783,15 @@ app.on('ready', async () => {
     });
   };
   const startRecordingFromShortcut = () => {
-      if (
-        isRecordingBusy() ||
-        isToolbarRecording() ||
-        getAreaSelectorWindow() ||
-        isAreaScreenshotInFlight()
-      ) {
-        return;
-      }
-      openToolbar(true);
+    if (
+      isRecordingBusy() ||
+      isToolbarRecording() ||
+      getAreaSelectorWindow() ||
+      isAreaScreenshotInFlight()
+    ) {
+      return;
+    }
+    openToolbar(true);
   };
   onRecordHotkey = startRecordingFromShortcut;
   if (pressedEarly) {

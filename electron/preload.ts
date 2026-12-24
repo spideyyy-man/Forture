@@ -15,6 +15,7 @@ import { cameraPreviewBridge } from './modules/camera-preview/bridge';
 import { areaSelectorBridge } from './modules/area-selector/bridge';
 import { displayPickerBridge } from './modules/display-picker/bridge';
 import { importBridge } from './modules/import/bridge';
+import { agentBridge } from './modules/agent/bridge';
 import { directorBridge } from './modules/director/bridge';
 import { featuresBridge } from './modules/features/bridge';
 import { shareBridge } from './modules/share/bridge';
@@ -40,6 +41,7 @@ contextBridge.exposeInMainWorld('forture', {
   ...areaSelectorBridge,
   ...displayPickerBridge,
   ...importBridge,
+  ...agentBridge,
   ...directorBridge,
   ...featuresBridge,
   ...shareBridge,

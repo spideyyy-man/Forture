@@ -54,5 +54,14 @@
   "softerShadows": "Weichere Schatten",
   "crisperShadows": "Schärfere Schatten",
   "readoutBlur": "Unschärfe {{value}} %",
-  "readoutSoftness": "Weiches Licht {{value}} %"
+  "readoutSoftness": "Weiches Licht {{value}} %",
+  "filter": "Filter",
+  "exportSize": "Exportgröße",
+  "upscale": "{{factor}}× vergrößern",
+  "filterNone": "Kein Filter",
+  "filterGrayscale": "Schwarzweiß",
+  "filterSepia": "Sepia",
+  "filterVivid": "Lebhaft",
+  "filterBright": "Heller",
+  "filterContrast": "Hoher Kontrast"
 }

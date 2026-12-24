@@ -58,5 +58,12 @@
     "failed": "録画を読み取れず、ツールバーを探せませんでした。切り抜きを調整して手動で取り除いてください。",
     "manual": "上から {{rows}} 行を切り取っています。",
     "off": "録画されたツールバーを残します。"
-  }
+  },
+  "videoFilter": "映像フィルター",
+  "filterNone": "なし",
+  "filter_grayscale": "白黒",
+  "filter_sepia": "セピア",
+  "filter_vivid": "鮮やか",
+  "filter_bright": "明るく",
+  "filter_contrast": "高コントラスト"
 }

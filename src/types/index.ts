@@ -992,6 +992,9 @@ export interface FortureAPI {
   saveProject: (project: SavedProject) => Promise<SavedProject>;
   getProjects: () => Promise<SavedProject[]>;
   importVideo: () => Promise<RecordingResult | null>;
+  getAgentStatus: () => Promise<Record<AgentProvider, boolean>>;
+  setAgentKey: (provider: AgentProvider, key: string) => Promise<void>;
+  analyzeTranscript: (provider: AgentProvider, lines: TranscriptLine[]) => Promise<AgentAnalysis>;
   importFromYouTube: (url: string) => Promise<import('./index').RecordingResult | null>;
   importVideoForInsert: () => Promise<RecordingResult | null>;
   onImportTriggeredFromTray: (cb: (result: RecordingResult) => void) => () => void;
@@ -1209,4 +1212,18 @@ declare global {
   interface Window {
     forture: FortureAPI;
   }
+}
+
+export type AgentProvider = 'claude' | 'gemini';
+
+export interface TranscriptLine {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface AgentAnalysis {
+  title: string;
+  caption: string;
+  moments: { start: number; end: number; title: string }[];
 }

@@ -54,5 +54,14 @@
   "softerShadows": "影を柔らかく",
   "crisperShadows": "影をくっきり",
   "readoutBlur": "ぼかし {{value}}%",
-  "readoutSoftness": "光の柔らかさ {{value}}%"
+  "readoutSoftness": "光の柔らかさ {{value}}%",
+  "filter": "フィルター",
+  "exportSize": "書き出しサイズ",
+  "upscale": "{{factor}}倍に拡大",
+  "filterNone": "フィルターなし",
+  "filterGrayscale": "白黒",
+  "filterSepia": "セピア",
+  "filterVivid": "鮮やか",
+  "filterBright": "明るく",
+  "filterContrast": "高コントラスト"
 }

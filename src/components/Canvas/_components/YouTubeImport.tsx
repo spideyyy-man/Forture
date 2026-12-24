@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useImportVideo } from '../../../hooks/useImportVideo';
 import { Button } from '../../../lib/ui';
 
 /** Paste a link, get a project to clip. */
 export const YouTubeImport = () => {
+  const { t } = useTranslation('timeline');
   const { importFromYouTube } = useImportVideo();
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,14 +29,14 @@ export const YouTubeImport = () => {
         <input
           type="url"
           required
-          aria-label="YouTube link"
-          placeholder="Or paste a YouTube link to clip it"
+          aria-label={t('youtubeLabel')}
+          placeholder={t('youtubePlaceholder')}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           className="min-w-0 flex-1 rounded-md border border-sf-border bg-sf-panel px-2 text-sm text-sf-primary"
         />
         <Button size="md" type="submit" disabled={busy}>
-          {busy ? 'Downloading…' : 'Clip it'}
+          {busy ? t('downloading') : t('clipIt')}
         </Button>
       </div>
       {error && (
@@ -42,7 +44,7 @@ export const YouTubeImport = () => {
           {error}
         </p>
       )}
-      <p className="text-xs text-sf-muted">Only download videos you have the right to use.</p>
+      <p className="text-xs text-sf-muted">{t('youtubeRights')}</p>
     </form>
   );
 };

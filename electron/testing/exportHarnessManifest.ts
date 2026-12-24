@@ -9,7 +9,7 @@ import type {
   ExportCapturePerfStats,
   ExportChunkStats,
 } from '../../src/types';
-import type { MediaSegment, ZoomClip } from '../../src/types/timeline';
+import type { DrawStroke, MediaSegment, ZoomClip } from '../../src/types/timeline';
 import type { MotionClip } from '../../src/lib/animation/motionClips';
 import { normalizeMotionClips } from '../../src/lib/animation/motionClips';
 import type { FrameSettings } from '../../src/lib/effects/frame';
@@ -35,6 +35,7 @@ export interface ExportFixtureManifest {
   recording: RecordingResult;
   mediaSegments: MediaSegment[];
   zoomClips?: ZoomClip[];
+  drawStrokes?: DrawStroke[];
   motionClips?: MotionClip[];
   frame?: PartialFrameSettings;
   camera?: PartialCameraSettings;
@@ -128,6 +129,7 @@ function mergeFrameSettings(override?: PartialFrameSettings): FrameSettings {
   }
 
   return {
+    ...(override.videoFilter && { videoFilter: override.videoFilter }),
     aspectRatioId: override.aspectRatioId ?? base.aspectRatioId,
     cropRect: {
       ...base.cropRect,

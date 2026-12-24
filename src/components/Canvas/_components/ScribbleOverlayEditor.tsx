@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../../store';
 import { Button } from '../../../lib/ui';
@@ -15,6 +16,7 @@ const DURATIONS = [
  * drawing while playing records it so it replays in step with the video.
  */
 export const ScribbleOverlayEditor = () => {
+  const { t } = useTranslation('timeline');
   const { strokes, commitEdit } = useStore(
     useShallow((s) => ({ strokes: s.drawStrokes, commitEdit: s.commitEdit })),
   );
@@ -90,7 +92,7 @@ export const ScribbleOverlayEditor = () => {
       )}
       <div className="absolute top-2 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-md bg-black/60 px-1.5 py-1">
         <Button size="sm" variant={active ? 'default' : 'ghost'} onClick={() => setActive(!active)}>
-          {active ? 'Done' : 'Scribble'}
+          {active ? t('done') : t('scribble')}
         </Button>
         {active && (
           <>
@@ -98,7 +100,7 @@ export const ScribbleOverlayEditor = () => {
               <button
                 key={c}
                 type="button"
-                aria-label={`Pen colour ${c}`}
+                aria-label={t('penColor', { color: c })}
                 aria-pressed={c === color}
                 onClick={() => setColor(c)}
                 className="size-4 cursor-pointer rounded-full border-2"
@@ -106,14 +108,14 @@ export const ScribbleOverlayEditor = () => {
               />
             ))}
             <select
-              aria-label="How long a scribble stays"
+              aria-label={t('scribbleDuration')}
               className="rounded bg-black/60 text-xs text-white"
               value={seconds}
               onChange={(e) => setSeconds(Number(e.target.value))}
             >
               {DURATIONS.map((d) => (
                 <option key={d.label} value={d.seconds}>
-                  {d.label}
+                  {Number.isFinite(d.seconds) ? t('seconds', { count: d.seconds }) : t('toEnd')}
                 </option>
               ))}
             </select>
@@ -125,7 +127,7 @@ export const ScribbleOverlayEditor = () => {
                 commitEdit('Remove scribble', (s) => ({ drawStrokes: s.drawStrokes.slice(0, -1) }))
               }
             >
-              Remove last
+              {t('removeLast')}
             </Button>
           </>
         )}

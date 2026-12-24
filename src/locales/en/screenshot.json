@@ -54,5 +54,14 @@
   "softerShadows": "Softer shadows",
   "crisperShadows": "Crisper shadows",
   "readoutBlur": "Blur {{value}}%",
-  "readoutSoftness": "Soft light {{value}}%"
+  "readoutSoftness": "Soft light {{value}}%",
+  "filter": "Filter",
+  "exportSize": "Export size",
+  "upscale": "{{factor}}× upscale",
+  "filterNone": "No filter",
+  "filterGrayscale": "Black & white",
+  "filterSepia": "Sepia",
+  "filterVivid": "Vivid",
+  "filterBright": "Brighter",
+  "filterContrast": "High contrast"
 }
