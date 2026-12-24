@@ -69,7 +69,7 @@ export async function setAgentKey(provider: AgentProvider, key: string): Promise
     throw new Error('Unknown AI provider');
   }
   const stored = await loadKeys();
-  const value = key.trim();
+  const value = String(key).trim().slice(0, 500);
   if (value) {
     stored[provider] = value;
   } else {
@@ -114,9 +114,17 @@ export async function analyzeTranscript(
   if (!key) {
     throw new Error('Add an API key first');
   }
+  if (!Array.isArray(lines) || lines.length === 0) {
+    throw new Error('There is no transcript to read');
+  }
   const transcript = lines
+    .filter(
+      (l) => Number.isFinite(l?.start) && Number.isFinite(l?.end) && typeof l?.text === 'string',
+    )
     .map((l) => `[${l.start.toFixed(1)}-${l.end.toFixed(1)}] ${l.text}`)
-    .join('\n');
+    .join('\n')
+    // About three hours of speech: a ceiling on what one click can cost.
+    .slice(0, 200_000);
   const claude = provider === 'claude';
   const response = await fetch(
     claude

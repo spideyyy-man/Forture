@@ -1,5 +1,11 @@
 import type { AppStore, EditableStorePatch } from '../../store/types';
-import { cutMediaSegments, rippleTimeline, sortMediaSegments, type TimeRange } from './segments';
+import {
+  cutMediaSegments,
+  MIN_MEDIA_SEGMENT_DURATION as MIN,
+  rippleTimeline,
+  sortMediaSegments,
+  type TimeRange,
+} from './segments';
 
 export type { TimeRange };
 
@@ -34,7 +40,21 @@ export function invertRanges(ranges: TimeRange[], total: number): TimeRange[] {
 
 /** Removes the ranges and closes the gaps. Returns null when nothing would change or remain. */
 export function cutRanges(state: AppStore, ranges: TimeRange[]): EditableStorePatch | null {
-  const cuts = mergeRanges(ranges);
+  // A cut that would leave a sliver of a clip takes the sliver with it.
+  const cuts = mergeRanges(
+    mergeRanges(ranges).map((r) => {
+      let { start, end } = r;
+      for (const s of state.mediaSegments) {
+        if (start > s.timelineStart && start - s.timelineStart < MIN) {
+          start = s.timelineStart;
+        }
+        if (end < s.timelineEnd && s.timelineEnd - end < MIN) {
+          end = s.timelineEnd;
+        }
+      }
+      return { start, end };
+    }),
+  );
   const remaining = cutMediaSegments(sortMediaSegments(state.mediaSegments), cuts);
   if (cuts.length === 0 || remaining.length === 0) {
     return null;

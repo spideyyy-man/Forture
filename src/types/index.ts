@@ -632,6 +632,7 @@ export interface ExportSourceInfo {
   width: number | null;
   height: number | null;
   duration: number | null;
+  hasAudio?: boolean;
 }
 
 export interface ExportRuntimeStats {
@@ -994,6 +995,8 @@ export interface FortureAPI {
   saveProject: (project: SavedProject) => Promise<SavedProject>;
   getProjects: () => Promise<SavedProject[]>;
   importVideo: () => Promise<RecordingResult | null>;
+  onFlushBeforeQuit: (cb: () => void) => () => void;
+  reportFlushed: (saved: boolean) => void;
   getAgentStatus: () => Promise<Record<AgentProvider, boolean>>;
   setAgentKey: (provider: AgentProvider, key: string) => Promise<void>;
   analyzeTranscript: (provider: AgentProvider, lines: TranscriptLine[]) => Promise<AgentAnalysis>;

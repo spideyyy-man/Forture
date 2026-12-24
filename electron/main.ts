@@ -16,6 +16,7 @@ import {
   runPreloadTasks,
   showSystemWarning,
 } from './modules/app/service';
+import { confirmQuit } from './modules/app/quit-guard';
 import { initTelemetry, shutdownTelemetry, trackEvent } from './lib/telemetry';
 import { registerWindowChannels } from './modules/app/window-controller';
 import { resetToolbarMousePassthrough, resetToolbarShapeState } from './modules/app/toolbar-mouse';
@@ -814,13 +815,16 @@ app.on('ready', async () => {
       mainWindow?.show();
       mainWindow?.focus();
       app.dock?.show();
-      void pickAndImportVideo().then((result) => {
-        if (!result) {
-          mainWindow?.hide();
-          return;
-        }
-        mainWindow?.webContents.send(CH.import.TRIGGER, result);
-      });
+      void pickAndImportVideo().then(
+        (result) => {
+          if (!result) {
+            mainWindow?.hide();
+            return;
+          }
+          mainWindow?.webContents.send(CH.import.TRIGGER, result);
+        },
+        (error: Error) => void showSystemWarning(`Could not import the video.\n${error.message}`),
+      );
     },
     accelerators: captureShortcuts,
   });
@@ -870,19 +874,40 @@ app.on('window-all-closed', () => {
   }
 });
 
+let askingToQuit = false;
+
 app.on('before-quit', (event) => {
   if (isQuittingForUpdate()) {
     return;
   }
   event.preventDefault();
-  // Longer than the capture's own force-kill delays (25s on Windows).
-  finalizeRecordingForQuit(30_000)
-    .then(() => shutdownTelemetry())
-    .catch((err) => log.warn('[app] telemetry shutdown error:', err))
-    .finally(() => {
-      unregisterCaptureShortcuts();
-      destroyAppTray();
-      app.exit(0);
+  if (askingToQuit) {
+    return;
+  }
+  askingToQuit = true;
+  void confirmQuit({
+    window: mainWindow,
+    recording: isRecordingBusy(),
+    exporting: isExportBusy(),
+  })
+    .catch((err) => {
+      log.warn('[app] quit check failed:', err);
+      return true;
+    })
+    .then((quit) => {
+      if (!quit) {
+        askingToQuit = false;
+        return;
+      }
+      // Longer than the capture's own force-kill delays (25s on Windows).
+      return finalizeRecordingForQuit(30_000)
+        .then(() => shutdownTelemetry())
+        .catch((err) => log.warn('[app] telemetry shutdown error:', err))
+        .finally(() => {
+          unregisterCaptureShortcuts();
+          destroyAppTray();
+          app.exit(0);
+        });
     });
 });
 

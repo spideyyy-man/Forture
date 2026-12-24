@@ -255,7 +255,12 @@ describe('export service', () => {
       // A hidden window that never finishes loading on its own; the test sends
       // its CAPTURE_READY by hand.
       function fakeWindow() {
-        const webContents = { send: vi.fn(), once: vi.fn(), getOSProcessId: vi.fn(() => 1) };
+        const webContents = {
+          send: vi.fn(),
+          on: vi.fn(),
+          once: vi.fn(),
+          getOSProcessId: vi.fn(() => 1),
+        };
         const onClosed: (() => void)[] = [];
         let destroyed = false;
         const win = {

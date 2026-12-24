@@ -44,5 +44,8 @@
   "aiNeedCaptions": "Transcrivez d’abord la vidéo dans le panneau Sous-titres.",
   "aiPrivacy": "La recherche envoie la transcription au service choisi, avec votre clé.",
   "makeShort": "Créer un short",
-  "makeShortHint": "Vertical 9:16, sans pauses, avec zooms et sous-titres animés"
+  "makeShortHint": "Vertical 9:16, sans pauses, avec zooms et sous-titres animés",
+  "aiStale": "La vidéo a changé pendant l’analyse. Relancez la demande.",
+  "saveFirst": "Nommez ou enregistrez d’abord le projet actuel, puis réimportez.",
+  "shortFailed": "Impossible de créer le short : il ne resterait rien de la vidéo."
 }

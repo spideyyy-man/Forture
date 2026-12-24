@@ -28,7 +28,9 @@ export function makeShortPatch(state: AppStore, keep: TimeRange[]): EditableStor
 
   const segments = cut.mediaSegments ?? state.mediaSegments;
   const zooms = cut.zoomClips ?? state.zoomClips;
-  const punchIns: ZoomClip[] = captions.segments
+  // A second run keeps the first run's zooms instead of filling the gaps between them.
+  const lines = zooms.some((z) => z.id.startsWith('short-zoom-')) ? [] : captions.segments;
+  const punchIns: ZoomClip[] = lines
     .flatMap((line) => sourceRangesToTimeline(segments, [line]))
     .sort((a, b) => a.start - b.start)
     .filter((r, i) => i % 2 === 1 && r.end - r.start >= 1)

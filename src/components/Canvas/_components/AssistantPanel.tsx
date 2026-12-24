@@ -45,6 +45,9 @@ export const AssistantPanel = ({ onPick }: { onPick: (ranges: TimeRange[]) => vo
         )
         .sort((a, b) => a.start - b.start);
       const analysis = await window.forture.analyzeTranscript(provider, lines);
+      if (useStore.getState().mediaSegments !== mediaSegments) {
+        throw new Error(t('aiStale'));
+      }
       setResult(analysis);
       onPick(analysis.moments);
     });

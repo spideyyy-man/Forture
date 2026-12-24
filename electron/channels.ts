@@ -243,6 +243,8 @@ export const CH = {
   app: {
     SAVE_SCREENSHOT: 'app:save-screenshot',
     QUIT: 'app:quit',
+    FLUSH_BEFORE_QUIT: 'app:flush-before-quit',
+    FLUSHED: 'app:flushed',
     MINIMIZE_TO_DOCK: 'app:minimize-to-dock',
     SHOW_MAIN: 'app:show-main',
     SHOW_TOOLBAR: 'app:show-toolbar',

@@ -16,6 +16,7 @@ const electronMock = vi.hoisted(() => ({
 
 const exportServiceMock = vi.hoisted(() => ({
   probeExportSource: vi.fn(),
+  isTruncatedMedia: vi.fn(),
 }));
 
 vi.mock('electron', () => electronMock);
@@ -34,6 +35,30 @@ describe('pickAndImportVideo', () => {
 
   afterEach(async () => {
     await fs.rm(tempDir, { recursive: true, force: true });
+  });
+
+  it.each([
+    ['an audio-only file', { duration: 3, width: null, height: null }, false, /no video/],
+    ['a half-written file', { duration: 3, width: 640, height: 360 }, true, /damaged/],
+    ['an empty file', { duration: null, width: null, height: null }, false, /duration/],
+  ])('refuses %s', async (_name, info, truncated, message) => {
+    exportServiceMock.probeExportSource.mockResolvedValue(info);
+    exportServiceMock.isTruncatedMedia.mockResolvedValue(truncated);
+    const { importVideoFromPath } = await import('./service');
+    await expect(importVideoFromPath(path.join(tempDir, 'x.mp4'))).rejects.toThrow(message);
+  });
+
+  it('knows a silent video has no sound', async () => {
+    exportServiceMock.probeExportSource.mockResolvedValue({
+      duration: 2,
+      width: 640,
+      height: 360,
+      hasAudio: false,
+    });
+    const source = path.join(tempDir, 'silent.mp4');
+    await fs.writeFile(source, 'video');
+    const { importVideoFromPath } = await import('./service');
+    expect((await importVideoFromPath(source))?.hasEmbeddedAudio).toBe(false);
   });
 
   it('reopens the picker in the folder the last video was imported from', async () => {

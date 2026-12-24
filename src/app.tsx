@@ -35,7 +35,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
-  const { beginNewRecording } = useProjectPersistence();
+  const { beginNewRecording, flushPendingSave } = useProjectPersistence();
   const {
     setIsProcessing,
     setSavedProjects,
@@ -138,11 +138,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
             window.forture.probeExportSource,
           );
           const [mergedPath, mergedCameraPath] = await Promise.all([
-            window.forture.concatRecordings(
-              recordingResult.filePath,
-              result.filePath,
-              placement,
-            ),
+            window.forture.concatRecordings(recordingResult.filePath, result.filePath, placement),
             recordingResult.cameraPath && result.cameraPath
               ? window.forture.concatRecordings(recordingResult.cameraPath, result.cameraPath)
               : Promise.resolve(result.cameraPath ?? recordingResult.cameraPath ?? undefined),
@@ -335,13 +331,28 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
 
   useEffect(() => {
     return window.forture.onImportTriggeredFromTray((result) => {
-      loadRecordingSession(result);
-      incrementRecordingCount();
-      setActiveWidget('frame');
-      beginNewRecording();
-      trackEvent('video_imported', { source: 'tray' });
+      // Save what is open before the imported video replaces it.
+      void flushPendingSave().then((saved) => {
+        if (!saved) {
+          window.forture.systemWarning(
+            'Name or save the current project first, then import again.',
+          );
+          return;
+        }
+        loadRecordingSession(result);
+        incrementRecordingCount();
+        setActiveWidget('frame');
+        beginNewRecording();
+        trackEvent('video_imported', { source: 'tray' });
+      });
     });
-  }, [loadRecordingSession, incrementRecordingCount, setActiveWidget, beginNewRecording]);
+  }, [
+    flushPendingSave,
+    loadRecordingSession,
+    incrementRecordingCount,
+    setActiveWidget,
+    beginNewRecording,
+  ]);
 
   useEffect(() => {
     return window.forture.onScreenshotCaptured(({ png, ...capture }) => {

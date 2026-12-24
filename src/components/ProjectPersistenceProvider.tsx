@@ -241,6 +241,16 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
     return queueSave();
   }, [clearPendingTimer, hasUnsavedChanges, isTitleRequired, queueSave]);
 
+  React.useEffect(
+    () =>
+      window.forture.onFlushBeforeQuit?.(() => {
+        void flushPendingSave()
+          .catch(() => false)
+          .then((saved) => window.forture.reportFlushed(saved));
+      }),
+    [flushPendingSave],
+  );
+
   const discardPendingSave = React.useCallback(() => {
     sessionRef.current += 1;
     clearPendingTimer();

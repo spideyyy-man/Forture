@@ -44,5 +44,8 @@
   "aiNeedCaptions": "Transcribe the video in the Captions panel first.",
   "aiPrivacy": "Finding moments sends the transcript to the chosen service, using your key.",
   "makeShort": "Make short",
-  "makeShortHint": "Vertical 9:16, pauses cut, zooms and animated captions"
+  "makeShortHint": "Vertical 9:16, pauses cut, zooms and animated captions",
+  "aiStale": "The video changed while the AI was working. Ask again.",
+  "saveFirst": "Name or save the current project first, then import again.",
+  "shortFailed": "Could not make a short: nothing would be left of the video."
 }

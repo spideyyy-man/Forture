@@ -76,8 +76,22 @@ async function persistProjectAsset(
     return destinationPath;
   }
 
+  // Autosave runs this often: skip an unchanged file, and never write over the good copy in
+  // place, so a full disk or a quit mid-copy leaves the previous one intact.
+  const [source, saved] = await Promise.all([
+    fs.stat(sourcePath).catch((): null => null),
+    fs.stat(destinationPath).catch((): null => null),
+  ]);
+  if (!source || !saved || source.size !== saved.size || source.mtimeMs > saved.mtimeMs) {
+    const partial = `${destinationPath}.tmp`;
+    try {
+      await fs.copyFile(sourcePath, partial);
+      await fs.rename(partial, destinationPath);
+    } finally {
+      await fs.rm(partial, { force: true }).catch((): void => undefined);
+    }
+  }
   await removeManagedAssetVariants(projectId, kind, destinationPath);
-  await fs.copyFile(sourcePath, destinationPath);
   return destinationPath;
 }
 

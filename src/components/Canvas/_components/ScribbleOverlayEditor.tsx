@@ -74,6 +74,14 @@ export const ScribbleOverlayEditor = () => {
               return;
             }
             const point = pointAt(e);
+            const last = useStore
+              .getState()
+              .drawStrokes.find((s) => s.id === id)
+              ?.points.at(-1);
+            // A still or barely moved pointer adds nothing but weight.
+            if (last && Math.hypot(point.x - last.x, point.y - last.y) < 0.003) {
+              return;
+            }
             commitEdit('Scribble', (s) => ({
               drawStrokes: s.drawStrokes.map((stroke) =>
                 stroke.id === id

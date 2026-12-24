@@ -407,6 +407,12 @@ export async function runCaptureInWindow(
       reject(new Error('Export capture window was closed unexpectedly'));
     });
 
+    // A crashed renderer leaves the window open and would never settle this promise.
+    win.webContents.on('render-process-gone', (_event, details) => {
+      reject(new Error(`Export stopped: the renderer ${details.reason}`));
+      cleanup();
+    });
+
     void loadCaptureWorkerURL(win).catch((error) => {
       reject(error instanceof Error ? error : new Error(String(error)));
       cleanup();
@@ -737,8 +743,26 @@ async function sweepStaleWorkspaces(): Promise<void> {
   }
 }
 
+/** Folders left by a quit or crash. A day old, so another running copy of the app is safe. */
+async function removeAbandonedWorkspaces(): Promise<void> {
+  try {
+    const temp = app.getPath('temp');
+    for (const name of await fs.readdir(temp)) {
+      if (name.startsWith('export-ws-') && !workspaces.has(name)) {
+        const dir = path.join(temp, name);
+        if (Date.now() - (await fs.stat(dir)).mtimeMs > 24 * 60 * 60_000) {
+          await fs.rm(dir, { recursive: true, force: true });
+        }
+      }
+    }
+  } catch (error) {
+    log.warn('[export] could not remove old workspaces:', error);
+  }
+}
+
 export async function createExportWorkspace(jobId: string): Promise<ExportWorkspace> {
   await sweepStaleWorkspaces();
+  await removeAbandonedWorkspaces();
 
   const workspaceId = `export-ws-${randomUUID()}`;
   const rootPath = path.join(app.getPath('temp'), workspaceId);
@@ -1209,7 +1233,30 @@ function parseProbe(stderr: string): ExportSourceInfo {
     }
   }
 
-  return { fps, width, height, duration };
+  const hasAudio = /Stream #.*Audio:/.test(stderr);
+
+  return { fps, width, height, duration, hasAudio };
+}
+
+/**
+ * True when the file is cut short: its header promises more than it holds. Reads every packet
+ * without decoding, so it takes seconds even for long files.
+ */
+export async function isTruncatedMedia(filePath: string): Promise<boolean> {
+  const bin = await getFFmpegPath();
+  return new Promise<boolean>((resolve) => {
+    const proc = spawn(
+      bin,
+      ['-v', 'error', '-nostdin', '-i', filePath, '-map', '0', '-c', 'copy', '-f', 'null', '-'],
+      { stdio: ['ignore', 'ignore', 'pipe'] },
+    );
+    let truncated = false;
+    proc.stderr?.on('data', (chunk: Buffer) => {
+      truncated ||= /partial file|File ended prematurely/i.test(chunk.toString());
+    });
+    proc.once('error', () => resolve(false));
+    proc.once('close', () => resolve(truncated));
+  });
 }
 
 export async function probeExportSource(filePath: string): Promise<ExportSourceInfo> {

@@ -44,5 +44,8 @@
   "aiNeedCaptions": "Primeiro transcreva o vídeo no painel de legendas.",
   "aiPrivacy": "Para buscar, a transcrição é enviada ao serviço escolhido com sua chave.",
   "makeShort": "Criar short",
-  "makeShortHint": "Vertical 9:16, sem pausas, com zooms e legendas animadas"
+  "makeShortHint": "Vertical 9:16, sem pausas, com zooms e legendas animadas",
+  "aiStale": "O vídeo mudou enquanto a IA trabalhava. Peça novamente.",
+  "saveFirst": "Nomeie ou salve o projeto atual e importe novamente.",
+  "shortFailed": "Não foi possível criar o short: não sobraria nada do vídeo."
 }

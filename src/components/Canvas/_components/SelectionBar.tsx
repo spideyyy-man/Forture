@@ -13,20 +13,45 @@ import {
 } from '../../../lib/helpers/cutRanges';
 import { makeShortPatch } from '../../../lib/helpers/shortEdit';
 
+const NO_RANGES: TimeRange[] = [];
+
+// Its own component so playback ticks don't re-render the whole bar.
+const Playhead = ({ total }: { total: number }) => {
+  const time = useStore((s) => s.currentTime);
+  return (
+    <div
+      className="pointer-events-none absolute inset-y-0 w-px bg-white/70"
+      style={{ left: `${(Math.min(time, total) / total) * 100}%` }}
+    />
+  );
+};
+
 /** Drag over the bar to select parts of the video, then remove them or keep only them. */
 export const SelectionBar = () => {
   const { t } = useTranslation('timeline');
   const [showAssistant, setShowAssistant] = useState(false);
-  const { segments, currentTime, commitEdit, requestSeekTo } = useStore(
+  const { segments, recordingPath, commitEdit, requestSeekTo } = useStore(
     useShallow((s) => ({
       segments: s.mediaSegments,
-      currentTime: s.currentTime,
+      recordingPath: s.recordingResult?.filePath,
       commitEdit: s.commitEdit,
       requestSeekTo: s.requestSeekTo,
     })),
   );
   const hasCaptions = useStore((s) => s.captions.segments.length > 0);
-  const [ranges, setRanges] = useState<TimeRange[]>([]);
+  // A selection belongs to the timeline it was made on: any edit, undo or project switch drops it.
+  const [selection, setSelection] = useState<{ on: typeof segments; ranges: TimeRange[] }>({
+    on: segments,
+    ranges: [],
+  });
+  const ranges = selection.on === segments ? selection.ranges : NO_RANGES;
+  const setRanges = (next: TimeRange[] | ((prev: TimeRange[]) => TimeRange[])) =>
+    setSelection((prev) => {
+      const on = useStore.getState().mediaSegments;
+      const current = prev.on === on ? prev.ranges : NO_RANGES;
+      return { on, ranges: typeof next === 'function' ? next(current) : next };
+    });
+  const [assistantOpened, setAssistantOpened] = useState(false);
   const [drag, setDrag] = useState<TimeRange | null>(null);
   const [markStart, setMarkStart] = useState<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -54,6 +79,7 @@ export const SelectionBar = () => {
   const makeShort = () => {
     const patch = makeShortPatch(useStore.getState(), ranges);
     if (!patch) {
+      window.forture.systemWarning(t('shortFailed'));
       return;
     }
     commitEdit('Make short', () => patch);
@@ -64,28 +90,32 @@ export const SelectionBar = () => {
     ? [...ranges, { start: Math.min(drag.start, drag.end), end: Math.max(drag.start, drag.end) }]
     : ranges;
   const pct = (t: number) => `${(t / total) * 100}%`;
-  const removesAll = ranges.length === 1 && ranges[0].start < 0.1 && ranges[0].end > total - 0.1;
+  const removesAll = ranges.length > 0 && invertRanges(ranges, total).length === 0;
 
   return (
-    <>
-      {showAssistant && (
-        <AssistantPanel
-          onPick={(picks) =>
-            setRanges(
-              mergeRanges(picks.map((p) => ({ start: p.start, end: Math.min(p.end, total) }))),
-            )
-          }
-        />
+    <div className="relative shrink-0">
+      {assistantOpened && (
+        <div hidden={!showAssistant} className="absolute inset-x-0 bottom-full z-40 shadow-lg">
+          <AssistantPanel
+            key={recordingPath}
+            onPick={(picks) =>
+              setRanges(
+                mergeRanges(picks.map((p) => ({ start: p.start, end: Math.min(p.end, total) }))),
+              )
+            }
+          />
+        </div>
       )}
-      <div className="flex shrink-0 items-center gap-2 border-t border-sf-border bg-sf-panel px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 border-t border-sf-border bg-sf-panel px-3 py-1.5">
         <Button
           variant="secondary"
           size="sm"
           onClick={() => {
+            const now = useStore.getState().currentTime;
             if (markStart === null) {
-              setMarkStart(currentTime);
+              setMarkStart(now);
             } else {
-              add(markStart, currentTime);
+              add(markStart, now);
               setMarkStart(null);
             }
           }}
@@ -94,7 +124,7 @@ export const SelectionBar = () => {
         </Button>
         <div
           ref={trackRef}
-          className="relative h-7 flex-1 cursor-crosshair touch-none rounded bg-white/5"
+          className="relative h-7 min-w-40 flex-1 cursor-crosshair touch-none rounded bg-white/5"
           title={t('selectHint')}
           data-testid="selection-track"
           onPointerDown={(e) => {
@@ -132,10 +162,7 @@ export const SelectionBar = () => {
               )}
             </div>
           ))}
-          <div
-            className="pointer-events-none absolute inset-y-0 w-px bg-white/70"
-            style={{ left: pct(Math.min(currentTime, total)) }}
-          />
+          <Playhead total={total} />
         </div>
         <Button
           size="sm"
@@ -165,11 +192,14 @@ export const SelectionBar = () => {
           variant={showAssistant ? 'default' : 'ghost'}
           size="sm"
           aria-expanded={showAssistant}
-          onClick={() => setShowAssistant(!showAssistant)}
+          onClick={() => {
+            setAssistantOpened(true);
+            setShowAssistant(!showAssistant);
+          }}
         >
           {t('aiButton')}
         </Button>
       </div>
-    </>
+    </div>
   );
 };

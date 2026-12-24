@@ -502,6 +502,18 @@ export const useStore = create<AppStore>((set, get) => {
       set({
         recordingResult: mergedResult,
         mediaSegments: nextSegments,
+        // New footage has no transcript yet: count it as speech so pause removal keeps it.
+        ...(state.captions.segments.length > 0 && {
+          captions: {
+            ...state.captions,
+            speech: [
+              ...(state.captions.speech ?? state.captions.segments.flatMap((s) => s.words)),
+              ...nextSegments
+                .filter((s) => !knownIds.has(s.id))
+                .map((s) => ({ start: s.sourceStart, end: s.sourceEnd })),
+            ],
+          },
+        }),
         motionClips: [...state.motionClips, ...newClipIntros],
         ...(nextCameraMediaSegments !== undefined
           ? { cameraMediaSegments: nextCameraMediaSegments }

@@ -21,6 +21,25 @@ function findActiveSegment(segments: CaptionSegment[], t: number): CaptionSegmen
   return null;
 }
 
+/** Without the words whose footage has been cut out of the video. */
+export function keptWords(
+  segment: CaptionSegment,
+  media: readonly { sourceStart: number; sourceEnd: number }[],
+): CaptionSegment | null {
+  const words = segment.words.filter((w) => {
+    const middle = (w.start + w.end) / 2;
+    return (
+      media.length === 0 || media.some((m) => middle >= m.sourceStart && middle <= m.sourceEnd)
+    );
+  });
+  if (words.length === segment.words.length) {
+    return segment;
+  }
+  return words.length === 0
+    ? null
+    : { ...segment, words, text: words.map((w) => w.word.trim()).join(' ') };
+}
+
 /** The few words around the one being spoken. */
 export function kineticPage(segment: CaptionSegment, t: number, size = 3): CaptionSegment {
   let last = 0;
@@ -88,7 +107,8 @@ export const captionsPixiEffect: PixiEffect<null> = {
         return;
       }
 
-      const active = findActiveSegment(captions.segments, t);
+      const found = findActiveSegment(captions.segments, t);
+      const active = found && keptWords(found, useStore.getState().mediaSegments);
       if (!active) {
         container.visible = false;
         lastActiveWordIdx = -2;

@@ -44,5 +44,8 @@
   "aiNeedCaptions": "Transkribiere das Video zuerst im Untertitel-Bereich.",
   "aiPrivacy": "Zur Suche wird das Transkript mit deinem Schlüssel an den gewählten Dienst gesendet.",
   "makeShort": "Short erstellen",
-  "makeShortHint": "Hochformat 9:16, ohne Pausen, mit Zooms und animierten Untertiteln"
+  "makeShortHint": "Hochformat 9:16, ohne Pausen, mit Zooms und animierten Untertiteln",
+  "aiStale": "Das Video wurde während der Analyse geändert. Bitte erneut fragen.",
+  "saveFirst": "Benenne oder speichere zuerst das aktuelle Projekt und importiere dann erneut.",
+  "shortFailed": "Short nicht möglich: Es bliebe nichts vom Video übrig."
 }

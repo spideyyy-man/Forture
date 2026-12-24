@@ -351,9 +351,10 @@ export function trimMediaSegmentEdge(
     idx < ordered.length - 1 ? ordered[idx + 1].timelineStart : Number.POSITIVE_INFINITY;
 
   let updated = seg;
+  const speed = seg.speed ?? 1;
 
   if (edge === 'start') {
-    const minFromSource = seg.timelineStart - seg.sourceStart;
+    const minFromSource = seg.timelineStart - seg.sourceStart / speed;
     const minStart = Math.max(prevEnd, minFromSource);
     const maxStart = seg.timelineEnd - minDuration;
     const timelineStart = clamp(nextTimelineValue, minStart, maxStart);
@@ -362,10 +363,10 @@ export function trimMediaSegmentEdge(
     updated = {
       ...seg,
       timelineStart,
-      sourceStart: seg.sourceStart + delta,
+      sourceStart: seg.sourceStart + delta * speed,
     };
   } else {
-    const maxFromSource = seg.timelineEnd + (sourceDuration - seg.sourceEnd);
+    const maxFromSource = seg.timelineEnd + (sourceDuration - seg.sourceEnd) / speed;
     const minEnd = seg.timelineStart + minDuration;
     const maxEnd = Math.min(nextStart, maxFromSource);
     const timelineEnd = clamp(nextTimelineValue, minEnd, maxEnd);
@@ -374,7 +375,7 @@ export function trimMediaSegmentEdge(
     updated = {
       ...seg,
       timelineEnd,
-      sourceEnd: seg.sourceEnd + delta,
+      sourceEnd: seg.sourceEnd + delta * speed,
     };
   }
 

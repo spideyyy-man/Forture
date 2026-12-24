@@ -1651,7 +1651,10 @@ export async function concatRecordings(
   const firstWidth = firstInfo.width ?? 1280;
   const firstHeight = firstInfo.height ?? 800;
   const fit = fitH264FrameSize(firstWidth, firstHeight);
-  const { width: w, height: h } = fit;
+  // yuv420p needs even sides; an imported 853x480 file passes the size limits but not this.
+  const w = fit.width - (fit.width % 2);
+  const h = fit.height - (fit.height % 2);
+  const needsScale = fit.scaled || w !== firstWidth || h !== firstHeight;
   const scaleFilter = buildAppendClipFilter({ width: w, height: h });
   // The target is in the first clip's pixels; follow it when the join is scaled.
   const requestedTarget = toPixelBounds(options.target);
@@ -1688,7 +1691,7 @@ export async function concatRecordings(
   };
 
   const filterParts = [
-    fit.scaled ? `[0:v]${scaleFilter}[v0]` : `[0:v]format=yuv420p,setsar=1[v0]`,
+    needsScale ? `[0:v]${scaleFilter}[v0]` : `[0:v]format=yuv420p,setsar=1[v0]`,
     `[1:v]${secondFilter}[v1]`,
   ];
 
