@@ -7,7 +7,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/spideyyy-man/ScreenForge.git"
+    "url": "git+https://github.com/spideyyy-man/Forture.git"
   },
   "scripts": {
     "start": "electron-forge start",

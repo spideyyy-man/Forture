@@ -502,7 +502,7 @@ const config: ForgeConfig = {
         categories: ['AudioVideo', 'Video'],
         mimeType: [`x-scheme-handler/${APP_LINK_SCHEME}`],
         icon: fs.existsSync(linuxAppIconPath) ? linuxAppIconPath : undefined,
-        homepage: 'https://github.com/spideyyy-man/ScreenForge',
+        homepage: 'https://github.com/spideyyy-man/Forture',
       },
     }),
     new MakerDeb({
@@ -516,7 +516,7 @@ const config: ForgeConfig = {
         categories: ['AudioVideo', 'Video'],
         mimeType: [`x-scheme-handler/${APP_LINK_SCHEME}`],
         icon: fs.existsSync(linuxAppIconPath) ? linuxAppIconPath : undefined,
-        homepage: 'https://github.com/spideyyy-man/ScreenForge',
+        homepage: 'https://github.com/spideyyy-man/Forture',
         // Wayland capture requires the PipeWire portal stack at runtime;
         // X11-only systems work without it, so recommend rather than depend.
         recommends: ['pipewire', 'xdg-desktop-portal'],

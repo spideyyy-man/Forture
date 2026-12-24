@@ -15,7 +15,7 @@ import type { UpdaterState } from 'src/types';
 
 // Only Linux reaches the 'available' state: the user downloads the new
 // package and installs it the same way they installed Forture.
-const LINUX_DOWNLOAD_URL = 'https://github.com/spideyyy-man/ScreenForge/releases';
+const LINUX_DOWNLOAD_URL = 'https://github.com/spideyyy-man/Forture/releases';
 
 type UpdateReadyPromptProps = {
   state: UpdaterState | null;

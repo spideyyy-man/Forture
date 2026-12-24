@@ -116,15 +116,7 @@ process.on('unhandledRejection', (reason) => {
   log.error('[app] unhandled rejection', reason);
 });
 
-// Profiles created under the app's previous folder name keep being used, so upgrades
-// never open an empty library. New installs get "Forture".
-const previousProfile = path.join(app.getPath('appData'), 'Screenforge');
-app.setPath(
-  'userData',
-  fsSync.existsSync(previousProfile)
-    ? previousProfile
-    : path.join(app.getPath('appData'), 'Forture'),
-);
+app.setPath('userData', path.join(app.getPath('appData'), 'Forture'));
 
 if (started) {
   app.quit();

@@ -116,7 +116,7 @@ describe('UpdateReadyPrompt', () => {
     await userEvent.click(screen.getByRole('button', { name: /update available/i }));
 
     expect(openExternalUrl).toHaveBeenCalledWith(
-      'https://github.com/spideyyy-man/ScreenForge/releases',
+      'https://github.com/spideyyy-man/Forture/releases',
     );
     expect(screen.queryByText(TITLE_RE)).not.toBeInTheDocument();
     vi.unstubAllGlobals();
