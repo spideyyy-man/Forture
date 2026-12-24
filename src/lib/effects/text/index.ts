@@ -1,3 +1,4 @@
+import { mapSourceTimeToTimelineTime } from '../../helpers/segments';
 import { useStore } from '../../../store';
 import type { Effect, CanvasLayer } from '../types';
 import type { TextClip } from '../../../types';
@@ -62,8 +63,10 @@ function computeSlideOffset(clip: TextClip, alpha: number, scale: number): numbe
 function createTextLayer(): CanvasLayer {
   return {
     phase: 'overlay' as const,
-    draw(ctx, t, _sw, _sh, canvasWidth, canvasHeight) {
-      const { textClips } = useStore.getState();
+    draw(ctx, sourceTime, _sw, _sh, canvasWidth, canvasHeight) {
+      const { textClips, mediaSegments } = useStore.getState();
+      // Clips are placed in timeline time; the renderer hands us video time.
+      const t = mapSourceTimeToTimelineTime(mediaSegments, sourceTime) ?? sourceTime;
       if (textClips.length === 0) {
         return;
       }

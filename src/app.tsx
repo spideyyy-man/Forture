@@ -18,6 +18,7 @@ import { createPngUrl } from './lib/screenshot/png';
 import { ScreenshotEditor } from './components/ScreenshotEditor';
 import { trackEvent } from './lib/analytics';
 import { getAppendPlacement } from './lib/recording/appendPlacement';
+import { appendAudioTracks } from './lib/recording/appendAudioTracks';
 import i18n from './i18n';
 
 type AppShellProps = {
@@ -82,10 +83,10 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
 
   useEffect(() => {
     trackEvent('app_opened');
-    window.screenforge.getSettings().then((settings) => {
+    window.forture.getSettings().then((settings) => {
       const { name, email } = settings.profile;
       if (name || email) {
-        window.screenforge.identifyUser({ name: name || undefined, email: email || undefined });
+        window.forture.identifyUser({ name: name || undefined, email: email || undefined });
       }
       if (settings.language && settings.language !== i18n.language) {
         void i18n.changeLanguage(settings.language);
@@ -94,7 +95,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, []);
 
   useEffect(() => {
-    window.screenforge
+    window.forture
       .checkFFmpegStatus()
       .then(({ available }) => {
         if (!available) {
@@ -107,8 +108,8 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, []);
 
   useEffect(() => {
-    return window.screenforge.onRecordingProcessing(() => {
-      window.screenforge.writeDiagnosticLog('app.recording-processing.received');
+    return window.forture.onRecordingProcessing(() => {
+      window.forture.writeDiagnosticLog('app.recording-processing.received');
       const state = useStore.getState();
       if (!state.isAppendMode) {
         state.setRecordingResult(null);
@@ -118,8 +119,8 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, [setIsProcessing]);
 
   useEffect(() => {
-    return window.screenforge.onRecordingLoad(async (result) => {
-      window.screenforge.writeDiagnosticLog('app.recording-load.received', {
+    return window.forture.onRecordingLoad(async (result) => {
+      window.forture.writeDiagnosticLog('app.recording-load.received', {
         duration: result.duration,
       });
       try {
@@ -134,16 +135,16 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
             recordingResult.filePath,
             useStore.getState().frame,
             result.areaCrop,
-            window.screenforge.probeExportSource,
+            window.forture.probeExportSource,
           );
           const [mergedPath, mergedCameraPath] = await Promise.all([
-            window.screenforge.concatRecordings(
+            window.forture.concatRecordings(
               recordingResult.filePath,
               result.filePath,
               placement,
             ),
             recordingResult.cameraPath && result.cameraPath
-              ? window.screenforge.concatRecordings(recordingResult.cameraPath, result.cameraPath)
+              ? window.forture.concatRecordings(recordingResult.cameraPath, result.cameraPath)
               : Promise.resolve(result.cameraPath ?? recordingResult.cameraPath ?? undefined),
           ]);
 
@@ -152,24 +153,37 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           // re-encode can round by up to one frame (33 ms), and the error
           // accumulates across multiple append sessions.
           const [mergedProbe, mergedCameraProbe] = await Promise.all([
-            window.screenforge.probeExportSource(mergedPath).catch(() => null),
+            window.forture.probeExportSource(mergedPath).catch(() => null),
             mergedCameraPath && recordingResult.cameraPath && result.cameraPath
-              ? window.screenforge.probeExportSource(mergedCameraPath).catch(() => null)
+              ? window.forture.probeExportSource(mergedCameraPath).catch(() => null)
               : Promise.resolve(null),
           ]);
           const actualMergedDuration = mergedProbe?.duration ?? existingDuration + result.duration;
           const newSegmentSourceStart = actualMergedDuration - result.duration;
 
-          // Both recordings' audio ends up embedded in mergedPath via concatRecordings.
-          // If either recording had explicit audio (mic), update audioPath to the merged
-          // video so the timeline audio lane renders clips at the correct source offsets.
-          const hadExplicitAudio = Boolean(recordingResult.audioPath || result.audioPath);
+          const appendTimelineStart = appendStartTime ?? existingDuration;
+          const newSegment = {
+            id: `video-segment-append-${Date.now()}`,
+            timelineStart: appendTimelineStart,
+            timelineEnd: appendTimelineStart + result.duration,
+            sourceStart: newSegmentSourceStart,
+            sourceEnd: actualMergedDuration,
+            videoEnabled: true as const,
+            audioEnabled: true,
+          };
           const mergedResult = {
             ...recordingResult,
             filePath: mergedPath,
             cameraPath: mergedCameraPath,
             duration: actualMergedDuration,
-            ...(hadExplicitAudio ? { audioPath: mergedPath, hasEmbeddedAudio: true as const } : {}),
+            // The video join only carries embedded sound; separate tracks are joined here.
+            ...(await appendAudioTracks(
+              recordingResult,
+              result,
+              newSegmentSourceStart,
+              newSegment,
+              window.forture.concatAudioTracks,
+            )),
             mouseData: [
               ...recordingResult.mouseData,
               ...result.mouseData.map((e) => ({
@@ -184,16 +198,6 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
                   existingDuration * 1000,
               })),
             ],
-          };
-          const appendTimelineStart = appendStartTime ?? existingDuration;
-          const newSegment = {
-            id: `video-segment-append-${Date.now()}`,
-            timelineStart: appendTimelineStart,
-            timelineEnd: appendTimelineStart + result.duration,
-            sourceStart: newSegmentSourceStart,
-            sourceEnd: actualMergedDuration,
-            videoEnabled: true as const,
-            audioEnabled: true,
           };
           const appendedEnd = appendTimelineStart + result.duration;
           const cameraRangeAlreadyCovered = cameraClips.some(
@@ -267,7 +271,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
             duration_seconds: Math.round(result.duration),
             total_duration_seconds: Math.round(existingDuration + result.duration),
           });
-          window.screenforge.writeDiagnosticLog('app.recording-load.appended');
+          window.forture.writeDiagnosticLog('app.recording-load.appended');
         } else {
           setIsProcessing(false);
           loadRecordingSession(result);
@@ -277,28 +281,28 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             try {
               const notification = new Notification('Recording ready', {
-                body: 'Your recording is ready to edit in Screenforge.',
+                body: 'Your recording is ready to edit in Forture.',
               });
               notification.onclick = () => {
-                window.screenforge.showMain();
+                window.forture.showMain();
                 notification.close();
               };
             } catch (error) {
-              window.screenforge.writeDiagnosticLog('app.recording-notification.failed', {
+              window.forture.writeDiagnosticLog('app.recording-notification.failed', {
                 message: getErrorMessage(error),
               });
             }
           }
-          window.screenforge.writeDiagnosticLog('app.recording-load.applied');
+          window.forture.writeDiagnosticLog('app.recording-load.applied');
         }
         setIsProcessing(false);
       } catch (error) {
         const message = getErrorMessage(error);
-        window.screenforge.writeDiagnosticLog('app.recording-load.failed', { message });
+        window.forture.writeDiagnosticLog('app.recording-load.failed', { message });
         setProcessingSegment(null);
         setIsProcessing(false);
-        window.screenforge.systemWarning(
-          `Failed to load the recording. Please check the Screenforge log file.\n${message}`,
+        window.forture.systemWarning(
+          `Failed to load the recording. Please check the Forture log file.\n${message}`,
         );
       }
     });
@@ -322,15 +326,15 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   ]);
 
   useEffect(() => {
-    return window.screenforge.onRecordingFailed((message) => {
-      window.screenforge.writeDiagnosticLog('app.recording-failed.received', { message });
+    return window.forture.onRecordingFailed((message) => {
+      window.forture.writeDiagnosticLog('app.recording-failed.received', { message });
       setIsProcessing(false);
-      window.screenforge.systemWarning(message);
+      window.forture.systemWarning(message);
     });
   }, [setIsProcessing]);
 
   useEffect(() => {
-    return window.screenforge.onImportTriggeredFromTray((result) => {
+    return window.forture.onImportTriggeredFromTray((result) => {
       loadRecordingSession(result);
       incrementRecordingCount();
       setActiveWidget('frame');
@@ -340,7 +344,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, [loadRecordingSession, incrementRecordingCount, setActiveWidget, beginNewRecording]);
 
   useEffect(() => {
-    return window.screenforge.onScreenshotCaptured(({ png, ...capture }) => {
+    return window.forture.onScreenshotCaptured(({ png, ...capture }) => {
       // Same shutter as the preview's camera button. Played here, not in the
       // toolbar, because the toolbar window is gone by the time a capture lands.
       playShutterSound();
@@ -350,7 +354,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, [openScreenshotEditor]);
 
   useEffect(() => {
-    window.screenforge.getProjects().then(setSavedProjects);
+    window.forture.getProjects().then(setSavedProjects);
   }, [setSavedProjects]);
 
   return (

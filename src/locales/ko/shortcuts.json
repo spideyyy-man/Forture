@@ -6,6 +6,8 @@
   "undo": "실행 취소",
   "redo": "다시 실행",
   "splitAtPlayhead": "재생 헤드에서 분할",
+  "trimStart": "재생 헤드까지 앞부분 자르기",
+  "trimEnd": "재생 헤드부터 뒷부분 자르기",
   "deleteSelected": "선택 항목 삭제",
   "view": "보기",
   "toggleFocusMode": "집중 모드 전환",

@@ -12,18 +12,21 @@ import { setAppTrayRecordingState } from '../../app/app-tray';
  * as stop affordances).
  */
 export function startRecordingTray(onStop: () => void): void {
-  setAppTrayRecordingState(true, onStop);
+  let hasF9 = false;
   try {
-    if (!globalShortcut.register('F9', onStop)) {
+    hasF9 = globalShortcut.register('F9', onStop);
+    if (!hasF9) {
       log.warn('[recording-tray] could not register F9 stop shortcut');
     }
   } catch (err) {
     log.warn('[recording-tray] F9 shortcut registration failed:', err);
   }
 
+  setAppTrayRecordingState(true, onStop, hasF9 ? 'F9' : undefined);
+
   new Notification({
-    title: 'Screenforge',
-    body: 'Recording started. Press F9 or click the menu bar icon to stop.',
+    title: 'Forture',
+    body: `Recording started. ${hasF9 ? 'Press F9 or click' : 'Click'} the menu bar icon to stop.`,
   }).show();
 }
 

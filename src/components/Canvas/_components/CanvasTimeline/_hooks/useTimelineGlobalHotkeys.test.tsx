@@ -7,6 +7,8 @@ import { useTimelineGlobalHotkeys } from './useTimelineGlobalHotkeys';
 const callbacks = () => ({
   onTogglePlay: vi.fn(),
   onSplitAtPlayhead: vi.fn(),
+  onTrimStart: vi.fn(),
+  onTrimEnd: vi.fn(),
   onUndo: vi.fn(),
   onRedo: vi.fn(),
   onDeleteSelected: vi.fn(),
@@ -39,6 +41,48 @@ describe('useTimelineGlobalHotkeys', () => {
     await user.keyboard('{Delete}');
     expect(cbs.onAddZoom).toHaveBeenCalledTimes(1);
     expect(cbs.onDeleteSelected).toHaveBeenCalledTimes(1);
+  });
+
+  it('trims with Q and W, but not while typing', async () => {
+    const user = userEvent.setup();
+    const cbs = callbacks();
+    const { getByRole } = render(
+      <>
+        <Harness cbs={cbs} />
+        <input />
+      </>,
+    );
+    await user.keyboard('qw');
+    await user.type(getByRole('textbox'), 'qw');
+    expect(cbs.onTrimStart).toHaveBeenCalledTimes(1);
+    expect(cbs.onTrimEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Space to a button focused by keyboard, not one focused by mouse', async () => {
+    const user = userEvent.setup();
+    const cbs = callbacks();
+    const { getByRole } = render(
+      <>
+        <Harness cbs={cbs} />
+        <button>Go</button>
+      </>,
+    );
+    const button = getByRole('button');
+    const matches = button.matches.bind(button);
+    let focusVisible = true;
+    vi.spyOn(button, 'matches').mockImplementation((selector) =>
+      selector === ':focus-visible' ? focusVisible : matches(selector),
+    );
+
+    act(() => button.focus());
+    await user.keyboard(' ');
+    expect(cbs.onTogglePlay).not.toHaveBeenCalled();
+
+    focusVisible = false;
+    act(() => button.blur());
+    act(() => button.focus());
+    await user.keyboard(' ');
+    expect(cbs.onTogglePlay).toHaveBeenCalledTimes(1);
   });
 
   it('stays quiet while the Screenshot editor is open', async () => {

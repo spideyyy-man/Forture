@@ -5,6 +5,8 @@ import { useStore } from 'src/store';
 interface TimelineHotkeys {
   onTogglePlay: () => void;
   onSplitAtPlayhead: () => void;
+  onTrimStart: () => void;
+  onTrimEnd: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onDeleteSelected: () => void;
@@ -42,13 +44,35 @@ export function useTimelineGlobalHotkeys(callbacks: TimelineHotkeys): void {
     callbacksRef.current = callbacks;
   });
 
+  // Read at focus time: browsers turn :focus-visible on for a mouse-focused
+  // button as soon as a key is pressed, so at keydown it is too late.
+  const keyboardFocusedRef = useRef<EventTarget | null>(null);
+
+  useEffect(() => {
+    const onFocusIn = ({ target }: FocusEvent) => {
+      const isKeyboardButton =
+        target instanceof Element &&
+        target.matches('button, [role="button"], a[href]') &&
+        target.matches(':focus-visible');
+      keyboardFocusedRef.current = isKeyboardButton ? target : null;
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
+
   useHotkeys(
     'space',
     () => {
       blurFocusedButtonOrAction();
       callbacksRef.current.onTogglePlay();
     },
-    { preventDefault: true, enableOnFormTags: false, ignoreEventWhen: isScreenshotEditorOpen },
+    {
+      preventDefault: true,
+      enableOnFormTags: false,
+      // A button reached by keyboard keeps Space, so it can be pressed.
+      ignoreEventWhen: () =>
+        isScreenshotEditorOpen() || document.activeElement === keyboardFocusedRef.current,
+    },
     [],
   );
 
@@ -68,6 +92,20 @@ export function useTimelineGlobalHotkeys(callbacks: TimelineHotkeys): void {
       blurFocusedButtonOrAction();
       callbacksRef.current.onSplitAtPlayhead();
     },
+    { preventDefault: true, ignoreEventWhen: isScreenshotEditorOpen },
+    [],
+  );
+
+  useHotkeys(
+    'q',
+    () => callbacksRef.current.onTrimStart(),
+    { preventDefault: true, ignoreEventWhen: isScreenshotEditorOpen },
+    [],
+  );
+
+  useHotkeys(
+    'w',
+    () => callbacksRef.current.onTrimEnd(),
     { preventDefault: true, ignoreEventWhen: isScreenshotEditorOpen },
     [],
   );

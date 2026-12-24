@@ -150,7 +150,7 @@ const TextClipCard = ({
       className={cn(
         'overflow-hidden rounded-md border bg-sf-panel transition-[border-color,box-shadow,background-color]',
         isHighlighted
-          ? 'border-sf-border-lt bg-[#151519] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
+          ? 'border-sf-border-lt bg-[#141826] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
           : 'border-sf-border hover:border-sf-border-lt',
       )}
     >

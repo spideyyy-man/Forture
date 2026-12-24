@@ -10,7 +10,7 @@ const target: DisplayPickerTarget = {
   purpose: 'record',
 };
 
-const screenforge = {
+const forture = {
   getDisplayPickerTarget: vi.fn(),
   confirmDisplayPick: vi.fn().mockResolvedValue(undefined),
   cancelDisplayPick: vi.fn(),
@@ -18,9 +18,9 @@ const screenforge = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  screenforge.getDisplayPickerTarget.mockResolvedValue(target);
-  Object.defineProperty(window, 'screenforge', {
-    value: screenforge,
+  forture.getDisplayPickerTarget.mockResolvedValue(target);
+  Object.defineProperty(window, 'forture', {
+    value: forture,
     configurable: true,
     writable: true,
   });
@@ -38,7 +38,7 @@ describe('DisplayPicker', () => {
   });
 
   it('marks the main display, and names an unnamed one by its number', async () => {
-    screenforge.getDisplayPickerTarget.mockResolvedValue({
+    forture.getDisplayPickerTarget.mockResolvedValue({
       ...target,
       display: { ...target.display, label: null, isPrimary: true },
     });
@@ -51,14 +51,14 @@ describe('DisplayPicker', () => {
   it('picks its monitor when clicked anywhere, or with its button', async () => {
     render(<DisplayPicker />);
     fireEvent.click(await screen.findByRole('button', { name: /BenQ GW2785TC/ }));
-    expect(screenforge.confirmDisplayPick).toHaveBeenCalledWith();
+    expect(forture.confirmDisplayPick).toHaveBeenCalledWith();
 
     fireEvent.click(screen.getByRole('button', { name: 'Record this display' }));
-    expect(screenforge.confirmDisplayPick).toHaveBeenCalledTimes(2);
+    expect(forture.confirmDisplayPick).toHaveBeenCalledTimes(2);
   });
 
   it('names the action it was opened for', async () => {
-    screenforge.getDisplayPickerTarget.mockResolvedValue({ ...target, purpose: 'screenshot' });
+    forture.getDisplayPickerTarget.mockResolvedValue({ ...target, purpose: 'screenshot' });
     render(<DisplayPicker />);
 
     expect(
@@ -67,7 +67,7 @@ describe('DisplayPicker', () => {
   });
 
   it('asks for an area when an area is drawn next', async () => {
-    screenforge.getDisplayPickerTarget.mockResolvedValue({ ...target, purpose: 'area' });
+    forture.getDisplayPickerTarget.mockResolvedValue({ ...target, purpose: 'area' });
     render(<DisplayPicker />);
 
     expect(
@@ -80,12 +80,12 @@ describe('DisplayPicker', () => {
     await screen.findByText('BenQ GW2785TC');
 
     fireEvent.keyDown(window, { key: '1' });
-    expect(screenforge.confirmDisplayPick).toHaveBeenCalledWith(1);
+    expect(forture.confirmDisplayPick).toHaveBeenCalledWith(1);
 
     fireEvent.keyDown(window, { key: '3' });
-    expect(screenforge.confirmDisplayPick).toHaveBeenCalledTimes(1);
+    expect(forture.confirmDisplayPick).toHaveBeenCalledTimes(1);
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screenforge.cancelDisplayPick).toHaveBeenCalled();
+    expect(forture.cancelDisplayPick).toHaveBeenCalled();
   });
 });

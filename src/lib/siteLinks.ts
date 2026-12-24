@@ -1,6 +1,4 @@
-/** The Screenforge website (it moved from screenforgeai.com). */
-export const SITE_URL = 'https://screenforge.co';
+/** Forture's project pages. */
+export const SITE_URL = 'https://github.com/spideyyy-man/Forture';
 
-export const CHANGELOG_URL = `${SITE_URL}/changelog`;
-
-export const PRIVACY_POLICY_URL = `${SITE_URL}/privacy-policy`;
+export const CHANGELOG_URL = `${SITE_URL}/releases`;

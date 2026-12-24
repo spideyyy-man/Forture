@@ -105,7 +105,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
     }
     hasOpenedRef.current = true;
     trackEvent('settings_opened');
-    window.screenforge.getSettings().then((s) => {
+    window.forture.getSettings().then((s) => {
       setProfile(s.profile);
       setSavedProfile(s.profile);
       const lang = s.language.split('-')[0];
@@ -142,7 +142,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
       setIsSaving(true);
       try {
         await Promise.all([
-          window.screenforge.saveSettings({ telemetryEnabled }),
+          window.forture.saveSettings({ telemetryEnabled }),
           new Promise((r) => setTimeout(r, 500)),
         ]);
         setSavedTelemetryEnabled(telemetryEnabled);
@@ -157,14 +157,14 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
       setIsSaving(true);
       try {
         await Promise.all([
-          window.screenforge.saveSettings({ earlyUpdates }),
+          window.forture.saveSettings({ earlyUpdates }),
           new Promise((r) => setTimeout(r, 500)),
         ]);
         setSavedEarlyUpdates(earlyUpdates);
         trackEvent('settings_early_updates_changed', { enabled: earlyUpdates });
         toast.success(t('saved'));
         // The new feed applies at the next check: run it now.
-        void window.screenforge.checkForUpdatesNow().catch(() => undefined);
+        void window.forture.checkForUpdatesNow().catch(() => undefined);
       } finally {
         setIsSaving(false);
       }
@@ -175,7 +175,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
       setIsSaving(true);
       try {
         await Promise.all([
-          window.screenforge.saveSettings({ language: currentLang }),
+          window.forture.saveSettings({ language: currentLang }),
           new Promise((r) => setTimeout(r, 500)),
         ]);
         void i18n.changeLanguage(currentLang);
@@ -198,7 +198,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
     setIsSaving(true);
     try {
       await Promise.all([
-        window.screenforge.saveSettings({ profile: trimmed }),
+        window.forture.saveSettings({ profile: trimmed }),
         new Promise((r) => setTimeout(r, 500)),
       ]);
       identifyUser(trimmed);
@@ -347,7 +347,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
             <TabsContent value="privacy" className="flex-1 overflow-y-auto px-5 py-5">
               <label
                 htmlFor="settings-telemetry"
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#111116] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#15151b]"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#10131d] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#131824]"
               >
                 <div className="grid gap-0.5">
                   <span className="text-sm font-medium leading-none text-sf-primary">
@@ -373,7 +373,7 @@ export const SettingsModal = ({ open, section, onClose }: Props) => {
             <TabsContent value="updates" className="flex-1 overflow-y-auto px-5 py-5">
               <label
                 htmlFor="settings-early-updates"
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#111116] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#15151b]"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-sf-border/50 bg-[#10131d] px-3 py-2.5 transition-colors hover:border-sf-border-lt hover:bg-[#131824]"
               >
                 <div className="grid gap-0.5">
                   <span className="text-sm font-medium leading-none text-sf-primary">

@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react';
 
 /**
- * The Screenforge Director mark (its two slashes), from director/brand/logo.
+ * The Forture Director mark (its two slashes), from director/brand/logo.
  * Drawn in `currentColor` so it reads on any button, and decorative: the
  * button's own text names the action.
  */

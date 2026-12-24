@@ -28,6 +28,7 @@ import {
 import { grabStreamStill } from 'src/lib/recording/streamStill';
 import { cn } from 'src/lib/utils';
 import { formatShortcut } from 'src/lib/captureShortcuts';
+import { useRecordingHealth } from './_components/useRecordingHealth';
 import { readableErrorMessage } from 'src/lib/ipcError';
 import {
   Button,
@@ -137,7 +138,7 @@ function createRecorderChunkQueue(sessionId: string, label: string): RecorderChu
         if (failure) {
           return;
         }
-        await window.screenforge.appendRecordingStream(sessionId, await blob.arrayBuffer());
+        await window.forture.appendRecordingStream(sessionId, await blob.arrayBuffer());
       });
       writeQueue = operation
         .catch((error: unknown) => {
@@ -151,14 +152,14 @@ function createRecorderChunkQueue(sessionId: string, label: string): RecorderChu
     async finish() {
       await writeQueue;
       if (failure) {
-        await window.screenforge.abortRecordingStream(sessionId);
+        await window.forture.abortRecordingStream(sessionId);
         throw failure;
       }
-      return window.screenforge.finishRecordingStream(sessionId);
+      return window.forture.finishRecordingStream(sessionId);
     },
     async abort() {
       failure ??= new Error(`${label} recording stream was aborted.`);
-      await window.screenforge.abortRecordingStream(sessionId);
+      await window.forture.abortRecordingStream(sessionId);
       await writeQueue;
     },
   };
@@ -187,8 +188,8 @@ function formatTime(secs: number): string {
 
 function tabCls(active: boolean, disabled = false) {
   return [
-    'flex items-center justify-center rounded-full p-2 transition-all outline-none focus:outline-none focus-visible:outline-none',
-    active ? 'bg-[#1e1e22] text-sf-primary shadow-sm' : 'text-sf-secondary hover:text-sf-primary',
+    'flex items-center justify-center rounded-full p-2 transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+    active ? 'bg-[#1a1f2e] text-sf-primary shadow-sm' : 'text-sf-secondary hover:text-sf-primary',
     disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer',
   ]
     .filter(Boolean)
@@ -219,7 +220,7 @@ function getErrorMessage(err: unknown): string {
 }
 
 function logToolbarDiagnostic(scope: string, payload?: unknown): void {
-  window.screenforge.writeDiagnosticLog(scope, payload);
+  window.forture.writeDiagnosticLog(scope, payload);
 }
 
 function resolveSourceIdForTab(
@@ -281,9 +282,9 @@ const IRRELEVANT_WINDOW_NAME_PATTERNS = [
   /^app icon window$/i,
   /^window gesture icon$/i,
   /^window gesture overlay$/i,
-  /^screenforgetoolbar$/i,
+  /^forturetoolbar$/i,
 ];
-const IRRELEVANT_WINDOW_APP_NAME_PATTERNS = [/^screenforge$/i, /^screenforgecapture$/i];
+const IRRELEVANT_WINDOW_APP_NAME_PATTERNS = [/^forture$/i, /^forturecapture$/i];
 
 function cleanSourceText(value: string | undefined | null): string | null {
   const trimmed = value?.trim();
@@ -303,7 +304,7 @@ function focusDesktopSourceWindow(source: DesktopSource | null): void {
     return;
   }
 
-  window.screenforge.focusWindow({
+  window.forture.focusWindow({
     appName: cleanSourceText(source.appName) ?? undefined,
     windowTitle: getWindowSourceTitle(source) ?? undefined,
     sourceId: source.id,
@@ -434,35 +435,35 @@ export const FloatingToolbar = () => {
   const [selectedArea, setSelectedArea] = useState<SelectedArea | null>(null);
 
   useEffect(() => {
-    window.screenforge.getAppendMode().then(setIsAppendMode);
+    window.forture.getAppendMode().then(setIsAppendMode);
   }, []);
 
   useEffect(() => {
-    window.screenforge
+    window.forture
       .getCaptureShortcuts()
       .then(setCaptureShortcuts)
       .catch(() => undefined);
     // The record shortcut reopens the toolbar ready for video.
-    return window.screenforge.onVideoModeRequested(() => handleQuickRecordEvent());
+    return window.forture.onVideoModeRequested(() => handleQuickRecordEvent());
   }, []);
 
   // From the Record click until the recording reaches the editor, a shortcut
   // screenshot would close this toolbar mid-flow, so it waits.
   useEffect(() => {
-    window.screenforge.setToolbarRecording(
+    window.forture.setToolbarRecording(
       recordState !== 'idle' || preparingRecordings > 0 || isSavingRecording,
     );
   }, [recordState, preparingRecordings, isSavingRecording]);
-  useEffect(() => () => window.screenforge.setToolbarRecording(false), []);
+  useEffect(() => () => window.forture.setToolbarRecording(false), []);
 
   useEffect(() => {
-    const unsubReady = window.screenforge.onTeleprompterReady(() => {
+    const unsubReady = window.forture.onTeleprompterReady(() => {
       teleprompterLoadingRef.current = false;
       setTeleprompterOpen(true);
       setTeleprompterLoading(false);
       setMoreMenuOpen(false);
     });
-    const unsubClosed = window.screenforge.onTeleprompterClosed(() => {
+    const unsubClosed = window.forture.onTeleprompterClosed(() => {
       teleprompterLoadingRef.current = false;
       setTeleprompterOpen(false);
       setTeleprompterLoading(false);
@@ -474,8 +475,8 @@ export const FloatingToolbar = () => {
   }, []);
 
   useEffect(() => {
-    const unsubReady = window.screenforge.onSceneOverlayReady(() => setSceneOverlayOpen(true));
-    const unsubClosed = window.screenforge.onSceneOverlayClosed(() => setSceneOverlayOpen(false));
+    const unsubReady = window.forture.onSceneOverlayReady(() => setSceneOverlayOpen(true));
+    const unsubClosed = window.forture.onSceneOverlayClosed(() => setSceneOverlayOpen(false));
     return () => {
       unsubReady();
       unsubClosed();
@@ -532,7 +533,7 @@ export const FloatingToolbar = () => {
       return;
     }
     let live = true;
-    window.screenforge
+    window.forture
       .getToolbarLayout()
       .then((next) => live && setLayout(next))
       .catch(() => live && setLayout('overlay'));
@@ -570,12 +571,12 @@ export const FloatingToolbar = () => {
     if (captureBackendRef.current === 'wayland-portal') {
       return undefined;
     }
-    const displays = await window.screenforge.getDisplays().catch(() => []);
+    const displays = await window.forture.getDisplays().catch(() => []);
     if (displays.length < 2) {
       return undefined;
     }
     try {
-      return await window.screenforge.pickDisplay(purpose);
+      return await window.forture.pickDisplay(purpose);
     } catch (err) {
       console.error('[display] the display picker failed:', err);
       return null;
@@ -594,7 +595,7 @@ export const FloatingToolbar = () => {
     if (displayId === null || displayId === undefined) {
       return undefined;
     }
-    const sourceId = await window.screenforge
+    const sourceId = await window.forture
       .getScreenSourceForDisplay(displayId)
       .catch(() => null);
     logToolbarDiagnostic('toolbar.display.resolved', { displayId, sourceId });
@@ -618,8 +619,7 @@ export const FloatingToolbar = () => {
     [windowSources],
   );
 
-  const toolbarButtonCls =
-    'focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-transparent';
+  const toolbarButtonCls = 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
   const handleQuickRecordEvent = useEffectEvent(() => {
     setCaptureMode('video');
@@ -663,7 +663,7 @@ export const FloatingToolbar = () => {
   }, [recordState]);
 
   useEffect(() => {
-    window.screenforge
+    window.forture
       .getCaptureBackend()
       .then((backend) => {
         captureBackendRef.current = backend;
@@ -675,7 +675,7 @@ export const FloatingToolbar = () => {
       .finally(() => {
         captureBackendKnownRef.current = true;
       });
-    window.screenforge
+    window.forture
       .getSystemAudioSupport()
       .then(setSystemAudioSupport)
       .catch((err) => {
@@ -799,14 +799,14 @@ export const FloatingToolbar = () => {
 
   const ensureRecordingStartPermissions = useCallback(async (): Promise<boolean> => {
     try {
-      await window.screenforge.prepareRecordingStartPermissions();
+      await window.forture.prepareRecordingStartPermissions();
       logToolbarDiagnostic('toolbar.recording.permissions-granted');
       return true;
     } catch (err) {
       logToolbarDiagnostic('toolbar.recording.permissions-failed', {
         message: getErrorMessage(err),
       });
-      window.screenforge.systemWarning(getErrorMessage(err));
+      window.forture.systemWarning(getErrorMessage(err));
       return false;
     }
   }, []);
@@ -814,20 +814,20 @@ export const FloatingToolbar = () => {
   // Screenshots need screen access only: no cursor tracking, so no Accessibility.
   const ensureScreenshotPermissions = useCallback(async (): Promise<boolean> => {
     try {
-      await window.screenforge.prepareScreenshotPermissions();
+      await window.forture.prepareScreenshotPermissions();
       return true;
     } catch (err) {
       logToolbarDiagnostic('toolbar.screenshot.permissions-failed', {
         message: getErrorMessage(err),
       });
-      window.screenforge.systemWarning(getErrorMessage(err));
+      window.forture.systemWarning(getErrorMessage(err));
       return false;
     }
   }, []);
 
   const ensureRendererMediaAccess = useCallback(
     async (permission: 'microphone' | 'camera'): Promise<boolean> => {
-      const statuses = await window.screenforge.getStartupPermissionStatuses().catch(() => null);
+      const statuses = await window.forture.getStartupPermissionStatuses().catch(() => null);
       const currentStatus = statuses?.[permission];
 
       if (currentStatus === 'granted') {
@@ -835,7 +835,7 @@ export const FloatingToolbar = () => {
       }
 
       if (currentStatus === 'not-determined' || currentStatus === 'unknown') {
-        const nextStatus = await window.screenforge
+        const nextStatus = await window.forture
           .requestMediaAccess(permission)
           .catch(() => 'unknown');
         return nextStatus === 'granted';
@@ -888,7 +888,7 @@ export const FloatingToolbar = () => {
           e?.name === 'NotFoundError' || e?.name === 'DevicesNotFoundError'
             ? t('micNotFound')
             : t('micDenied');
-        window.screenforge.systemWarning(message);
+        window.forture.systemWarning(message);
         return false;
       }
     },
@@ -898,7 +898,7 @@ export const FloatingToolbar = () => {
   const stopCameraPreview = useCallback(() => {
     cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
     cameraStreamRef.current = null;
-    window.screenforge.closeCameraPreview();
+    window.forture.closeCameraPreview();
   }, []);
 
   const startCameraPreview = useCallback(
@@ -930,7 +930,7 @@ export const FloatingToolbar = () => {
           setSelectedCameraId(activeDeviceId);
         }
 
-        window.screenforge.openCameraPreview(activeDeviceId ?? null);
+        window.forture.openCameraPreview(activeDeviceId ?? null);
 
         void refreshCameraDevices();
         return true;
@@ -946,7 +946,7 @@ export const FloatingToolbar = () => {
           e?.name === 'NotFoundError' || e?.name === 'DevicesNotFoundError'
             ? t('cameraNotFound')
             : t('cameraDenied');
-        window.screenforge.systemWarning(message);
+        window.forture.systemWarning(message);
         return false;
       }
     },
@@ -998,7 +998,7 @@ export const FloatingToolbar = () => {
 
   // Linux: main process sends this when F9 is pressed or tray stop is clicked.
   useEffect(() => {
-    return window.screenforge.onStopRequested(() => {
+    return window.forture.onStopRequested(() => {
       handleStopEvent();
     });
   }, []);
@@ -1006,7 +1006,7 @@ export const FloatingToolbar = () => {
   // The recorded display was unplugged (or switched off) mid-recording: stop
   // and keep what was captured, and say why instead of failing silently.
   useEffect(() => {
-    return window.screenforge.onRecordingSourceLost(() => {
+    return window.forture.onRecordingSourceLost(() => {
       if (recordStateRef.current === 'countdown') {
         // The capture is still starting: stop once it has (see handleStart).
         sourceLostDuringStartRef.current = true;
@@ -1017,7 +1017,7 @@ export const FloatingToolbar = () => {
       }
       // Several displays can go at once: stop only for the first event.
       recordStateRef.current = 'idle';
-      window.screenforge.systemWarning(t('recordingDisplayRemoved'));
+      window.forture.systemWarning(t('recordingDisplayRemoved'));
       handleStopEvent();
     });
   }, [t]);
@@ -1042,6 +1042,34 @@ export const FloatingToolbar = () => {
     }
   });
 
+  const handleCaptureDeviceLost = useEffectEvent(
+    (message: 'micDisconnected' | 'cameraDisconnected') => {
+      window.forture.systemWarning(t(message));
+    },
+  );
+
+  // `ended` fires when a device is unplugged or revoked, not when the app stops its own track.
+  const capturing = recordState === 'recording' || recordState === 'paused';
+  useEffect(() => {
+    if (!capturing) {
+      return;
+    }
+    const mic = micStreamRef.current?.getAudioTracks()[0];
+    const camera = cameraStreamRef.current?.getVideoTracks()[0];
+    const onMicEnded = () => handleCaptureDeviceLost('micDisconnected');
+    const onCameraEnded = () => handleCaptureDeviceLost('cameraDisconnected');
+    mic?.addEventListener('ended', onMicEnded);
+    camera?.addEventListener('ended', onCameraEnded);
+    return () => {
+      mic?.removeEventListener('ended', onMicEnded);
+      camera?.removeEventListener('ended', onCameraEnded);
+    };
+  }, [capturing]);
+
+  useRecordingHealth(recordState === 'recording', capturing, micStreamRef, (warning) =>
+    window.forture.systemWarning(t(warning)),
+  );
+
   useEffect(() => {
     if (!screenTrack) {
       return;
@@ -1055,7 +1083,7 @@ export const FloatingToolbar = () => {
 
   useEffect(
     () =>
-      window.screenforge.onShareEnded?.(() => {
+      window.forture.onShareEnded?.(() => {
         if (!helperShareRef.current) {
           return;
         }
@@ -1103,7 +1131,7 @@ export const FloatingToolbar = () => {
       screenStreamRef.current = null;
       if (helperShareRef.current) {
         helperShareRef.current = false;
-        void window.screenforge.endShare().catch(() => undefined);
+        void window.forture.endShare().catch(() => undefined);
       }
     };
   }, [stopCameraPreview, stopMicStream]);
@@ -1119,7 +1147,7 @@ export const FloatingToolbar = () => {
       logToolbarDiagnostic('toolbar.display.unavailable', { displayId: pickedDisplayId });
       setRecordState('idle');
       setCountdown(3);
-      window.screenforge.systemWarning(t('displayUnavailable'));
+      window.forture.systemWarning(t('displayUnavailable'));
       return;
     }
     const sourceId = pickWindowInDialog
@@ -1127,7 +1155,7 @@ export const FloatingToolbar = () => {
       : resolveSourceIdForTab(tab, selectedSource, sources, chosenScreenId ?? null);
     if (!sourceId) {
       discardWaylandPortalCapture();
-      window.screenforge.systemWarning(tab === 'window' ? t('chooseWindow') : t('noDisplaySource'));
+      window.forture.systemWarning(tab === 'window' ? t('chooseWindow') : t('noDisplaySource'));
       return;
     }
 
@@ -1163,12 +1191,12 @@ export const FloatingToolbar = () => {
           if (helperShareRef.current) {
             // The main process records the picked screen through the capture helper.
             captureSourceRef.current = { kind: tab, displaySurface: 'monitor' };
-            await window.screenforge.startRecording(sourceId, cropArea, {
-              excludeWindowTitles,
+            await window.forture.startRecording(sourceId, cropArea, {
+              excludeWindowTitles: excludedWindowTitles,
             });
           } else {
             const rendererCaptureStartTime = await startWaylandRecorder();
-            await window.screenforge.startRecording(sourceId, cropArea, {
+            await window.forture.startRecording(sourceId, cropArea, {
               rendererCapture: true,
               rendererCaptureStartTime,
             });
@@ -1178,8 +1206,8 @@ export const FloatingToolbar = () => {
           throw err;
         }
       } else {
-        await window.screenforge.startRecording(sourceId, cropArea, {
-          excludeWindowTitles,
+        await window.forture.startRecording(sourceId, cropArea, {
+          excludeWindowTitles: excludedWindowTitles,
         });
       }
     } catch (err) {
@@ -1193,7 +1221,7 @@ export const FloatingToolbar = () => {
       setCountdown(3);
       // Ending the share while it started is the user's choice, not an error.
       if (!shareEndedDuringStartRef.current) {
-        window.screenforge.systemWarning(getErrorMessage(err));
+        window.forture.systemWarning(getErrorMessage(err));
       }
       shareEndedDuringStartRef.current = false;
       return;
@@ -1219,7 +1247,7 @@ export const FloatingToolbar = () => {
     localStorage.setItem('sf:recording-start', Date.now().toString());
     // On Linux: hides the toolbar window so it doesn't appear in the recording.
     // Main process replaces it with a system tray icon + F9 shortcut to stop.
-    window.screenforge.hideToolbar();
+    window.forture.hideToolbar();
 
     // Mic level visualisation is unused during recording — stop the RAF/FFT loop.
     stopAnalyserLoop();
@@ -1228,7 +1256,7 @@ export const FloatingToolbar = () => {
     if (micEnabled && micStreamRef.current) {
       let queue: RecorderChunkQueue | null = null;
       try {
-        const sessionId = await window.screenforge.beginRecordingStream('microphone');
+        const sessionId = await window.forture.beginRecordingStream('microphone');
         queue = createRecorderChunkQueue(sessionId, 'Microphone');
         audioCaptureQueueRef.current = queue;
         const recorder = new MediaRecorder(micStreamRef.current);
@@ -1244,7 +1272,7 @@ export const FloatingToolbar = () => {
             void queue
               ?.abort()
               .catch((error) => console.error('[audio] stream abort failed:', error));
-            window.screenforge.systemWarning(t('captureFailed', { ns: 'screenshot' }));
+            window.forture.systemWarning(t('captureFailed', { ns: 'screenshot' }));
           }
         };
         mediaRecorderRef.current = recorder;
@@ -1255,14 +1283,14 @@ export const FloatingToolbar = () => {
         microphoneStartedAtRef.current = null;
         await queue?.abort().catch(() => undefined);
         console.error('[audio] could not start disk-backed recording:', error);
-        window.screenforge.systemWarning(getErrorMessage(error));
+        window.forture.systemWarning(getErrorMessage(error));
       }
     }
 
     if (cameraEnabled && cameraStreamRef.current) {
       let queue: RecorderChunkQueue | null = null;
       try {
-        const sessionId = await window.screenforge.beginRecordingStream('camera');
+        const sessionId = await window.forture.beginRecordingStream('camera');
         queue = createRecorderChunkQueue(sessionId, 'Camera');
         cameraCaptureQueueRef.current = queue;
         const recorder = new MediaRecorder(cameraStreamRef.current, chooseCameraRecorderOptions());
@@ -1278,7 +1306,7 @@ export const FloatingToolbar = () => {
             void queue
               ?.abort()
               .catch((error) => console.error('[camera] stream abort failed:', error));
-            window.screenforge.systemWarning(t('cameraCaptureFailed'));
+            window.forture.systemWarning(t('cameraCaptureFailed'));
           }
         };
         cameraRecorderRef.current = recorder;
@@ -1287,7 +1315,7 @@ export const FloatingToolbar = () => {
         cameraCaptureQueueRef.current = null;
         await queue?.abort().catch(() => undefined);
         console.error('[camera] could not start disk-backed recording:', error);
-        window.screenforge.systemWarning(t('cameraCaptureFailed'));
+        window.forture.systemWarning(t('cameraCaptureFailed'));
       }
     }
 
@@ -1295,7 +1323,7 @@ export const FloatingToolbar = () => {
       sourceLostDuringStartRef.current = false;
       shareEndedDuringStartRef.current = false;
       recordStateRef.current = 'idle';
-      window.screenforge.systemWarning(t('recordingDisplayRemoved'));
+      window.forture.systemWarning(t('recordingDisplayRemoved'));
       void handleStop();
     } else if (shareEndedDuringStartRef.current) {
       // The share was ended from the system while the capture started: keep what was captured.
@@ -1307,19 +1335,19 @@ export const FloatingToolbar = () => {
 
   async function takePhoto(request: ScreenshotCaptureRequest) {
     try {
-      const outcome = await window.screenforge.captureScreenshot(request);
+      const outcome = await window.forture.captureScreenshot(request);
       // Wayland: the share dialog was closed without a pick. Nothing to warn about.
       if (outcome === 'cancelled') {
         return;
       }
       trackEvent('screenshot_taken', { kind: request.kind });
     } catch (err) {
-      window.screenforge.writeDiagnosticLog('toolbar.screenshot.failed', {
+      window.forture.writeDiagnosticLog('toolbar.screenshot.failed', {
         kind: request.kind,
         message: getErrorMessage(err),
       });
       trackEvent('screenshot_failed', { source: request.kind });
-      window.screenforge.systemWarning(t('captureFailed', { ns: 'screenshot' }));
+      window.forture.systemWarning(t('captureFailed', { ns: 'screenshot' }));
     }
   }
 
@@ -1347,7 +1375,7 @@ export const FloatingToolbar = () => {
     const chosenScreenId = await resolveScreenSourceIdForDisplay(displayId);
     if (chosenScreenId === null) {
       logToolbarDiagnostic('toolbar.display.unavailable', { displayId });
-      window.screenforge.systemWarning(t('displayUnavailable'));
+      window.forture.systemWarning(t('displayUnavailable'));
       return;
     }
     await takePhoto({
@@ -1362,7 +1390,7 @@ export const FloatingToolbar = () => {
     // Wayland: the main process asks for the screen in the share dialog first, then the area is
     // drawn on a still of it (as the screenshot shortcut does there).
     if (captureBackendRef.current === 'wayland-portal') {
-      void window.screenforge.takeScreenshot();
+      void window.forture.takeScreenshot();
       return;
     }
     setTab('area');
@@ -1374,7 +1402,7 @@ export const FloatingToolbar = () => {
       setTab('display');
       return;
     }
-    const area = await window.screenforge.openAreaSelector('screenshot', displayId ?? null);
+    const area = await window.forture.openAreaSelector('screenshot', displayId ?? null);
     if (!area) {
       setTab('display');
       return;
@@ -1402,7 +1430,7 @@ export const FloatingToolbar = () => {
     setPreparingRecordings((n) => n + 1);
     try {
       try {
-        setIsAppendMode(await window.screenforge.getAppendMode());
+        setIsAppendMode(await window.forture.getAppendMode());
       } catch {
         setIsAppendMode(false);
       }
@@ -1420,7 +1448,7 @@ export const FloatingToolbar = () => {
         area =
           displayId === null
             ? null
-            : await window.screenforge.openAreaSelector('record', displayId ?? null);
+            : await window.forture.openAreaSelector('record', displayId ?? null);
       }
       if (!area) {
         setTab('display');
@@ -1457,7 +1485,7 @@ export const FloatingToolbar = () => {
     setPreparingRecordings((n) => n + 1);
     try {
       try {
-        setIsAppendMode(await window.screenforge.getAppendMode());
+        setIsAppendMode(await window.forture.getAppendMode());
       } catch {
         setIsAppendMode(false);
       }
@@ -1508,14 +1536,14 @@ export const FloatingToolbar = () => {
 
   function handlePause() {
     if (recordState === 'recording') {
-      window.screenforge.pauseRecording();
+      window.forture.pauseRecording();
       pauseMediaRecorder(mediaRecorderRef.current, 'audio');
       pauseMediaRecorder(cameraRecorderRef.current, 'camera');
       pauseMediaRecorder(screenRecorderRef.current, 'screen');
       setRecordState('paused');
       trackEvent('recording_paused', { elapsed_seconds: elapsed });
     } else {
-      window.screenforge.resumeRecording();
+      window.forture.resumeRecording();
       resumeMediaRecorder(mediaRecorderRef.current, 'audio');
       resumeMediaRecorder(cameraRecorderRef.current, 'camera');
       resumeMediaRecorder(screenRecorderRef.current, 'screen');
@@ -1563,12 +1591,12 @@ export const FloatingToolbar = () => {
     discardWaylandPortalCapture();
 
     try {
-      await window.screenforge.discardRecording();
+      await window.forture.discardRecording();
     } catch (err) {
       console.error('[recording] discard failed:', err);
     }
 
-    await window.screenforge.clearAppendMode().catch(() => undefined);
+    await window.forture.clearAppendMode().catch(() => undefined);
     setIsAppendMode(false);
 
     if (micEnabled && micStreamRef.current) {
@@ -1599,12 +1627,12 @@ export const FloatingToolbar = () => {
     setIsSavingRecording(true);
 
     if (teleprompterOpen) {
-      window.screenforge.closeTeleprompter();
+      window.forture.closeTeleprompter();
     }
 
-    window.screenforge.closeSceneOverlay();
-    window.screenforge.recordingProcessing();
-    window.screenforge.closeCameraPreview();
+    window.forture.closeSceneOverlay();
+    window.forture.recordingProcessing();
+    window.forture.closeCameraPreview();
     logToolbarDiagnostic('toolbar.recording.processing-emitted');
 
     try {
@@ -1660,7 +1688,7 @@ export const FloatingToolbar = () => {
         logToolbarDiagnostic('toolbar.recording.camera-stop-failed', {
           message: getErrorMessage(cameraResult.reason),
         });
-        window.screenforge.systemWarning(t('cameraCaptureFailed'));
+        window.forture.systemWarning(t('cameraCaptureFailed'));
       }
 
       const finalPath = filePath;
@@ -1668,7 +1696,7 @@ export const FloatingToolbar = () => {
       if (sourceHasEmbeddedAudio) {
         try {
           systemAudioPath = await withTimeout(
-            window.screenforge.extractAudioTrack(filePath),
+            window.forture.extractAudioTrack(filePath),
             'System audio extraction',
             AUDIO_MERGE_TIMEOUT_MS,
           );
@@ -1695,7 +1723,7 @@ export const FloatingToolbar = () => {
         has_camera: Boolean(cameraPath),
         is_append: isAppendMode,
       });
-      window.screenforge.recordingFinished({
+      window.forture.recordingFinished({
         filePath: finalPath,
         mouseData: mouseData as CursorEvent[],
         duration,
@@ -1721,11 +1749,11 @@ export const FloatingToolbar = () => {
         has_camera: cameraEnabled,
         is_append: isAppendMode,
       });
-      window.screenforge.recordingFailed(message);
+      window.forture.recordingFailed(message);
     } finally {
       stopInProgressRef.current = false;
       setIsSavingRecording(false);
-      await window.screenforge.clearAppendMode().catch(() => undefined);
+      await window.forture.clearAppendMode().catch(() => undefined);
       setIsAppendMode(false);
       if (micEnabled && micStreamRef.current) {
         startAnalyserLoop(micStreamRef.current);
@@ -1834,7 +1862,7 @@ export const FloatingToolbar = () => {
     setScreenTrack(null);
     if (helperShareRef.current) {
       helperShareRef.current = false;
-      void window.screenforge.endShare().catch(() => undefined);
+      void window.forture.endShare().catch(() => undefined);
     }
   }
 
@@ -1851,7 +1879,7 @@ export const FloatingToolbar = () => {
       // Closing the dialog without a pick is a choice, not an error.
       if (!(err instanceof DOMException && err.name === 'NotAllowedError')) {
         console.error('[recording] share dialog failed:', err);
-        window.screenforge.systemWarning(getErrorMessage(err));
+        window.forture.systemWarning(getErrorMessage(err));
       }
       logToolbarDiagnostic('toolbar.recording.share-not-picked', {
         kind,
@@ -1873,14 +1901,14 @@ export const FloatingToolbar = () => {
     try {
       const stream = screenStreamRef.current;
       if (helperShareRef.current) {
-        const still = await window.screenforge.screenStill();
-        const area = await window.screenforge.selectAreaOnStill(still);
+        const still = await window.forture.screenStill();
+        const area = await window.forture.selectAreaOnStill(still);
         // The share may have been ended from the system indicator while the area was drawn.
         if (area && helperShareRef.current) {
           return area;
         }
       } else if (stream) {
-        const area = await window.screenforge.selectAreaOnStill(await grabStreamStill(stream));
+        const area = await window.forture.selectAreaOnStill(await grabStreamStill(stream));
         // The share may have been ended from the system indicator while the area was drawn.
         const stillShared =
           screenStreamRef.current === stream &&
@@ -1896,7 +1924,7 @@ export const FloatingToolbar = () => {
         helperShareRef.current ||
         screenStreamRef.current?.getVideoTracks().some((track) => track.readyState === 'live');
       if (shared) {
-        window.screenforge.systemWarning(getErrorMessage(err));
+        window.forture.systemWarning(getErrorMessage(err));
       }
     }
     stopWaylandStream();
@@ -1907,7 +1935,7 @@ export const FloatingToolbar = () => {
     if (kind === 'screen') {
       // The capture helper shares the screen without the system pointer, so the editor's drawn
       // cursor is the only one; Chromium's share below always paints the pointer in.
-      const pick = await window.screenforge.pickScreen();
+      const pick = await window.forture.pickScreen();
       if (pick === 'picked') {
         helperShareRef.current = true;
         return;
@@ -1917,7 +1945,7 @@ export const FloatingToolbar = () => {
       }
     }
     // Stored before the share request below reads it.
-    await window.screenforge.setShareKind(kind);
+    await window.forture.setShareKind(kind);
     const stream = await navigator.mediaDevices.getDisplayMedia({
       audio: false,
       video: { frameRate: { ideal: 60, max: 60 } },
@@ -1935,7 +1963,7 @@ export const FloatingToolbar = () => {
     if (!stream) {
       throw new Error('Nothing was picked to record.');
     }
-    const sessionId = await window.screenforge.beginRecordingStream('screen');
+    const sessionId = await window.forture.beginRecordingStream('screen');
     const queue = createRecorderChunkQueue(sessionId, 'Screen');
     screenCaptureQueueRef.current = queue;
     const [videoTrack] = stream.getVideoTracks();
@@ -1964,7 +1992,7 @@ export const FloatingToolbar = () => {
     recorder.ondataavailable = (e) => {
       if (e.data.size > 0 && !queue.append(e.data)) {
         recorder.ondataavailable = null;
-        window.screenforge.systemWarning(t('captureFailed', { ns: 'screenshot' }));
+        window.forture.systemWarning(t('captureFailed', { ns: 'screenshot' }));
         void queue.abort().finally(() => handleStop());
       }
     };
@@ -2035,22 +2063,22 @@ export const FloatingToolbar = () => {
   }
 
   async function stopVideoRecording(): Promise<
-    Awaited<ReturnType<typeof window.screenforge.stopRecording>>
+    Awaited<ReturnType<typeof window.forture.stopRecording>>
   > {
     if (captureBackendRef.current === 'wayland-portal') {
       if (!screenRecorderRef.current) {
         // Recorded through the capture helper: the share is let go only once the main process
         // has finished the file.
         try {
-          return await window.screenforge.stopRecording();
+          return await window.forture.stopRecording();
         } finally {
           stopWaylandStream();
         }
       }
       const rendererCapture = await stopWaylandPortalCapture();
-      return window.screenforge.stopRecording(rendererCapture ?? undefined);
+      return window.forture.stopRecording(rendererCapture ?? undefined);
     }
-    return window.screenforge.stopRecording();
+    return window.forture.stopRecording();
   }
 
   async function stopMicRecording(): Promise<string | null> {
@@ -2058,8 +2086,8 @@ export const FloatingToolbar = () => {
     const queue = audioCaptureQueueRef.current;
     if (!recorder || recorder.state === 'inactive') {
       audioCaptureQueueRef.current = null;
-      await queue?.abort().catch(() => undefined);
-      return null;
+      // A recorder stops by itself when its device goes away: keep what it captured.
+      return recorder && queue ? queue.finish().catch(() => null) : null;
     }
 
     return new Promise<string | null>((resolve) => {
@@ -2092,8 +2120,7 @@ export const FloatingToolbar = () => {
     const queue = cameraCaptureQueueRef.current;
     if (!recorder || recorder.state === 'inactive') {
       cameraCaptureQueueRef.current = null;
-      await queue?.abort().catch(() => undefined);
-      return null;
+      return recorder && queue ? queue.finish().catch(() => null) : null;
     }
 
     return new Promise<string | null>((resolve) => {
@@ -2140,7 +2167,7 @@ export const FloatingToolbar = () => {
     }
 
     toolbarInteractiveRef.current = interactive;
-    window.screenforge.setToolbarMouseInteractivity(interactive);
+    window.forture.setToolbarMouseInteractivity(interactive);
   }, []);
 
   useEffect(() => {
@@ -2204,7 +2231,7 @@ export const FloatingToolbar = () => {
         return;
       }
       lastSent = key;
-      window.screenforge.setToolbarShape(rects);
+      window.forture.setToolbarShape(rects);
     };
 
     // Poll: framer-motion transforms and layout animations move the toolbar
@@ -2250,7 +2277,7 @@ export const FloatingToolbar = () => {
         const key = `${size.width}x${size.height}`;
         if (key !== lastSent) {
           lastSent = key;
-          window.screenforge.setToolbarSize(size);
+          window.forture.setToolbarSize(size);
         }
       }
       frame = requestAnimationFrame(measure);
@@ -2347,7 +2374,7 @@ export const FloatingToolbar = () => {
         </div>
         <div
           ref={toolbarRootRef}
-          className="relative h-[60px] overflow-hidden rounded-full border border-sf-border-lt bg-[#111113]/90 shadow-2xl"
+          className="relative h-[60px] overflow-hidden rounded-full border border-sf-border-lt bg-[#0f121b]/90 shadow-2xl"
           style={{ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}
         >
           <div className="flex h-full w-max items-center px-4">
@@ -2390,7 +2417,8 @@ export const FloatingToolbar = () => {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        onClick={() => window.screenforge.minimizeToDock()}
+                        onClick={() => window.forture.minimizeToDock()}
+                        aria-label={t('minimizeToDock')}
                         className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary`}
                       >
                         <IconX size={15} />
@@ -2411,8 +2439,9 @@ export const FloatingToolbar = () => {
                           if (sceneOverlayOpen) {
                             localStorage.setItem('sf:open-scene-modal', Date.now().toString());
                           }
-                          window.screenforge.showMain();
+                          window.forture.showMain();
                         }}
+                        aria-label={t('home')}
                         className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary`}
                       >
                         <IconHome size={15} />
@@ -2455,7 +2484,7 @@ export const FloatingToolbar = () => {
                               <motion.span
                                 layoutId="capture-mode-pill"
                                 transition={modeSpring}
-                                className="absolute inset-0 rounded-full bg-[#1e1e22] shadow-sm"
+                                className="absolute inset-0 rounded-full bg-[#1a1f2e] shadow-sm"
                               />
                             )}
                             <span className="relative z-10 flex">
@@ -2534,10 +2563,10 @@ export const FloatingToolbar = () => {
                           if (open) {
                             setSources([]);
                             setSourcesLoading(true);
-                            window.screenforge.getSources().then((s) => {
-                              setSources(s);
-                              setSourcesLoading(false);
-                            });
+                            withTimeout(window.forture.getSources(), 'Window list', 10_000)
+                              .then(setSources)
+                              .catch((error) => console.error('[sources] list failed:', error))
+                              .finally(() => setSourcesLoading(false));
                           } else {
                             setSourcesLoading(false);
                           }
@@ -2597,7 +2626,7 @@ export const FloatingToolbar = () => {
                                   focusDesktopSourceWindow(src);
                                 }}
                                 className={
-                                  selectedSource?.id === src.id ? 'bg-[#17171c] font-medium' : ''
+                                  selectedSource?.id === src.id ? 'bg-[#151a27] font-medium' : ''
                                 }
                               >
                                 {src.appIcon && (
@@ -2763,9 +2792,10 @@ export const FloatingToolbar = () => {
                                     void handleCameraToggle();
                                   }}
                                   disabled={cameraLocked || cameraLoading}
+                                  aria-label={cameraEnabled ? t('cameraOff') : t('cameraOn')}
                                   className={`${toolbarButtonCls} cursor-pointer rounded-full transition-colors ${
                                     cameraEnabled
-                                      ? 'bg-[#1e1e22] text-sf-primary'
+                                      ? 'bg-[#1a1f2e] text-sf-primary'
                                       : 'text-sf-secondary hover:text-sf-primary'
                                   }`}
                                 >
@@ -2806,7 +2836,7 @@ export const FloatingToolbar = () => {
                                       disabled={
                                         cameraLocked || cameraLoading || cameraDevices.length === 0
                                       }
-                                      className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1e1e22] hover:text-sf-primary`}
+                                      className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1a1f2e] hover:text-sf-primary`}
                                     >
                                       <ChevronDown className="size-3.5" strokeWidth={2.25} />
                                     </Button>
@@ -2872,7 +2902,7 @@ export const FloatingToolbar = () => {
                                     variant="ghost"
                                     size="icon-sm"
                                     aria-label={t('moreOptions')}
-                                    className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary ${moreMenuOpen ? 'bg-[#1e1e22] text-sf-primary' : ''}`}
+                                    className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary ${moreMenuOpen ? 'bg-[#1a1f2e] text-sf-primary' : ''}`}
                                   >
                                     <IconMoreVertical size={16} />
                                   </Button>
@@ -2893,7 +2923,7 @@ export const FloatingToolbar = () => {
                                 className="gap-2.5"
                                 onSelect={() => {
                                   const opening = !teleprompterOpen;
-                                  window.screenforge.toggleTeleprompter();
+                                  window.forture.toggleTeleprompter();
                                   setTeleprompterOpen(opening);
                                   if (opening) {
                                     teleprompterLoadingRef.current = true;
@@ -2997,7 +3027,7 @@ export const FloatingToolbar = () => {
                           <motion.span
                             key={captureMode}
                             className={`relative z-10 flex ${
-                              captureMode === 'photo' ? 'text-[#111113]' : 'text-white'
+                              captureMode === 'photo' ? 'text-[#0f121b]' : 'text-white'
                             }`}
                             initial={{ opacity: 0, scale: 0.5, rotate: -45, filter: 'blur(3px)' }}
                             animate={{

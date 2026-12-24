@@ -119,7 +119,7 @@ export const KeyboardWidget = () => {
               </div>
 
               {/* Background */}
-              <div className="flex flex-col gap-4 border-t border-[#161515] pt-4">
+              <div className="flex flex-col gap-4 border-t border-[#131724] pt-4">
                 <div className={WIDGET_SECTION_HEADING_CLASS}>{t('background')}</div>
                 <ToggleGroup
                   type="single"

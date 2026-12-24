@@ -23,6 +23,8 @@ import {
   SearchAddIcon,
   Cursor01Icon,
   Delete02Icon,
+  PreviousIcon,
+  NextIcon,
   ViewIcon,
   FolderOpenIcon,
   Home03Icon,
@@ -77,7 +79,6 @@ import {
   Film02Icon,
   QuotesIcon,
   Note01Icon,
-  FavouriteIcon,
   Megaphone01Icon,
   ChatFeedbackIcon,
   Settings01Icon,
@@ -91,7 +92,6 @@ import {
   MusicThreeIcon,
   Timer02Icon,
   Layers01Icon,
-  Coffee01Icon,
   ArrowUpRight01Icon,
   SquareIcon,
   HighlighterIcon,
@@ -160,6 +160,8 @@ export const IconPlus = createIcon(Add01Icon, 'IconPlus');
 export const IconPointer = createIcon(Cursor01Icon, 'IconPointer');
 export const IconScissors = createIcon(ScissorIcon, 'IconScissors');
 export const IconTrash = createIcon(Delete02Icon, 'IconTrash');
+export const IconTrimStart = createIcon(PreviousIcon, 'IconTrimStart');
+export const IconTrimEnd = createIcon(NextIcon, 'IconTrimEnd');
 export const IconUpload = createIcon(Upload01Icon, 'IconUpload');
 export const IconVideo = createIcon(Video01Icon, 'IconVideo');
 export const IconVideoOff = createIcon(VideoOffIcon, 'IconVideoOff');
@@ -192,7 +194,6 @@ export const IconAlignBottom = createIcon(AlignBottomIcon, 'IconAlignBottom');
 export const IconFilm = createIcon(Film02Icon, 'IconFilm');
 export const IconQuote = createIcon(QuotesIcon, 'IconQuote');
 export const IconNote = createIcon(Note01Icon, 'IconNote');
-export const IconHeart = createIcon(FavouriteIcon, 'IconHeart');
 export const IconMegaphone = createIcon(Megaphone01Icon, 'IconMegaphone');
 export const IconChatFeedback = createIcon(ChatFeedbackIcon, 'IconChatFeedback');
 export const IconSettings = createIcon(Settings01Icon, 'IconSettings');
@@ -208,7 +209,6 @@ export const IconFileMusic = createIcon(FileMusicIcon, 'IconFileMusic');
 export const IconMusic3 = createIcon(MusicThreeIcon, 'IconMusic3');
 export const IconTimer = createIcon(Timer02Icon, 'IconTimer');
 export const IconLayers = createIcon(Layers01Icon, 'IconLayers');
-export const IconCoffee = createIcon(Coffee01Icon, 'IconCoffee');
 export const IconArrowUpRight = createIcon(ArrowUpRight01Icon, 'IconArrowUpRight');
 export const IconSquare = createIcon(SquareIcon, 'IconSquare');
 export const IconHighlighter = createIcon(HighlighterIcon, 'IconHighlighter');

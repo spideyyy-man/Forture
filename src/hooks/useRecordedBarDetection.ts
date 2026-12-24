@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from 'src/store';
-import { createScreenforgeFileUrl } from 'src/lib/screenforge-url';
+import { createFortureFileUrl } from 'src/lib/forture-url';
 import { detectRecordedToolbar, toolbarSampleTimes } from 'src/lib/window-bar';
 import { knownBrowserOf } from 'src/lib/recording/captureSource';
 import {
@@ -88,7 +88,7 @@ export const useRecordedBarDetection = () => {
 
     void (async (): Promise<void> => {
       const sampled = await sampleVideoFrames(
-        createScreenforgeFileUrl(filePath),
+        createFortureFileUrl(filePath),
         toolbarSampleTimes(recordingResult.duration, SAMPLE_COUNT),
       ).catch((): null => null);
       if (cancelled) {

@@ -6,6 +6,8 @@
   "undo": "Deshacer",
   "redo": "Rehacer",
   "splitAtPlayhead": "Dividir en el cabezal",
+  "trimStart": "Recortar el inicio hasta el cabezal",
+  "trimEnd": "Recortar el final desde el cabezal",
   "deleteSelected": "Eliminar seleccionado",
   "view": "Vista",
   "toggleFocusMode": "Alternar modo enfoque",

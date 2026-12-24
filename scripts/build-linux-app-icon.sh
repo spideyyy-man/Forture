@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$SCRIPT_DIR/.."
 SOURCE_ICON="$ROOT_DIR/src/assets/app-icon.png"
 DEST_DIR="$ROOT_DIR/build/icons"
-DEST_ICON="$DEST_DIR/screenforge.png"
+DEST_ICON="$DEST_DIR/forture.png"
 
 if [ ! -f "$SOURCE_ICON" ]; then
   echo "Source icon not found: $SOURCE_ICON" >&2

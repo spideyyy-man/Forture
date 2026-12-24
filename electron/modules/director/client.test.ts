@@ -9,24 +9,26 @@ const json = (status: number, body: unknown) =>
 
 describe('directorApiBase', () => {
   it('is production Director unless overridden', () => {
-    expect(directorApiBase({})).toBe('https://api.director.screenforge.co/api');
-    expect(directorApiBase({ SCREENFORGE_DIRECTOR_API_URL: 'http://localhost:8000/api/' })).toBe(
+    expect(directorApiBase({})).toBe('https://api.director.forture.invalid/api');
+    expect(directorApiBase({ FORTURE_DIRECTOR_API_URL: 'http://localhost:8000/api/' })).toBe(
       'http://localhost:8000/api',
     );
   });
 
   it('keeps an https override, and plain http only on this computer', () => {
-    const base = (url: string) => directorApiBase({ SCREENFORGE_DIRECTOR_API_URL: url });
+    const base = (url: string) => directorApiBase({ FORTURE_DIRECTOR_API_URL: url });
     expect(base('https://staging.director.test/api/')).toBe('https://staging.director.test/api');
     expect(base('http://127.0.0.1:8000/api')).toBe('http://127.0.0.1:8000/api');
     expect(base('http://[::1]:8000/api')).toBe('http://[::1]:8000/api');
   });
 
   it('falls back to production Director rather than send the token in clear text', () => {
-    const base = (url: string) => directorApiBase({ SCREENFORGE_DIRECTOR_API_URL: url });
-    expect(base('http://director.example.com/api')).toBe('https://api.director.screenforge.co/api');
-    expect(base('not a url')).toBe('https://api.director.screenforge.co/api');
-    expect(base('file:///etc/passwd')).toBe('https://api.director.screenforge.co/api');
+    const base = (url: string) => directorApiBase({ FORTURE_DIRECTOR_API_URL: url });
+    expect(base('http://director.example.com/api')).toBe(
+      'https://api.director.forture.invalid/api',
+    );
+    expect(base('not a url')).toBe('https://api.director.forture.invalid/api');
+    expect(base('file:///etc/passwd')).toBe('https://api.director.forture.invalid/api');
   });
 });
 
@@ -40,13 +42,13 @@ describe('Director client', () => {
     );
     const client = createDirectorClient({ baseUrl: 'https://api.test/api', fetch });
 
-    const issued = await client.createLoginCode('Mohib’s MacBook');
+    const issued = await client.createLoginCode('Dev’s MacBook');
 
     expect(fetch).toHaveBeenCalledWith(
       'https://api.test/api/auth/desktop-login/code',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ deviceName: 'Mohib’s MacBook' }),
+        body: JSON.stringify({ deviceName: 'Dev’s MacBook' }),
       }),
     );
     expect(issued).toEqual({

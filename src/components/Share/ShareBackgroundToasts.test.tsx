@@ -30,7 +30,7 @@ const done: ShareJobState = {
   link: {
     shareId: 's1',
     title: 'Demo',
-    watchUrl: 'https://director.screenforge.co/s/s1',
+    watchUrl: 'https://director.forture.invalid/s/s1',
     expiresAt: null,
     status: 'live',
     sharedAt: null,
@@ -38,7 +38,7 @@ const done: ShareJobState = {
 };
 
 beforeEach(() => {
-  Object.defineProperty(window, 'screenforge', { value: api, writable: true, configurable: true });
+  Object.defineProperty(window, 'forture', { value: api, writable: true, configurable: true });
   api.getShareState.mockResolvedValue({ status: 'idle' });
 });
 
@@ -53,7 +53,7 @@ describe('ShareBackgroundToasts', () => {
     act(() => push(uploading));
     act(() => push(done));
     expect(toast.success).toHaveBeenCalledWith('Share link copied', {
-      description: 'https://director.screenforge.co/s/s1',
+      description: 'https://director.forture.invalid/s/s1',
     });
   });
 

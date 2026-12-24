@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron';
+import { app, BrowserWindow, Menu, nativeImage, nativeTheme, Tray } from 'electron';
 import log from '../../lib/logger';
 import type { RegisteredCaptureShortcuts } from '../../../src/types/index';
 
@@ -63,21 +63,21 @@ function buildIdleMenu(): Electron.Menu {
       ...shortcutLabel(accelerators.screenshot),
     },
     { label: 'Import Video', click: () => actionsRef?.onImportVideo() },
-    { label: 'Open Screenforge', click: showMainWindow },
+    { label: 'Open Forture', click: showMainWindow },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
 }
 
-function buildRecordingMenu(onStop: () => void): Electron.Menu {
+function buildRecordingMenu(onStop: () => void, stopKey?: string): Electron.Menu {
   return Menu.buildFromTemplate([
-    { label: 'Stop Recording (F9)', click: onStop },
+    { label: stopKey ? `Stop Recording (${stopKey})` : 'Stop Recording', click: onStop },
     { type: 'separator' },
     { label: 'New Recording', enabled: false },
     { label: 'Take Screenshot', enabled: false },
-    { label: 'Open Screenforge', enabled: false },
+    { label: 'Open Forture', enabled: false },
     { type: 'separator' },
-    { label: 'Quit Screenforge', click: () => app.quit() },
+    { label: 'Quit Forture', click: () => app.quit() },
   ]);
 }
 
@@ -127,7 +127,14 @@ function withRecordingDot(icon: Electron.NativeImage): Electron.NativeImage {
 }
 
 function loadIcon(): Electron.NativeImage {
-  const icon = nativeImage.createFromPath(trayIconPath);
+  // "-dark" is the white glyph (for dark themes), "-light" the dark one.
+  // Windows and macOS can theme the taskbar apart from apps; the tray follows the system.
+  const darkSystem =
+    nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ?? nativeTheme.shouldUseDarkColors;
+  const themedPath = darkSystem
+    ? trayIconPath
+    : trayIconPath.replace('tray-icon-dark', 'tray-icon-light');
+  const icon = nativeImage.createFromPath(themedPath);
   if (icon.isEmpty()) {
     log.warn('[app-tray] tray icon not found', { trayIconPath });
     return createFallbackIcon();
@@ -160,6 +167,15 @@ function createFallbackIcon(): Electron.NativeImage {
   return nativeImage.createFromBitmap(data, { width: size, height: size });
 }
 
+function refreshTrayIcon(): void {
+  idleIcon = loadIcon();
+  recordingIcon = null;
+  if (process.platform === 'linux' && recordingTimer) {
+    recordingIcon = withRecordingDot(idleIcon);
+  }
+  appTray?.setImage(recordingIcon ?? idleIcon);
+}
+
 export function initAppTray(
   mainWindow: BrowserWindow,
   iconPath: string,
@@ -176,8 +192,9 @@ export function initAppTray(
   try {
     idleIcon = loadIcon();
     appTray = new Tray(idleIcon);
-    appTray.setToolTip('Screenforge');
+    appTray.setToolTip('Forture');
     appTray.setContextMenu(buildIdleMenu());
+    nativeTheme.on('updated', refreshTrayIcon);
     // On macOS left-click doesn't open the context menu automatically.
     appTray.on('click', () => appTray?.popUpContextMenu());
     log.info('[app-tray] menu bar icon created');
@@ -191,6 +208,7 @@ export function destroyAppTray(): void {
     clearInterval(recordingTimer);
     recordingTimer = null;
   }
+  nativeTheme.off('updated', refreshTrayIcon);
   appTray?.destroy();
   appTray = null;
   mainWindowRef = null;
@@ -199,7 +217,11 @@ export function destroyAppTray(): void {
   recordingIcon = null;
 }
 
-export function setAppTrayRecordingState(isRecording: boolean, onStop?: () => void): void {
+export function setAppTrayRecordingState(
+  isRecording: boolean,
+  onStop?: () => void,
+  stopKey?: string,
+): void {
   if (!appTray) {
     return;
   }
@@ -220,14 +242,14 @@ export function setAppTrayRecordingState(isRecording: boolean, onStop?: () => vo
       if (process.platform === 'darwin') {
         appTray?.setTitle(elapsed);
       }
-      appTray?.setToolTip(`Screenforge — Recording ${elapsed}`);
+      appTray?.setToolTip(`Forture — Recording ${elapsed}`);
     };
 
     if (process.platform === 'linux' && idleIcon) {
       recordingIcon ??= withRecordingDot(idleIcon);
       appTray.setImage(recordingIcon);
     }
-    appTray.setContextMenu(buildRecordingMenu(onStop));
+    appTray.setContextMenu(buildRecordingMenu(onStop, stopKey));
     tick();
     recordingTimer = setInterval(tick, 1000);
   } else {
@@ -235,7 +257,7 @@ export function setAppTrayRecordingState(isRecording: boolean, onStop?: () => vo
       appTray?.setImage(idleIcon);
     }
     appTray?.setTitle('');
-    appTray?.setToolTip('Screenforge');
+    appTray?.setToolTip('Forture');
     appTray?.setContextMenu(buildIdleMenu());
   }
 }

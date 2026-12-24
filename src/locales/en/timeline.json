@@ -1,6 +1,13 @@
 {
   "undo": "Undo (Ctrl/Cmd + Z)",
   "redo": "Redo (Ctrl/Cmd + Shift + Z, Ctrl + Y)",
+  "splitLabel": "Split",
+  "trimStartLabel": "Trim start",
+  "trimEndLabel": "Trim end",
+  "deleteLabel": "Delete",
+  "trimStart": "Trim start to playhead (Q)",
+  "trimEnd": "Trim end to playhead (W)",
+  "delete": "Delete selected (Del / Backspace)",
   "split": "Split at playhead (Ctrl/Cmd + B)",
   "play": "Play",
   "pause": "Pause",

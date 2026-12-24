@@ -21,7 +21,7 @@ Always run `pnpm lint` and `pnpm format` after writing code.
 
 ## Architecture
 
-Screenforge is an Electron desktop app for screen recording with automatic zoom/cursor tracking. Video processing runs through a bundled FFmpeg.
+Forture is an Electron desktop app for screen recording with automatic zoom/cursor tracking. Video processing runs through a bundled FFmpeg.
 
 ### Process Split
 
@@ -29,7 +29,7 @@ Screenforge is an Electron desktop app for screen recording with automatic zoom/
 
 **Renderer** (`src/`): React 19 UI, Zustand state, canvas preview, timeline editor.
 
-**Bridge**: `electron/preload.ts` exposes `window.screenforge` API via context bridge. `sandbox: false` is intentional — required for `uiohook-napi` and the native macOS capture binary. All IPC channel names are centralized in `electron/channels.ts`.
+**Bridge**: `electron/preload.ts` exposes `window.forture` API via context bridge. `sandbox: false` is intentional — required for `uiohook-napi` and the native macOS capture binary. All IPC channel names are centralized in `electron/channels.ts`.
 
 ### Module Pattern (Main Process)
 
@@ -38,7 +38,7 @@ Each feature under `electron/modules/` follows the same three-file pattern:
 - `service.ts` — business logic only, no IPC knowledge
 - `bridge.ts` — preload-side API using `createInvokeBridge`, `createSendBridge`, `createSubscription`
 
-These are composed into `window.screenforge` inside `electron/preload.ts` via `contextBridge.exposeInMainWorld`. Always add new channels to `electron/channels.ts` rather than hardcoding strings.
+These are composed into `window.forture` inside `electron/preload.ts` via `contextBridge.exposeInMainWorld`. Always add new channels to `electron/channels.ts` rather than hardcoding strings.
 
 ### State Management
 
@@ -120,7 +120,7 @@ For nested rounded elements use `visual-concentric-radius`: inner radius = outer
 | `src/app.tsx` | App shell + global IPC event listeners |
 | `electron/main.ts` | Window creation, module registration |
 | `electron/channels.ts` | IPC channel name constants |
-| `electron/preload.ts` | contextBridge — exposes window.screenforge |
+| `electron/preload.ts` | contextBridge — exposes window.forture |
 | `electron/lib/ipc-main.ts` | handleChannel, listenChannel helpers |
 | `electron/lib/ipc-renderer.ts` | createInvokeBridge, createSendBridge, createSubscription |
 | `src/components/ProjectPersistenceProvider.tsx` | Save/autosave lifecycle |

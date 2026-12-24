@@ -37,6 +37,8 @@
   "startingIn": "Démarrage dans",
   "micSource": "Source du microphone",
   "cameraSourceLabel": "Source de la caméra : {{label}}",
+  "micDisconnected": "Micro déconnecté. L’écran continue d’être enregistré ; l’audio déjà capturé est conservé.",
+  "cameraDisconnected": "Caméra déconnectée. L’écran continue d’être enregistré ; les images déjà capturées sont conservées.",
   "cameraCaptureFailed": "Échec de la capture de la caméra. Continuation sans piste caméra.",
   "moreOptions": "Plus d'options",
   "teleprompter": "Téléprompteur",
@@ -56,5 +58,8 @@
   "systemAudioUnsupported_macosTooOld": "L'audio système n'est pas enregistré sur cette version de macOS (macOS 13 ou version ultérieure requis). Seul votre micro est enregistré.",
   "systemAudioUnsupported_linux": "L'audio système n'est pas disponible avec la configuration audio Linux actuelle. Seul votre micro sera enregistré.",
   "systemAudioUnsupported_platform": "L'audio système ne peut pas être enregistré sur ce système. Seul votre micro est enregistré.",
-  "recordingDisplayRemoved": "L'écran que vous enregistriez a été déconnecté, l'enregistrement s'est donc arrêté. Tout ce qui précède a été conservé."
+  "recordingDisplayRemoved": "L'écran que vous enregistriez a été déconnecté, l'enregistrement s'est donc arrêté. Tout ce qui précède a été conservé.",
+  "lowDisk": "Moins de 2 Go d’espace disque. Arrêtez bientôt ou libérez de la place.",
+  "lowBattery": "Batterie faible. Branchez le chargeur pour ne pas perdre l’enregistrement.",
+  "silentMic": "Aucun son du micro pour l’instant. Vérifiez qu’il n’est pas coupé."
 }

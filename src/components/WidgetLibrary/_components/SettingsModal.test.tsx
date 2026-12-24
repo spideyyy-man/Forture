@@ -9,7 +9,7 @@ vi.mock('./DirectorAccountPanel', () => ({
 }));
 
 beforeEach(() => {
-  Object.defineProperty(window, 'screenforge', {
+  Object.defineProperty(window, 'forture', {
     value: {
       getSettings: vi.fn().mockResolvedValue({
         profile: { name: '', email: '' },
@@ -58,13 +58,13 @@ describe('SettingsModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() =>
-      expect(window.screenforge.saveSettings).toHaveBeenCalledWith({ earlyUpdates: true }),
+      expect(window.forture.saveSettings).toHaveBeenCalledWith({ earlyUpdates: true }),
     );
-    await waitFor(() => expect(window.screenforge.checkForUpdatesNow).toHaveBeenCalled());
+    await waitFor(() => expect(window.forture.checkForUpdatesNow).toHaveBeenCalled());
   });
 
   it('shows early updates as saved', async () => {
-    vi.mocked(window.screenforge.getSettings).mockResolvedValue({
+    vi.mocked(window.forture.getSettings).mockResolvedValue({
       profile: { name: '', email: '' },
       language: 'en',
       telemetryEnabled: true,

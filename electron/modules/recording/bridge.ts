@@ -7,6 +7,7 @@ import {
 } from '../../lib/ipc-renderer';
 import type {
   AreaCrop,
+  AudioTrackPart,
   CaptureBackend,
   ConcatRecordingsOptions,
   CursorEvent,
@@ -19,6 +20,7 @@ import type {
 } from '../../../src/types/index';
 
 export const recordingBridge = {
+  getFreeDiskBytes: createInvokeBridge<[], number | null>(CH.recording.FREE_DISK),
   startRecording: createInvokeBridge<
     [
       string,
@@ -82,6 +84,7 @@ export const recordingBridge = {
   activateAppendMode: createSendBridge<[]>(CH.recording.ACTIVATE_APPEND_MODE),
   getAppendMode: createInvokeBridge<[], boolean>(CH.recording.GET_APPEND_MODE),
   clearAppendMode: createInvokeBridge<[], void>(CH.recording.CLEAR_APPEND_MODE),
+  concatAudioTracks: createInvokeBridge<[AudioTrackPart[]], string>(CH.recording.CONCAT_AUDIO),
   concatRecordings: createInvokeBridge<[string, string, ConcatRecordingsOptions?], string>(
     CH.recording.CONCAT,
   ),

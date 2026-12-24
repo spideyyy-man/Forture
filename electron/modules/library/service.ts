@@ -58,8 +58,8 @@ async function persistProjectAsset(
   kind: ManagedAssetKind,
   sourcePath: string | undefined,
 ): Promise<string | undefined> {
+  // Keep the managed file: removing a track is undoable. deleteProject reclaims it.
   if (!sourcePath) {
-    await removeManagedAssetVariants(projectId, kind);
     return undefined;
   }
 
@@ -91,12 +91,19 @@ export async function getProjects(): Promise<SavedProject[]> {
   try {
     const files = await fs.readdir(dir);
     const jsonFiles = files.filter((f) => f.endsWith('.json'));
-    const projects = await Promise.all(
+    const loaded = await Promise.all(
       jsonFiles.map(async (f) => {
-        const raw = await fs.readFile(path.join(dir, f), 'utf8');
-        return normalizeSavedProject(JSON.parse(raw) as StoredProjectLike);
+        // One unreadable project must not hide the rest of the library.
+        try {
+          const raw = await fs.readFile(path.join(dir, f), 'utf8');
+          return normalizeSavedProject(JSON.parse(raw) as StoredProjectLike);
+        } catch (error) {
+          console.error(`[library] skipped unreadable project ${f}:`, error);
+          return null;
+        }
       }),
     );
+    const projects = loaded.filter((project) => project !== null);
     return projects.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   } catch {
     return [];
@@ -136,7 +143,10 @@ export async function saveProject(project: SavedProject): Promise<SavedProject> 
     },
   });
 
-  await fs.writeFile(filePath, JSON.stringify(persisted), 'utf8');
+  // Write then rename, so a crash mid-save leaves the previous project intact.
+  const tempPath = `${filePath}.tmp`;
+  await fs.writeFile(tempPath, JSON.stringify(persisted), 'utf8');
+  await fs.rename(tempPath, filePath);
 
   return persisted;
 }

@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { RecordingStreamManager, type RecordingStreamKind } from './stream-writer';
 import { waitForSuccessfulExit } from './process-exit';
 import type {
+  AudioTrackPart,
   AreaCrop,
   CursorEvent,
   CursorType,
@@ -18,7 +19,11 @@ import type {
   SelectedArea,
   SystemAudioSupport,
 } from '../../../src/types/index';
-import { buildExtractAudioArgs, buildMergeAudioArgs } from '../../../src/lib/recording/audioMerge';
+import {
+  buildConcatAudioTrackArgs,
+  buildExtractAudioArgs,
+  buildMergeAudioArgs,
+} from '../../../src/lib/recording/audioMerge';
 import { summarizeCursorEvents } from '../../../src/lib/recording/cursorTiming';
 import {
   computeActiveDurationMs,
@@ -91,7 +96,7 @@ import {
   toCategorizedKeyboardEvent,
 } from './input-events';
 
-// ── Screenforge window exclusion ──────────────────────────────────────────────
+// ── Forture window exclusion ──────────────────────────────────────────────
 
 type Rectangle = { x: number; y: number; width: number; height: number };
 type BoundsProvider = () => Rectangle[];
@@ -106,7 +111,7 @@ function isPointInRect(px: number, py: number, rect: Rectangle): boolean {
   return px >= rect.x && px <= rect.x + rect.width && py >= rect.y && py <= rect.y + rect.height;
 }
 
-function isOnScreenforgeWindow(x: number, y: number): boolean {
+function isOnFortureWindow(x: number, y: number): boolean {
   if (!excludedBoundsProvider) {
     return false;
   }
@@ -176,7 +181,7 @@ let appendMode = false;
 // competing CGEventTap / SetWindowsHookEx handlers at OS level, causing
 // system-wide input stalls. A file lock prevents the second instance from
 // starting uiohook and allows it to degrade gracefully.
-const UIOHOOK_LOCK_PATH = path.join(os.tmpdir(), 'screenforge-uiohook.lock');
+const UIOHOOK_LOCK_PATH = path.join(os.tmpdir(), 'forture-uiohook.lock');
 let uiohookLockFd: number | null = null;
 
 function acquireUiohookLock(): boolean {
@@ -365,16 +370,16 @@ function getPackagedUiohookDir(resourcesPath: string): string {
 function getNativeHelperPath(): string {
   if (process.platform === 'win32') {
     if (app.isPackaged) {
-      return path.join(process.resourcesPath, 'ScreenforgeCapture.exe');
+      return path.join(process.resourcesPath, 'FortureCapture.exe');
     }
     // Dev: run `pnpm build:native:windows` first to produce this binary.
-    return path.join(app.getAppPath(), 'native', 'bin', 'win32-x64', 'ScreenforgeCapture.exe');
+    return path.join(app.getAppPath(), 'native', 'bin', 'win32-x64', 'FortureCapture.exe');
   }
   if (app.isPackaged) {
-    return path.join(process.resourcesPath, 'ScreenforgeCapture');
+    return path.join(process.resourcesPath, 'FortureCapture');
   }
   // Dev: run `pnpm build:native:macos` first to produce this binary.
-  return path.join(app.getAppPath(), 'native', 'bin', 'ScreenforgeCapture');
+  return path.join(app.getAppPath(), 'native', 'bin', 'FortureCapture');
 }
 
 export function setToolbarWindowTitle(title: string): void {
@@ -545,7 +550,7 @@ function buildCaptureArgs(
  * MediaRecorder output has no audio (mic is a separate track merged later).
  */
 async function finalizeRendererCapture(webmPath: string): Promise<string> {
-  const outPath = createTempPath('screenforge-wayland', 'mp4');
+  const outPath = createTempPath('forture-wayland', 'mp4');
   const args = buildWaylandTranscodeArgs(webmPath, outPath);
 
   log.info('[recording:wayland] transcoding renderer capture', { webmPath, outPath });
@@ -593,7 +598,7 @@ function waitForChildClose(proc: ChildProcess, timeoutMs: number): Promise<boole
  * monitor or this FFmpeg build does not support Pulse input.
  */
 async function startWaylandSystemAudioCapture(monitorSource: string): Promise<boolean> {
-  const outPath = createTempPath('screenforge-wayland-system-audio', 'flac');
+  const outPath = createTempPath('forture-wayland-system-audio', 'flac');
   try {
     const bin = await getFFmpegPath();
     const proc = spawn(bin, buildWaylandSystemAudioCaptureArgs(monitorSource, outPath), {
@@ -706,7 +711,7 @@ async function mergeWaylandSystemAudioIntoVideo(
       log.warn('[recording:wayland-audio] no active audio interval; keeping video-only output');
       return videoPath;
     }
-    trimmedPath = createTempPath('screenforge-wayland-system-audio-trimmed', 'flac');
+    trimmedPath = createTempPath('forture-wayland-system-audio-trimmed', 'flac');
     await runFFmpeg(
       buildWaylandSystemAudioTrimArgs(capture.path, trimmedPath, activeWindow),
       trimmedPath,
@@ -780,12 +785,12 @@ function recordCursorEvent(event: Omit<CursorEvent, 'timestamp'>): void {
     return;
   }
 
-  // Drop clicks and scrolls that land on Screenforge's own overlay windows.
+  // Drop clicks and scrolls that land on Forture's own overlay windows.
   if (
     (event.type === 'mousedown' || event.type === 'mouseup' || event.type === 'scroll') &&
     typeof event.x === 'number' &&
     typeof event.y === 'number' &&
-    isOnScreenforgeWindow(event.x, event.y)
+    isOnFortureWindow(event.x, event.y)
   ) {
     return;
   }
@@ -862,7 +867,7 @@ async function startCursorTracking(): Promise<void> {
   // handlers that cause system-wide input stalls.
   if (!acquireUiohookLock()) {
     log.warn(
-      '[recording] uiohook-napi: another Screenforge instance already holds the global cursor hook; skipping uiohook for this recording',
+      '[recording] uiohook-napi: another Forture instance already holds the global cursor hook; skipping uiohook for this recording',
     );
     return;
   }
@@ -1148,12 +1153,12 @@ async function startNativeCapture(
           const nx = normalizedPoint?.x ?? evt.x;
           const ny = normalizedPoint?.y ?? evt.y;
 
-          // Drop clicks and scrolls on Screenforge's own overlay windows.
+          // Drop clicks and scrolls on Forture's own overlay windows.
           if (
             (evt.type === 'mousedown' || evt.type === 'mouseup' || evt.type === 'scroll') &&
             typeof nx === 'number' &&
             typeof ny === 'number' &&
-            isOnScreenforgeWindow(nx, ny)
+            isOnFortureWindow(nx, ny)
           ) {
             continue;
           }
@@ -1436,7 +1441,7 @@ export function clearActiveCropArea(): void {
 // ── Public API ────────────────────────────────────────────────────────────────
 
 export async function saveRecording(buffer: ArrayBuffer): Promise<string> {
-  const tempPath = createTempPath('screenforge', 'webm');
+  const tempPath = createTempPath('forture', 'webm');
   await fs.writeFile(tempPath, Buffer.from(buffer));
   return tempPath;
 }
@@ -1446,7 +1451,7 @@ export async function saveRecording(buffer: ArrayBuffer): Promise<string> {
  * Distinct from saveRecording(), which is for final export output.
  */
 export async function saveAudioCapture(buffer: ArrayBuffer): Promise<string> {
-  const tempPath = createTempPath('screenforge-audio', 'webm');
+  const tempPath = createTempPath('forture-audio', 'webm');
   await fs.writeFile(tempPath, Buffer.from(buffer));
   return tempPath;
 }
@@ -1455,7 +1460,7 @@ export async function saveAudioCapture(buffer: ArrayBuffer): Promise<string> {
  * Saves raw camera capture (webm from MediaRecorder) to a temp file.
  */
 export async function saveCameraCapture(buffer: ArrayBuffer): Promise<string> {
-  const tempPath = createTempPath('screenforge-camera', 'webm');
+  const tempPath = createTempPath('forture-camera', 'webm');
   await fs.writeFile(tempPath, Buffer.from(buffer));
   return tempPath;
 }
@@ -1497,7 +1502,7 @@ export async function abortRecordingStreamsForSender(senderId: number): Promise<
  * No re-encoding — this is a container-only remux that consolidates the fragments.
  */
 async function faststartMp4(inputPath: string): Promise<string> {
-  const outputPath = createTempPath('screenforge-fs', 'mp4');
+  const outputPath = createTempPath('forture-fs', 'mp4');
   log.info('[recording] faststart remux starting', { inputPath, outputPath });
   try {
     const args = ['-y', '-i', inputPath, '-movflags', '+faststart', '-c', 'copy', outputPath];
@@ -1530,7 +1535,7 @@ export async function extractAudioTrack(videoPath: string): Promise<string | nul
     return null;
   }
 
-  const outPath = createTempPath('screenforge-system-audio', 'flac');
+  const outPath = createTempPath('forture-system-audio', 'flac');
   try {
     await runFFmpeg(buildExtractAudioArgs(videoPath, outPath), outPath).promise;
     return outPath;
@@ -1548,7 +1553,7 @@ export async function extractAudioTrack(videoPath: string): Promise<string | nul
  * length mismatches introduced by the native Media Foundation encoder.
  */
 export async function mergeAudio(videoPath: string, audioPath: string): Promise<string> {
-  const outPath = createTempPath('screenforge-merged', 'mp4');
+  const outPath = createTempPath('forture-merged', 'mp4');
 
   const sourceHasAudio = await hasAudioStream(videoPath);
   const targetDurationMs = await probeMediaDurationMs(videoPath);
@@ -1585,6 +1590,25 @@ export async function mergeAudio(videoPath: string, audioPath: string): Promise<
   return outPath;
 }
 
+export async function concatAudioTracks(parts: AudioTrackPart[]): Promise<string> {
+  const resolved = await Promise.all(
+    parts.map(async (part) =>
+      part.fromVideo && part.path && !(await hasAudioStream(part.path))
+        ? { ...part, path: undefined }
+        : part,
+    ),
+  );
+  // Keep the first track's container: the library names the saved copy by extension, and
+  // undoing an append must still find the file.
+  const source = parts.find((part) => part.path && !part.fromVideo)?.path;
+  const outPath = createTempPath(
+    'forture-concat-audio',
+    source?.endsWith('.webm') ? 'webm' : 'flac',
+  );
+  await runFFmpeg(buildConcatAudioTrackArgs(resolved, outPath), outPath).promise;
+  return outPath;
+}
+
 export function activateAppendMode(): void {
   appendMode = true;
 }
@@ -1610,7 +1634,7 @@ export async function concatRecordings(
   secondPath: string,
   options: { secondCrop?: CaptureBounds; target?: CaptureBounds } = {},
 ): Promise<string> {
-  const outPath = createTempPath('screenforge-concat', 'mp4');
+  const outPath = createTempPath('forture-concat', 'mp4');
 
   // Probe dimensions for output sizing. We always re-encode rather than stream-copying
   // because desktop and window recordings come from different capture pipelines
@@ -1648,7 +1672,20 @@ export async function concatRecordings(
     hasAudioStream(firstPath),
     hasAudioStream(secondPath),
   ]);
-  const withAudio = firstHasAudio && secondHasAudio;
+  const withAudio = firstHasAudio || secondHasAudio;
+
+  // A clip without sound gets silence of its own length, so the other clip keeps its audio.
+  const audioFilter = async (index: number, hasAudio: boolean, clipPath: string) => {
+    if (hasAudio) {
+      return `[${index}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a${index}]`;
+    }
+    const durationMs = await probeMediaDurationMs(clipPath);
+    // Without a length the silence would never end.
+    if (durationMs === null) {
+      throw new Error('Could not read the length of the recording without audio.');
+    }
+    return `anullsrc=r=44100:cl=stereo,atrim=duration=${durationMs / 1000},aformat=sample_fmts=fltp[a${index}]`;
+  };
 
   const filterParts = [
     fit.scaled ? `[0:v]${scaleFilter}[v0]` : `[0:v]format=yuv420p,setsar=1[v0]`,
@@ -1657,8 +1694,8 @@ export async function concatRecordings(
 
   if (withAudio) {
     filterParts.push(
-      `[0:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a0]`,
-      `[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a1]`,
+      await audioFilter(0, firstHasAudio, firstPath),
+      await audioFilter(1, secondHasAudio, secondPath),
       `[v0][a0][v1][a1]concat=n=2:v=1:a=1[outv][outa]`,
     );
   } else {
@@ -1698,7 +1735,7 @@ export async function concatRecordings(
  * concat files produced by the old -c copy path (VT -12909 decode error).
  */
 export async function reencodeRecording(filePath: string): Promise<string> {
-  const tempPath = createTempPath('screenforge-reencode', 'mp4');
+  const tempPath = createTempPath('forture-reencode', 'mp4');
   const [sourceHasAudio, source] = await Promise.all([
     hasAudioStream(filePath),
     probeExportSource(filePath),
@@ -1902,7 +1939,7 @@ export async function startRecording(
     }
 
     if (!options?.rendererCapture) {
-      const outPath = createTempPath('screenforge-wayland', 'mp4');
+      const outPath = createTempPath('forture-wayland', 'mp4');
       try {
         const { fps } = await startWaylandShareRecording(await getFFmpegPath(), outPath);
         shareCapturePath = outPath;
@@ -1944,7 +1981,7 @@ export async function startRecording(
     return;
   }
 
-  const outPath = createTempPath('screenforge', 'mp4');
+  const outPath = createTempPath('forture', 'mp4');
 
   // Watch from before the capture starts: a display unplugged while FFmpeg or
   // the native helper is still starting must not leave a dead recording.
@@ -2043,7 +2080,51 @@ export async function startRecording(
   }
 }
 
-export async function stopRecording(rendererCapture?: {
+// The stop or discard still running, so quitting can wait for it.
+let recordingTeardown: Promise<unknown> | null = null;
+
+function trackTeardown<T>(teardown: Promise<T>): Promise<T> {
+  recordingTeardown = teardown;
+  const clear = () => {
+    if (recordingTeardown === teardown) {
+      recordingTeardown = null;
+    }
+  };
+  teardown.then(clear, clear);
+  return teardown;
+}
+
+/**
+ * Before quitting: waits for a stop or discard in flight, or stops a running
+ * capture so its file is finalized. Gives up after `timeoutMs`; never rejects.
+ */
+export async function finalizeRecordingForQuit(timeoutMs: number): Promise<void> {
+  const teardown = recordingTeardown ?? (isRecordingBusy() ? stopRecording() : null);
+  if (!teardown) {
+    return;
+  }
+
+  let timer: NodeJS.Timeout | undefined;
+  const timedOut = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('timed out')), timeoutMs);
+  });
+  try {
+    const result = (await Promise.race([teardown, timedOut])) as { filePath?: string } | undefined;
+    log.info('[recording] finished before quit', { filePath: result?.filePath });
+  } catch (error) {
+    log.warn('[recording] could not finalize before quit:', error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function stopRecording(
+  rendererCapture?: Parameters<typeof stopActiveRecording>[0],
+): ReturnType<typeof stopActiveRecording> {
+  return trackTeardown(stopActiveRecording(rendererCapture));
+}
+
+async function stopActiveRecording(rendererCapture?: {
   webmPath: string;
   width?: number;
   height?: number;
@@ -2301,7 +2382,11 @@ export async function stopRecording(rendererCapture?: {
   };
 }
 
-export async function discardRecording(): Promise<void> {
+export function discardRecording(): Promise<void> {
+  return trackTeardown(discardActiveRecording());
+}
+
+async function discardActiveRecording(): Promise<void> {
   log.info('[recording] discard requested');
   unwatchDisplaysDuringRecording();
   appendMode = false;
@@ -2612,7 +2697,7 @@ async function probeMediaDurationMs(filePath: string): Promise<number | null> {
 }
 
 async function tryRecoverIncompleteCapture(inputPath: string): Promise<string | null> {
-  const outputPath = createTempPath('screenforge-recovered', 'mp4');
+  const outputPath = createTempPath('forture-recovered', 'mp4');
   try {
     const inputHasAudio = await hasAudioStream(inputPath);
     const bin = await getFFmpegPath();
@@ -2751,7 +2836,7 @@ async function startNextFFmpegSegment(): Promise<void> {
   if (!ffmpegCaptureSpawn || ffmpegProc) {
     return;
   }
-  await startFFmpegSegment(createTempPath('screenforge', 'mp4'));
+  await startFFmpegSegment(createTempPath('forture', 'mp4'));
   log.info('[recording] resumed into a new capture segment', {
     segmentIndex: ffmpegSegments.length,
   });
@@ -2819,8 +2904,8 @@ async function collectFFmpegSegments(): Promise<CaptureSegment[]> {
 }
 
 async function joinFFmpegSegments(segments: CaptureSegment[]): Promise<string> {
-  const listPath = createTempPath('screenforge-segments', 'txt');
-  const outPath = createTempPath('screenforge-joined', 'mp4');
+  const listPath = createTempPath('forture-segments', 'txt');
+  const outPath = createTempPath('forture-joined', 'mp4');
 
   await fs.writeFile(listPath, buildSegmentConcatList(segments), 'utf8');
   try {

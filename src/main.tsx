@@ -1,14 +1,16 @@
+import { MotionConfig } from 'motion/react';
 import { createRoot } from 'react-dom/client';
 import './i18n';
 import './i18n.types';
 import './index.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { captureException } from './lib/analytics';
 import { loadWindowRoot } from './windowRoots';
 
 const hash = window.location.hash.slice(1); // strip leading #
 
 window.addEventListener('error', (event) => {
-  window.screenforge.writeDiagnosticLog('renderer.error', {
+  window.forture.writeDiagnosticLog('renderer.error', {
     hash,
     message: event.message,
     filename: event.filename,
@@ -28,7 +30,7 @@ window.addEventListener('unhandledrejection', (event) => {
         }
       : event.reason;
 
-  window.screenforge.writeDiagnosticLog('renderer.unhandledrejection', {
+  window.forture.writeDiagnosticLog('renderer.unhandledrejection', {
     hash,
     reason,
   });
@@ -50,5 +52,9 @@ if (
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 void loadWindowRoot(hash).then((node) => {
-  root.render(node);
+  root.render(
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>{node}</ErrorBoundary>
+    </MotionConfig>,
+  );
 });

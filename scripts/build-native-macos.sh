@@ -3,11 +3,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$SCRIPT_DIR/.."
-SRC_DIR="$ROOT/native/macos/ScreenforgeCapture/Sources/ScreenforgeCapture"
+SRC_DIR="$ROOT/native/macos/FortureCapture/Sources/FortureCapture"
 BIN_DIR="$ROOT/native/bin"
-MODULE_CACHE_DIR="${TMPDIR:-/tmp}/screenforge-clang-module-cache"
+MODULE_CACHE_DIR="${TMPDIR:-/tmp}/forture-clang-module-cache"
 
-echo "==> Building ScreenforgeCapture Objective-C helper..."
+echo "==> Building FortureCapture Objective-C helper..."
 
 mkdir -p "$BIN_DIR"
 mkdir -p "$MODULE_CACHE_DIR"
@@ -27,8 +27,8 @@ clang \
   "$SRC_DIR/CaptureEngine.m" \
   "$SRC_DIR/EventMonitor.m" \
   "$SRC_DIR/main.m" \
-  -o "$BIN_DIR/ScreenforgeCapture"
+  -o "$BIN_DIR/FortureCapture"
 
-chmod +x "$BIN_DIR/ScreenforgeCapture"
+chmod +x "$BIN_DIR/FortureCapture"
 
-echo "==> Done. Binary at native/bin/ScreenforgeCapture"
+echo "==> Done. Binary at native/bin/FortureCapture"

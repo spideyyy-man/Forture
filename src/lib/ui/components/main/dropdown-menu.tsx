@@ -63,7 +63,7 @@ function DropdownMenuContent({
       )}
       {...props}
     >
-      <DropdownMenuHighlightPrimitive className="absolute inset-0 z-0 rounded-md bg-[#1a1a20]">
+      <DropdownMenuHighlightPrimitive className="absolute inset-0 z-0 rounded-md bg-[#181d2b]">
         {children}
       </DropdownMenuHighlightPrimitive>
     </DropdownMenuContentPrimitive>
@@ -121,7 +121,7 @@ function DropdownMenuCheckboxItem({
       <DropdownMenuCheckboxItemPrimitive
         disabled={disabled}
         className={cn(
-          "relative z-10 flex cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 pl-9 text-md tracking-[-0.01em] text-sf-primary outline-hidden data-[state=checked]:bg-[#17171c] data-[state=checked]:font-medium data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+          "relative z-10 flex cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 pl-9 text-md tracking-[-0.01em] text-sf-primary outline-hidden data-[state=checked]:bg-[#151a27] data-[state=checked]:font-medium data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
           className,
         )}
         checked={checked}
@@ -160,7 +160,7 @@ function DropdownMenuRadioItem({
       <DropdownMenuRadioItemPrimitive
         disabled={disabled}
         className={cn(
-          "relative z-10 flex cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 pl-9 text-md tracking-[-0.01em] text-sf-primary outline-hidden data-[state=checked]:bg-[#17171c] data-[state=checked]:font-medium data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+          "relative z-10 flex cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 pl-9 text-md tracking-[-0.01em] text-sf-primary outline-hidden data-[state=checked]:bg-[#151a27] data-[state=checked]:font-medium data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
           className,
         )}
         {...props}

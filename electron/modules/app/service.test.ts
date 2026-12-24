@@ -64,7 +64,7 @@ vi.mock('../ffmpeg/index', () => ({
 
 vi.mock('../../lib/logger', () => ({
   default: loggerMock,
-  getLogFilePath: vi.fn(() => '/tmp/screenforge.log'),
+  getLogFilePath: vi.fn(() => '/tmp/forture.log'),
   writeRendererDiagnostic: vi.fn(),
 }));
 
@@ -192,7 +192,7 @@ describe('app permission service', () => {
   });
 
   describe('openExternalUrl', () => {
-    it.each(['https://ko-fi.com/mohibarshi', 'http://localhost:3000/s/1', 'mailto:hi@example.com'])(
+    it.each(['https://example.com', 'http://localhost:3000/s/1', 'mailto:hi@example.com'])(
       'opens %s',
       async (url) => {
         const { openExternalUrl } = await loadServiceModule();

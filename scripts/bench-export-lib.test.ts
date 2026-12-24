@@ -105,8 +105,8 @@ describe('buildTreeKillCommand', () => {
 
 describe('releaseCacheDir', () => {
   it("keeps the release samples in the repo's own cache, not the shared temp directory", () => {
-    expect(releaseCacheDir('/work/screenforge')).toBe(
-      path.join('/work/screenforge', 'node_modules', '.cache', 'screenforge-bench-export'),
+    expect(releaseCacheDir('/work/forture')).toBe(
+      path.join('/work/forture', 'node_modules', '.cache', 'forture-bench-export'),
     );
   });
 });

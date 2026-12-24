@@ -3,7 +3,7 @@
  * animates like the preview (a fresh 1080p frame uploaded and drawn every
  * display frame) and records frame times, first alone, then alongside a
  * pre-render at each duty cycle. Test-only; run through the export harness
- * with SCREENFORGE_PRERENDER_PROBE=1.
+ * with FORTURE_PRERENDER_PROBE=1.
  */
 import fs from 'node:fs/promises';
 import { BrowserWindow, ipcMain } from 'electron';

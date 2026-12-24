@@ -32,7 +32,7 @@ if [[ -z "$tag" || ! "$tag" =~ ^win-v[0-9A-Za-z._-]+$ ]]; then
   exit 1
 fi
 
-prefix="${R2_RELEASE_PREFIX:-screenforge}"
+prefix="${R2_RELEASE_PREFIX:-forture}"
 if ! is_safe_path_component "$prefix"; then
   echo "R2_RELEASE_PREFIX is invalid. Use only letters, numbers, '.', '_', '-', '/'." >&2
   exit 1
@@ -68,7 +68,7 @@ done < <(find out/make -type f \( -name "*.exe" -o -name "*.zip" \) | grep -v "s
 # Also include the setup installer from squirrel output
 while IFS= read -r file; do
   artifact_files+=("$file")
-done < <(find out/make/squirrel.windows -type f -name "ScreenforgeSetup.exe" 2>/dev/null | sort)
+done < <(find out/make/squirrel.windows -type f -name "FortureSetup.exe" 2>/dev/null | sort)
 
 if (( ${#artifact_files[@]} == 0 )); then
   echo "No release artifacts (.exe, .zip) found under out/make." >&2

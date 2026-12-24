@@ -44,7 +44,7 @@ HRESULT AudioType(REFGUID subtype,ComPtr<IMFMediaType>& t){
  if(FAILED(h=t->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,16'000)))return h;
  return t->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE,0);
 }
-int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd,UINT32 frameLimit=180,bool simulatePause=false,bool includeAudio=true){
+int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd,UINT32 frameLimit=180,bool simulatePause=false,bool includeAudio=true,bool submitSamples=true){
  HRESULT h=CoInitializeEx(nullptr, COINIT_MULTITHREADED);
  if (FAILED(h) && h != RPC_E_CHANGED_MODE) { LogHr("CoInitializeEx(writer)", h); return 9; }
  h=MFStartup(MF_VERSION); if(FAILED(h)){LogHr("MFStartup",h);return 10;}
@@ -69,6 +69,14 @@ int Writer(const wchar_t* path,bool fragmented,bool finalizeAtEnd,UINT32 frameLi
  if(SUCCEEDED(h)&&includeAudio)h=sw->SetInputMediaType(audioStream,audioIn.Get(),nullptr);
  if(SUCCEEDED(h))h=sw->BeginWriting();
  if(FAILED(h)){LogHr("configure writer",h);sw.Reset();MFShutdown();return 13;}
+ // A process killed here models a crash before the first committed fragment.
+ if(!submitSamples){
+  std::wstring readyPath(path);readyPath+=L".ready";
+  HANDLE ready=CreateFileW(readyPath.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+  if(ready==INVALID_HANDLE_VALUE){std::fprintf(stderr,"pre-fragment ready marker failed: %lu\n",GetLastError());return 17;}
+  CloseHandle(ready);
+  Sleep(INFINITE);
+ }
  const DWORD bytes=W*H*4;std::vector<BYTE>pixels(bytes);
  std::vector<std::int16_t>pcm(AUDIO_PACKET_FRAMES*AUDIO_CHANNELS);
  std::uint64_t n=0,audioPacket=0;
@@ -214,7 +222,9 @@ std::wstring Q(const std::wstring&s);
 bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
                     const char*label,bool recoveringIncomplete,
                     DWORD*recoveredVideoCount=nullptr,DWORD*recoveredAudioCount=nullptr,
-                    bool verifyPauseBoundary=false,bool expectAudio=true);
+                    bool verifyPauseBoundary=false,bool expectAudio=true,
+                    LONGLONG*recoveredVideoLastTimestamp=nullptr,
+                    LONGLONG*recoveredAudioLastTimestamp=nullptr);
 bool RunFinalized(const wchar_t*executable,const wchar_t*mode,const char*label,
                   const wchar_t*ffmpegPath=nullptr,bool remuxForPlayback=false){
  wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
@@ -254,7 +264,9 @@ bool RunFinalized(const wchar_t*executable,const wchar_t*mode,const char*label,
 bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
                     const char*label,bool recoveringIncomplete,
                     DWORD*recoveredVideoCount,DWORD*recoveredAudioCount,
-                    bool verifyPauseBoundary,bool expectAudio){
+                    bool verifyPauseBoundary,bool expectAudio,
+                    LONGLONG*recoveredVideoLastTimestamp,
+                    LONGLONG*recoveredAudioLastTimestamp){
  wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
  if(!GetTempPathW(MAX_PATH,dir)||!GetTempFileNameW(dir,L"sfr",0,temp)){
   std::fprintf(stderr,"%s: could not create temp path\n",label);return false;
@@ -279,11 +291,17 @@ bool RunFfmpegRemux(const std::wstring&inputPath,const wchar_t*ffmpegPath,
  }
  DWORD video=0,audio=0;LONGLONG startDelta=0,durationDelta=0;
  std::vector<LONGLONG>videoPts,audioPts;
+ const bool collectVideoPts=verifyPauseBoundary||recoveredVideoLastTimestamp!=nullptr;
+ const bool collectAudioPts=expectAudio&&(verifyPauseBoundary||recoveredAudioLastTimestamp!=nullptr);
  const bool readable=Decode(outputPath,video,audio,startDelta,durationDelta,
-     verifyPauseBoundary?&videoPts:nullptr,verifyPauseBoundary?&audioPts:nullptr,expectAudio);
+     collectVideoPts?&videoPts:nullptr,collectAudioPts?&audioPts:nullptr,expectAudio);
  const bool timelineOk=!verifyPauseBoundary||VerifyPauseTimeline(videoPts,audioPts,"recovered pause timeline");
  if(recoveredVideoCount)*recoveredVideoCount=video;
  if(recoveredAudioCount)*recoveredAudioCount=audio;
+ if(recoveredVideoLastTimestamp)*recoveredVideoLastTimestamp=
+     videoPts.empty()?-1:*std::max_element(videoPts.begin(),videoPts.end());
+ if(recoveredAudioLastTimestamp)*recoveredAudioLastTimestamp=
+     audioPts.empty()?-1:*std::max_element(audioPts.begin(),audioPts.end());
  DeleteFileW(outputPath.c_str());
  const DWORD minVideoSamples=recoveringIncomplete?120:5;
  const DWORD minAudioSamples=recoveringIncomplete?160:5;
@@ -348,6 +366,47 @@ bool RunPauseResumeCrash(const wchar_t*executable,const wchar_t*ffmpegPath){
  return true;
 }
 
+bool RunPreFragmentCrash(const wchar_t*executable,const wchar_t*ffmpegPath){
+ wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
+ if(!GetTempPathW(MAX_PATH,dir)||!GetTempFileNameW(dir,L"sfe",0,temp))return false;
+ std::wstring path=temp;path+=L".mp4";DeleteFileW(temp);
+ std::wstring readyPath=path+L".ready";
+ std::wstring command=Q(executable)+L" --writer-empty "+Q(path);
+ STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
+ if(!CreateProcessW(executable,command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,
+                    nullptr,nullptr,&si,&pi)){
+  std::fprintf(stderr,"pre-fragment writer CreateProcess failed: %lu\n",GetLastError());
+  DeleteFileW(path.c_str());return false;
+ }
+ CloseHandle(pi.hThread);
+ const DWORD start=GetTickCount();
+ while(GetTickCount()-start<15'000&&GetFileAttributesW(readyPath.c_str())==INVALID_FILE_ATTRIBUTES){
+  DWORD exitCode=STILL_ACTIVE;
+  if(GetExitCodeProcess(pi.hProcess,&exitCode)&&exitCode!=STILL_ACTIVE)break;
+  Sleep(50);
+ }
+ const bool initialized=GetFileAttributesW(readyPath.c_str())!=INVALID_FILE_ATTRIBUTES;
+ if(!initialized){
+  TerminateProcess(pi.hProcess,99);WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);
+  DeleteFileW(path.c_str());DeleteFileW(readyPath.c_str());
+  std::fprintf(stderr,"pre-fragment writer never signalled BeginWriting readiness\n");
+  return false;
+ }
+ const DWORD fragments=CountBoxes(path,"moof");
+ const bool terminated=TerminateProcess(pi.hProcess,99)!=FALSE;
+ WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);Sleep(200);
+ const bool recoveryRejected=!RunFfmpegRemux(path,ffmpegPath,
+     "pre-first-fragment crash rejection",true,nullptr,nullptr,false,false);
+ DeleteFileW(path.c_str());DeleteFileW(readyPath.c_str());
+ if(!terminated||fragments!=0||!recoveryRejected){
+  std::fprintf(stderr,"pre-fragment crash failed (terminated=%d fragments=%lu recoveryRejected=%d)\n",
+               terminated,fragments,recoveryRejected);
+  return false;
+ }
+ std::printf("PASS: pre-first-fragment crash rejected recovery; writer reached BeginWriting, no committed moof, and no decodable video\n");
+ return true;
+}
+
 bool RunNoAudioCrash(const wchar_t*executable,const wchar_t*ffmpegPath,
                      const wchar_t*mode,const char*label){
  wchar_t dir[MAX_PATH]{},temp[MAX_PATH]{};
@@ -395,6 +454,7 @@ int wmain(int argc,wchar_t**argv){
   if(mode==L"--writer-pause")return Writer(argv[2],true,false,180,true);
   if(mode==L"--writer-audio-disabled")return Writer(argv[2],true,false,180,false,false);
   if(mode==L"--writer-audio-device-missing")return Writer(argv[2],true,false,180,false,false);
+  if(mode==L"--writer-empty")return Writer(argv[2],true,false,180,false,false,false);
  }
  HRESULT h=CoInitializeEx(nullptr, COINIT_MULTITHREADED);
  if (FAILED(h) && h != RPC_E_CHANGED_MODE) { LogHr("CoInitializeEx(parent)", h); return 19; }
@@ -423,7 +483,9 @@ int wmain(int argc,wchar_t**argv){
  WaitForSingleObject(pi.hProcess,5000);CloseHandle(pi.hProcess);Sleep(200);
  DWORD videoSamples=0,audioSamples=0;
  LONGLONG avStartDelta=0,avDurationDelta=0;
- bool ok=Decode(path,videoSamples,audioSamples,avStartDelta,avDurationDelta);
+ std::vector<LONGLONG>inputVideoPts,inputAudioPts;
+ bool ok=Decode(path,videoSamples,audioSamples,avStartDelta,avDurationDelta,
+     &inputVideoPts,&inputAudioPts);
  if(!ok){
   std::fprintf(stderr,"Interrupted fragmented MP4 failed A/V decode or timing: video=%lu audio=%lu startDelta=%lld durationDelta=%lld hns\n",
                videoSamples,audioSamples,avStartDelta,avDurationDelta);
@@ -432,12 +494,24 @@ int wmain(int argc,wchar_t**argv){
  std::printf("PASS: interrupted fragmented MP4 after %lu committed fragments decoded video=%lu audio=%lu; A/V start delta=%lld duration delta=%lld hns\n",
              committedFragments,videoSamples,audioSamples,avStartDelta,avDurationDelta);
  wchar_t ffmpegPath[MAX_PATH]{};
- const DWORD ffmpegPathLength=GetEnvironmentVariableW(L"SCREENFORGE_FFMPEG_PATH",ffmpegPath,MAX_PATH);
+ const DWORD ffmpegPathLength=GetEnvironmentVariableW(L"FORTURE_FFMPEG_PATH",ffmpegPath,MAX_PATH);
  bool recoveryPassed=true;
  if(ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH){
-  recoveryPassed=RunFfmpegRemux(path,ffmpegPath,"FFmpeg interrupted-capture recovery",true);
+  LONGLONG recoveredVideoLast=-1,recoveredAudioLast=-1;
+  recoveryPassed=RunFfmpegRemux(path,ffmpegPath,"FFmpeg interrupted-capture recovery",true,
+      nullptr,nullptr,false,true,&recoveredVideoLast,&recoveredAudioLast);
+  if(recoveryPassed){
+   const LONGLONG inputVideoLast=*std::max_element(inputVideoPts.begin(),inputVideoPts.end());
+   const LONGLONG inputAudioLast=*std::max_element(inputAudioPts.begin(),inputAudioPts.end());
+   const LONGLONG videoLoss=inputVideoLast-recoveredVideoLast;
+   const LONGLONG audioLoss=inputAudioLast-recoveredAudioLast;
+   std::printf("RECOVERY ENDPOINTS: video input=%lld recovered=%lld delta=%lld hns; "
+               "audio input=%lld recovered=%lld delta=%lld hns\n",
+               inputVideoLast,recoveredVideoLast,videoLoss,
+               inputAudioLast,recoveredAudioLast,audioLoss);
+  }
  }else{
-  std::printf("SKIP: SCREENFORGE_FFMPEG_PATH is not configured; FFmpeg recovery remux was not exercised\n");
+  std::printf("SKIP: FORTURE_FFMPEG_PATH is not configured; FFmpeg recovery remux was not exercised\n");
  }
  DeleteFileW(path.c_str());
  const bool fragmentedFinal=RunFinalized(exe,L"--writer-finalize-fragmented",
@@ -451,11 +525,14 @@ int wmain(int argc,wchar_t**argv){
      RunNoAudioCrash(exe,ffmpegPath,L"--writer-audio-disabled","audio-disabled crash recovery");
  const bool audioDeviceMissing=ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH&&
      RunNoAudioCrash(exe,ffmpegPath,L"--writer-audio-device-missing","missing-audio-device crash recovery");
+ const bool preFragmentCrash=ffmpegPathLength>0&&ffmpegPathLength<MAX_PATH&&
+     RunPreFragmentCrash(exe,ffmpegPath);
  MFShutdown();
  if(!recoveryPassed)return 28;
  if(!fragmentedFinal||!standardFinal||!shortFinal)return 27;
  if(!pauseCrash)return 29;
  if(!audioDisabled)return 30;
  if(!audioDeviceMissing)return 31;
+ if(!preFragmentCrash)return 32;
  return 0;
 }

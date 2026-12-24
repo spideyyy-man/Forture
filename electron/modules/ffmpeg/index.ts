@@ -67,7 +67,7 @@ function getDevBundledBinaryCandidate(): string {
 }
 
 function getEnvironmentOverrideCandidate(): string | null {
-  const overridePath = process.env.SCREENFORGE_FFMPEG_PATH?.trim();
+  const overridePath = process.env.FORTURE_FFMPEG_PATH?.trim();
   if (!overridePath) {
     return null;
   }

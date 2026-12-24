@@ -4,6 +4,15 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from 'src/store';
+import {
+  cutMediaSegments,
+  findPauseRanges,
+  mapSourceTimeToTimelineTime,
+  mapTimelineTimeToSource,
+  rippleTimeline,
+  sourceRangesToTimeline,
+} from 'src/lib/helpers/segments';
+import { resolveTranscriptionSource } from 'src/lib/recording/audioSource';
 import { trackEvent } from 'src/lib/analytics';
 import {
   Button,
@@ -79,7 +88,7 @@ const DEFAULT_CAPTION_APPEARANCE = {
   highlightColor: '#ffffff',
   textOpacity: 100,
   backgroundEnabled: true,
-  backgroundColor: '#0a0a0c',
+  backgroundColor: '#090b11',
   backgroundOpacity: 60,
   backgroundRadius: 30,
   position: 'bottom',
@@ -124,14 +133,16 @@ const CaptionSegmentCard = ({
   index,
   isActive,
   onDelete,
-  onSeekToWord,
+  selection,
+  onWordClick,
   onEditConfirm,
 }: {
   segment: CaptionSegment;
   index: number;
   isActive: boolean;
   onDelete: () => void;
-  onSeekToWord: (start: number) => void;
+  selection: [number, number] | null;
+  onWordClick: (start: number, extend: boolean) => void;
   onEditConfirm: (id: string, newText: string) => void;
 }) => {
   const { t } = useTranslation('captions');
@@ -181,11 +192,13 @@ const CaptionSegmentCard = ({
 
   // Each card subscribes to its own highlighted word, so playback re-renders a
   // card only when that word changes, and never the cards it isn't in.
-  const activeWordIndex = useStore((state) =>
-    isEditing || state.currentTime < segment.start || state.currentTime > segment.end
+  const activeWordIndex = useStore((state) => {
+    const time =
+      mapTimelineTimeToSource(state.mediaSegments, state.currentTime) ?? state.currentTime;
+    return isEditing || time < segment.start || time > segment.end
       ? -1
-      : segment.words.findIndex((w) => state.currentTime >= w.start && state.currentTime < w.end),
-  );
+      : segment.words.findIndex((w) => time >= w.start && time < w.end);
+  });
 
   return (
     <ContextMenu>
@@ -194,9 +207,9 @@ const CaptionSegmentCard = ({
           className={cn(
             'group overflow-hidden rounded-md border transition-[border-color,box-shadow,background-color] duration-150',
             isEditing
-              ? 'border-primary/25 bg-[#151519]'
+              ? 'border-primary/25 bg-[#141826]'
               : isActive
-                ? 'border-sf-border-lt bg-[#151519] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
+                ? 'border-sf-border-lt bg-[#141826] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
                 : 'border-sf-border hover:border-sf-border-lt',
           )}
         >
@@ -304,16 +317,20 @@ const CaptionSegmentCard = ({
                   tabIndex={0}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onSeekToWord(word.start);
+                    onWordClick(word.start, e.shiftKey);
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
-                      onSeekToWord(word.start);
+                      e.preventDefault();
+                      onWordClick(word.start, e.shiftKey);
                     }
                   }}
                   className={cn(
                     'cursor-pointer rounded transition-colors duration-100 hover:text-sf-primary',
                     i === activeWordIndex ? 'font-medium text-primary' : '',
+                    selection && word.start >= selection[0] && word.start <= selection[1]
+                      ? 'bg-primary/25 text-sf-primary'
+                      : '',
                   )}
                 >
                   {word.word}{' '}
@@ -373,9 +390,11 @@ export const CaptionWidget = () => {
       // Only the segment under the playhead, not the time itself: playback
       // updates currentTime every frame, the list only changes with this.
       activeSegmentId:
-        state.captions.segments.find(
-          (s) => state.currentTime >= s.start && state.currentTime <= s.end,
-        )?.id ?? null,
+        state.captions.segments.find((s) => {
+          const time =
+            mapTimelineTimeToSource(state.mediaSegments, state.currentTime) ?? state.currentTime;
+          return time >= s.start && time <= s.end;
+        })?.id ?? null,
       requestSeekTo: state.requestSeekTo,
       currentProjectId: state.currentProjectId,
     })),
@@ -396,7 +415,25 @@ export const CaptionWidget = () => {
   const segmentRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const isTranscribingRef = useRef(false);
 
-  const hasAudio = !!recordingResult?.audioPath;
+  const voice = recordingResult ? resolveTranscriptionSource(recordingResult) : null;
+  const hasAudio = !!voice;
+
+  // Word selection for cutting: the clicked word, extended by shift-click.
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [head, setHead] = useState<number | null>(null);
+  const selection: [number, number] | null =
+    anchor === null || head === null ? null : [Math.min(anchor, head), Math.max(anchor, head)];
+  const selectedWords = selection
+    ? captions.segments
+        .flatMap((s) => s.words)
+        .filter((w) => w.start >= selection[0] && w.start <= selection[1])
+    : [];
+  const mediaSegments = useStore((state) => state.mediaSegments);
+  const pauses = sourceRangesToTimeline(
+    mediaSegments,
+    findPauseRanges(captions.speech ?? [], recordingResult?.duration ?? 0),
+  );
+  const pauseSeconds = pauses.reduce((sum, r) => sum + r.end - r.start, 0);
 
   useEffect(() => {
     if (!activeSegmentId) {
@@ -413,14 +450,14 @@ export const CaptionWidget = () => {
     if (!isTranscribingRef.current) {
       return;
     }
-    window.screenforge.cancelTranscription();
+    window.forture.cancelTranscription();
     setIsTranscribing(false);
     setTranscribeStage(null);
     setCanShowDownload(false);
   }, [currentProjectId]);
 
   useEffect(() => {
-    const unsub = window.screenforge.onTranscribeProgress(({ stage, progress }) => {
+    const unsub = window.forture.onTranscribeProgress(({ stage, progress }) => {
       setTranscribeStage(stage);
       setTranscribeProgress(progress);
     });
@@ -437,23 +474,26 @@ export const CaptionWidget = () => {
   }, [isTranscribing]);
 
   const handleTranscribe = async () => {
-    if (!recordingResult || !hasAudio) {
+    if (!recordingResult || !voice) {
       return;
     }
 
-    const { cached } = await window.screenforge.getWhisperModelStatus(selectedModel);
+    const { cached } = await window.forture.getWhisperModelStatus(selectedModel);
     setIsModelCached(cached);
     setIsTranscribing(true);
     setTranscribeProgress(0);
     setTranscribeStage('model-load');
 
     try {
-      const segments = await window.screenforge.transcribeAudio(
-        recordingResult.filePath,
-        selectedModel,
-        'en',
-      );
-      setCaptions({ ...captions, segments, model: selectedModel });
+      const heard = await window.forture.transcribeAudio(voice.path, selectedModel, 'en');
+      const shift = <T extends { start: number; end: number }>(item: T): T => ({
+        ...item,
+        start: item.start + voice.offsetSeconds,
+        end: item.end + voice.offsetSeconds,
+      });
+      const segments = heard.map((s) => ({ ...shift(s), words: s.words.map(shift) }));
+      const speech = segments.flatMap((s) => s.words.map(({ start, end }) => ({ start, end })));
+      setCaptions({ ...liveCaption(), segments, speech, model: selectedModel });
       trackEvent('captions_transcribed', {
         model: selectedModel,
         segment_count: segments.length,
@@ -476,9 +516,59 @@ export const CaptionWidget = () => {
   };
 
   const handleCancel = () => {
-    window.screenforge.cancelTranscription();
+    window.forture.cancelTranscription();
     setIsTranscribing(false);
     setTranscribeStage(null);
+  };
+
+  const handleWordClick = (start: number, extend: boolean) => {
+    setHead(start);
+    if (extend && anchor !== null) {
+      return;
+    }
+    setAnchor(start);
+    const time = mapSourceTimeToTimelineTime(useStore.getState().mediaSegments, start);
+    if (time !== null) {
+      requestSeekTo(time);
+    }
+  };
+
+  /** Cuts stretches of the recording out of the video and everything timed to it. */
+  const cutFromVideo = (timelineRanges: { start: number; end: number }[], words: CaptionWord[]) => {
+    const remaining = cutMediaSegments(useStore.getState().mediaSegments, timelineRanges);
+    if (timelineRanges.length === 0 || remaining.length === 0) {
+      return;
+    }
+    const gone = new Set(words.map((w) => w.start));
+    commitEdit('Cut from transcript', (state) => ({
+      ...rippleTimeline(state, timelineRanges),
+      mediaSegments: remaining,
+      selectedClip: null,
+      captions: {
+        ...state.captions,
+        segments: state.captions.segments.flatMap((s) => {
+          const kept = s.words.filter((w) => !gone.has(w.start));
+          if (kept.length === s.words.length) {
+            return [s];
+          }
+          return kept.length === 0
+            ? []
+            : [
+                {
+                  ...s,
+                  words: kept,
+                  text: kept.map((w) => w.word.trim()).join(' '),
+                  start: kept[0].start,
+                  end: kept[kept.length - 1].end,
+                },
+              ];
+        }),
+      },
+    }));
+    setAnchor(null);
+    setHead(null);
+    requestSeekTo(timelineRanges[0].start);
+    trackEvent('transcript_cut');
   };
 
   const handleDeleteSegment = (id: string) => {
@@ -640,6 +730,33 @@ export const CaptionWidget = () => {
           )}
         </div>
 
+        {captions.segments.length > 0 && (
+          <div className="flex shrink-0 flex-col gap-1.5 px-3">
+            {selectedWords.length > 0 && (
+              <Button
+                size="sm"
+                className="w-full"
+                onClick={() =>
+                  cutFromVideo(sourceRangesToTimeline(mediaSegments, selectedWords), selectedWords)
+                }
+              >
+                {t('cutWords', { count: selectedWords.length })}
+              </Button>
+            )}
+            {pauseSeconds >= 0.5 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="w-full"
+                onClick={() => cutFromVideo(pauses, [])}
+              >
+                {t('removePauses', { seconds: Math.round(pauseSeconds) })}
+              </Button>
+            )}
+            <p className="text-xs text-sf-muted">{t('cutHint')}</p>
+          </div>
+        )}
+
         {/* Scrollable area: appearance card + segment list */}
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-3 pb-6">
           {/* Appearance card — only when transcription exists */}
@@ -648,7 +765,7 @@ export const CaptionWidget = () => {
               className={cn(
                 'mb-3 overflow-hidden rounded-md border bg-sf-panel transition-[border-color,box-shadow,background-color]',
                 appearanceOpen
-                  ? 'border-sf-border-lt bg-[#151519] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
+                  ? 'border-sf-border-lt bg-[#141826] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
                   : 'border-sf-border hover:border-sf-border-lt',
               )}
             >
@@ -932,7 +1049,8 @@ export const CaptionWidget = () => {
                     index={index}
                     isActive={activeSegmentId === seg.id}
                     onDelete={() => handleDeleteSegment(seg.id)}
-                    onSeekToWord={(start) => requestSeekTo(start)}
+                    selection={selection}
+                    onWordClick={handleWordClick}
                     onEditConfirm={handleEditSegment}
                   />
                 </motion.div>

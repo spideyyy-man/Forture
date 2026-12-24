@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { trackEvent } from 'src/lib/analytics';
 import { readableErrorMessage } from 'src/lib/ipcError';
 import { IconPencil } from 'src/lib/icons';
 import { cn } from 'src/lib/utils';
@@ -31,8 +30,6 @@ import { PrerenderIndicator } from './_components/PrerenderIndicator';
 import { UpdateReadyPrompt } from './_components/UpdateReadyPrompt';
 import { CanvasRatioDropdown } from './_components/CanvasRatioDropdown';
 import { StylesDropdown } from './_components/StylesDropdown';
-import { KofiModal } from '../WidgetLibrary/_components/KofiModal';
-import { incrementExportCount, MILESTONE_EXPORT_COUNT } from '../../lib/feedbackTracking';
 
 type TitlePopoverBodyProps = {
   initialValue: string;
@@ -128,10 +125,6 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
   const { t } = useTranslation('topnav');
   const [exportOpen, setExportOpen] = useState(false);
   const { directorSharing, chunkedExport } = useFeatureFlags();
-  const [milestoneKofiOpen, setMilestoneKofiOpen] = useState(false);
-  const [milestoneNumber, setMilestoneNumber] = useState(1);
-  // Shown once the export window closes, so it never covers the share link.
-  const pendingMilestoneRef = useRef<number | null>(null);
   const shareJob = useShareJob();
   const { t: tExport } = useTranslation('export');
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
@@ -191,11 +184,6 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
       await runExport(outputPath, settings);
       new Notification('Export complete', { body: `${recordingName} exported successfully` });
       // The export window stays open on its done view: where the file went, and Share link.
-
-      const count = incrementExportCount();
-      if (count % MILESTONE_EXPORT_COUNT === 0) {
-        pendingMilestoneRef.current = Math.floor(count / MILESTONE_EXPORT_COUNT);
-      }
     } catch (error) {
       const message = readableErrorMessage(error, 'Export failed');
       if (message.toLowerCase().includes('cancel')) {
@@ -225,7 +213,7 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
         return false;
       }
 
-      await window.screenforge.restartToApplyUpdate();
+      await window.forture.restartToApplyUpdate();
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not install the update.';
@@ -244,7 +232,7 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
     setIsCheckingForUpdate(true);
 
     try {
-      const nextState = await window.screenforge.checkForUpdatesNow();
+      const nextState = await window.forture.checkForUpdatesNow();
       if (nextState.status === 'idle') {
         toast.success(t('toast_upToDate'));
       } else if (nextState.status === 'disabled') {
@@ -430,16 +418,6 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
           ) {
             toast(tExport('share_backgroundUploading'));
           }
-          const milestone = pendingMilestoneRef.current;
-          if (milestone !== null) {
-            pendingMilestoneRef.current = null;
-            trackEvent('milestone_kofi_shown', {
-              export_count: milestone * MILESTONE_EXPORT_COUNT,
-              milestone,
-            });
-            setMilestoneNumber(milestone);
-            setMilestoneKofiOpen(true);
-          }
         }}
         onCancelExport={cancelExport}
         onExport={handleExport}
@@ -453,12 +431,6 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
           }
         />
       )}
-
-      <KofiModal
-        open={milestoneKofiOpen}
-        milestoneNumber={milestoneNumber}
-        onClose={() => setMilestoneKofiOpen(false)}
-      />
     </>
   );
 };

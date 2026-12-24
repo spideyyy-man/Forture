@@ -32,5 +32,7 @@
   "showInFinder": "Show in Finder",
   "screenshotFailed": "Failed to save screenshot",
   "directorInfo": "Forture Director is our cloud app. It hosts your share links and your workspace's brand kit, and can record product demos for you. Your projects stay on this computer.",
-  "directorInfoLabel": "What is Forture Director?"
+  "directorInfoLabel": "What is Forture Director?",
+  "errorTitle": "Something went wrong.",
+  "reload": "Reload"
 }

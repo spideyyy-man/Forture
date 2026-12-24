@@ -37,6 +37,8 @@
   "startingIn": "Startet in",
   "micSource": "Mikrofonquelle",
   "cameraSourceLabel": "Kameraquelle: {{label}}",
+  "micDisconnected": "Mikrofon getrennt. Der Bildschirm wird weiter aufgenommen; der bisherige Ton bleibt erhalten.",
+  "cameraDisconnected": "Kamera getrennt. Der Bildschirm wird weiter aufgenommen; das bisherige Kameramaterial bleibt erhalten.",
   "cameraCaptureFailed": "Kameraaufnahme fehlgeschlagen. Fortsetzung ohne Kameraspur.",
   "moreOptions": "Weitere Optionen",
   "teleprompter": "Teleprompter",
@@ -56,5 +58,8 @@
   "systemAudioUnsupported_macosTooOld": "Systemaudio wird unter dieser macOS-Version nicht aufgenommen (macOS 13 oder neuer erforderlich). Es wird nur Ihr Mikrofon aufgenommen.",
   "systemAudioUnsupported_linux": "Systemaudio ist mit der aktuellen Linux-Audiokonfiguration nicht verfügbar. Es wird nur Ihr Mikrofon aufgenommen.",
   "systemAudioUnsupported_platform": "Systemaudio kann auf diesem System nicht aufgenommen werden. Es wird nur Ihr Mikrofon aufgenommen.",
-  "recordingDisplayRemoved": "Der Bildschirm, den Sie aufgenommen haben, wurde getrennt. Die Aufnahme wurde daher beendet und alles bis zu diesem Zeitpunkt behalten."
+  "recordingDisplayRemoved": "Der Bildschirm, den Sie aufgenommen haben, wurde getrennt. Die Aufnahme wurde daher beendet und alles bis zu diesem Zeitpunkt behalten.",
+  "lowDisk": "Weniger als 2 GB Speicherplatz frei. Bald beenden oder Platz schaffen.",
+  "lowBattery": "Akku fast leer. Ladegerät anschließen, damit die Aufnahme nicht verloren geht.",
+  "silentMic": "Noch kein Ton vom Mikrofon. Prüfe, ob es stummgeschaltet ist."
 }

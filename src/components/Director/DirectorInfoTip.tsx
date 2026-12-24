@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { IconInfo } from 'src/lib/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../lib/ui';
 
-/** An info icon beside the Screenforge Director name: what it is, in one line. */
+/** An info icon beside the Forture Director name: what it is, in one line. */
 export const DirectorInfoTip = () => {
   const { t } = useTranslation('common');
   return (

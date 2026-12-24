@@ -1,5 +1,5 @@
 import { invalidatePreview } from '../../pixi/previewInvalidation';
-import { createScreenforgeFileUrl } from '../../screenforge-url';
+import { createFortureFileUrl } from '../../forture-url';
 /**
  * Camera PIP effect — PixiJS implementation.
  *
@@ -95,10 +95,10 @@ function ensurePreviewCameraVideo(path: string | null): HTMLVideoElement | null 
   }
   disposePreviewCameraVideo();
   const video = document.createElement('video');
-  // screenforge:// is cross-origin to the app page; without CORS mode WebGL
+  // forture:// is cross-origin to the app page; without CORS mode WebGL
   // refuses to upload the frames.
   video.crossOrigin = 'anonymous';
-  video.src = createScreenforgeFileUrl(path);
+  video.src = createFortureFileUrl(path);
   video.preload = 'auto';
   video.muted = true;
   video.playsInline = true;
@@ -135,7 +135,7 @@ export const cameraPixiEffect: PixiEffect<CameraData> = {
   },
 
   setup(data, _allData, scene): PixiEffectUpdater {
-    window.screenforge.writeDiagnosticLog('camera-pixi.setup');
+    window.forture.writeDiagnosticLog('camera-pixi.setup');
     const video = ensurePreviewCameraVideo(data.cameraPath);
 
     // ── Display objects ────────────────────────────────────────────────────

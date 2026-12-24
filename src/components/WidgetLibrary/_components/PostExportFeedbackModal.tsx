@@ -38,7 +38,7 @@ export const PostExportFeedbackModal = ({ open, onClose }: PostExportFeedbackMod
 
   useEffect(() => {
     if (open) {
-      window.screenforge.getSettings().then((s) => {
+      window.forture.getSettings().then((s) => {
         setName(s.profile.name);
         setEmail(s.profile.email);
       });
@@ -85,7 +85,7 @@ export const PostExportFeedbackModal = ({ open, onClose }: PostExportFeedbackMod
     trackEvent('first_export_feedback_submit_started', { rating });
 
     try {
-      const appVersion = await window.screenforge.getAppVersion().catch(() => 'unknown');
+      const appVersion = await window.forture.getAppVersion().catch(() => 'unknown');
 
       submitFeedback({
         message: comment.trim() || `Rating: ${rating}/5 — ${STAR_LABELS[rating - 1]}`,
@@ -104,8 +104,8 @@ export const PostExportFeedbackModal = ({ open, onClose }: PostExportFeedbackMod
 
       const trimmedName = name.trim();
       const trimmedEmail = email.trim();
-      void window.screenforge.saveSettings({ profile: { name: trimmedName, email: trimmedEmail } });
-      window.screenforge.identifyUser({
+      void window.forture.saveSettings({ profile: { name: trimmedName, email: trimmedEmail } });
+      window.forture.identifyUser({
         name: trimmedName || undefined,
         email: trimmedEmail || undefined,
       });
@@ -195,7 +195,7 @@ export const PostExportFeedbackModal = ({ open, onClose }: PostExportFeedbackMod
                 id="first-export-comment"
                 value={comment}
                 disabled={submitting}
-                className="min-h-20 w-full resize-none rounded-md border border-sf-border bg-[#111116] px-3 py-2 text-sm leading-5 text-sf-primary outline-none transition-[border-color,box-shadow] placeholder:text-sf-muted focus:border-primary focus:ring-2 focus:ring-white/5 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-20 w-full resize-none rounded-md border border-sf-border bg-[#10131d] px-3 py-2 text-sm leading-5 text-sf-primary outline-none transition-[border-color,box-shadow] placeholder:text-sf-muted focus:border-primary focus:ring-2 focus:ring-white/5 disabled:cursor-not-allowed disabled:opacity-60"
                 placeholder={t('firstExport_commentPlaceholder')}
                 onChange={(event) => setComment(event.target.value)}
               />

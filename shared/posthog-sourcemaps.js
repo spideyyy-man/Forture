@@ -76,7 +76,7 @@ function uploadRendererSourcemaps(
         '--directory',
         rendererDir,
         '--release-name',
-        'screenforge',
+        'forture',
         '--release-version',
         version,
         // The default `event` mode needs the SDK to report the release on

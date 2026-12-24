@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import logoSrc from '../assets/logo.png';
 import { version as pkgVersion } from '../../package.json';
 import { getPreloadPercent } from '../lib/startupPermissions';
 import type { PreloadProgress } from '../types';
+import { BrandMark } from './BrandMark';
 
 const DEFAULT_PRELOAD_PROGRESS: PreloadProgress = {
   task: 'Preparing recorder',
@@ -19,14 +19,14 @@ const SplashScreen = () => {
   const percent = useMemo(() => getPreloadPercent(preloadProgress), [preloadProgress]);
 
   useEffect(() => {
-    const unsub = window.screenforge.onPreloadProgress((progress) => {
+    const unsub = window.forture.onPreloadProgress((progress) => {
       setPreloadProgress(progress);
     });
     return unsub;
   }, []);
 
   return (
-    <div className="relative flex h-screen w-full items-center justify-center overflow-hidden bg-[#050507] antialiased">
+    <div className="relative flex h-screen w-full items-center justify-center overflow-hidden bg-[#06070c] antialiased">
       {/* Background */}
       <div className="pointer-events-none absolute inset-0 bg-background/96" />
       <div className="pointer-events-none absolute inset-0 bg-accent-glow opacity-60" />
@@ -35,7 +35,12 @@ const SplashScreen = () => {
       {/* Loading content */}
       <div className="relative z-10 flex w-full max-w-xs flex-col items-center gap-12 px-8">
         {/* Logo */}
-        <img src={logoSrc} alt="Screenforge" className="h-24 w-auto object-contain" />
+        <div className="flex flex-col items-center gap-4">
+          <BrandMark size={84} live />
+          <p className="fw-rise-2 font-display text-4xl font-bold tracking-tight text-sf-primary">
+            Forture
+          </p>
+        </div>
 
         {/* Text + progress */}
         <div className="w-full space-y-6">

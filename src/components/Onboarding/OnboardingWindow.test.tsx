@@ -72,7 +72,7 @@ let api: ReturnType<typeof makeApi>;
 
 const mount = (options?: Parameters<typeof makeApi>[0]) => {
   api = makeApi(options);
-  Object.defineProperty(window, 'screenforge', { value: api, configurable: true, writable: true });
+  Object.defineProperty(window, 'forture', { value: api, configurable: true, writable: true });
   return render(<OnboardingWindow />);
 };
 
@@ -170,7 +170,7 @@ describe('OnboardingWindow', () => {
     expect(api.saveSettings).not.toHaveBeenCalled();
   });
 
-  it('fills in the email from a Screenforge Director sign-in', async () => {
+  it('fills in the email from a Forture Director sign-in', async () => {
     const user = userEvent.setup();
     mount({
       account: {

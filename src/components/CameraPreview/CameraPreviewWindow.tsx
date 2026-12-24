@@ -8,7 +8,7 @@ export const CameraPreviewWindow = () => {
     let cancelled = false;
 
     const start = async () => {
-      const deviceId = await window.screenforge.getCameraPreviewDeviceId();
+      const deviceId = await window.forture.getCameraPreviewDeviceId();
       if (cancelled) {
         return;
       }
@@ -47,7 +47,7 @@ export const CameraPreviewWindow = () => {
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
-      window.screenforge.writeDiagnosticLog('camera-preview.pointerdown', {
+      window.forture.writeDiagnosticLog('camera-preview.pointerdown', {
         clientX: e.clientX,
         clientY: e.clientY,
         screenX: window.screenX,
@@ -56,7 +56,7 @@ export const CameraPreviewWindow = () => {
       });
     };
     const onPointerMove = (e: PointerEvent) => {
-      window.screenforge.writeDiagnosticLog('camera-preview.pointermove', {
+      window.forture.writeDiagnosticLog('camera-preview.pointermove', {
         clientX: e.clientX,
         clientY: e.clientY,
         screenX: window.screenX,
@@ -64,7 +64,7 @@ export const CameraPreviewWindow = () => {
       });
     };
     const onMouseDown = (e: MouseEvent) => {
-      window.screenforge.writeDiagnosticLog('camera-preview.mousedown', {
+      window.forture.writeDiagnosticLog('camera-preview.mousedown', {
         clientX: e.clientX,
         clientY: e.clientY,
         buttons: e.buttons,

@@ -41,7 +41,7 @@ async function canAccess(filePath) {
 }
 
 async function resolveBenchFFmpegPath() {
-  const overridePath = process.env.SCREENFORGE_FFMPEG_PATH?.trim();
+  const overridePath = process.env.FORTURE_FFMPEG_PATH?.trim();
   const candidates = [
     overridePath,
     ffmpegPaths.getDevBundledFFmpegPath(ROOT),
@@ -143,8 +143,8 @@ function launchHarnessProcess(manifestPath, resultPath) {
     env: {
       ...process.env,
       CI: '1',
-      SCREENFORGE_EXPORT_TEST_MANIFEST: manifestPath,
-      SCREENFORGE_EXPORT_TEST_RESULT: resultPath,
+      FORTURE_EXPORT_TEST_MANIFEST: manifestPath,
+      FORTURE_EXPORT_TEST_RESULT: resultPath,
     },
     // Windows has no script(1): keep a stdin pipe open for electron-forge instead.
     detached: process.platform !== 'win32',
@@ -227,8 +227,8 @@ async function assertPrerequisites() {
   await runProcess(
     'script',
     process.platform === 'darwin'
-      ? ['-q', '/dev/null', '/bin/echo', 'screenforge-export']
-      : ['-qefc', 'echo screenforge-export', '/dev/null'],
+      ? ['-q', '/dev/null', '/bin/echo', 'forture-export']
+      : ['-qefc', 'echo forture-export', '/dev/null'],
     {
       cwd: ROOT,
       timeoutMs: 15_000,
@@ -243,7 +243,7 @@ async function assertPrerequisites() {
 async function runScenario(manifestFileName, manifestDir = MANIFEST_DIR) {
   const manifestPath = path.join(manifestDir, manifestFileName);
   const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), `screenforge-bench-${manifest.id}-`));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), `forture-bench-${manifest.id}-`));
   const resultPath = path.join(tempDir, 'result.json');
   const launch = launchHarnessProcess(manifestPath, resultPath);
 

@@ -1,6 +1,13 @@
 {
   "undo": "Annuler (Ctrl/Cmd + Z)",
   "redo": "Rétablir (Ctrl/Cmd + Shift + Z, Ctrl + Y)",
+  "splitLabel": "Couper",
+  "trimStartLabel": "Rogner début",
+  "trimEndLabel": "Rogner fin",
+  "deleteLabel": "Supprimer",
+  "trimStart": "Rogner le début jusqu’à la tête de lecture (Q)",
+  "trimEnd": "Rogner la fin depuis la tête de lecture (W)",
+  "delete": "Supprimer la sélection (Del / Backspace)",
   "split": "Couper à la tête (Ctrl/Cmd + B)",
   "play": "Lecture",
   "pause": "Pause",

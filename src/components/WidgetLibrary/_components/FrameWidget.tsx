@@ -280,7 +280,7 @@ const FrameWidgetBody = () => {
         {t('header')}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col divide-y divide-[#161515] overflow-y-auto px-4 pb-6">
+      <div className="flex min-h-0 flex-1 flex-col divide-y divide-[#131724] overflow-y-auto px-4 pb-6">
         {/* <section className="flex flex-col gap-3 pb-5">
           <div>
             <div className="text-md tracking-wider text-sf-primary">Aspect Ratio</div>
@@ -310,8 +310,8 @@ const FrameWidgetBody = () => {
                   className={cn(
                     'group h-auto min-h-[60px] max-h-[80px] w-full flex-col items-center justify-center rounded-md border border-sf-border bg-sf-panel p-3 text-center shadow-none transition-all',
                     aspectRatioId === preset.id
-                      ? 'border-sf-border-lt bg-[#151519] text-sf-primary ring-1 ring-sf-border-lt'
-                      : 'bg-[#0d0d10] text-sf-secondary opacity-65 hover:border-sf-border-lt hover:text-sf-primary hover:opacity-85',
+                      ? 'border-sf-border-lt bg-[#141826] text-sf-primary ring-1 ring-sf-border-lt'
+                      : 'bg-[#0c0e16] text-sf-secondary opacity-65 hover:border-sf-border-lt hover:text-sf-primary hover:opacity-85',
                     !recordingResult && 'cursor-not-allowed opacity-50',
                   )}
                 >
@@ -375,8 +375,8 @@ const FrameWidgetBody = () => {
                   className={cn(
                     'group h-auto cursor-pointer overflow-hidden rounded-md border p-0 shadow-none transition-all active:scale-[0.95]',
                     wallpaperSeed === index
-                      ? 'border-sf-border-lt bg-[#151519] ring-1 ring-sf-border-lt'
-                      : 'border-[#262629] bg-[#0d0d10] opacity-65 hover:border-sf-border-lt hover:opacity-85',
+                      ? 'border-sf-border-lt bg-[#141826] ring-1 ring-sf-border-lt'
+                      : 'border-[#252a3b] bg-[#0c0e16] opacity-65 hover:border-sf-border-lt hover:opacity-85',
                   )}
                   style={{ aspectRatio: '1' }}
                   onClick={() => {
@@ -402,8 +402,8 @@ const FrameWidgetBody = () => {
                   className={cn(
                     'group h-auto cursor-pointer overflow-hidden rounded-md border p-0 shadow-none transition-all active:scale-[0.95]',
                     isCustomSelected
-                      ? 'border-sf-border-lt bg-[#151519] ring-1 ring-sf-border-lt'
-                      : 'border-[#262629] bg-[#0d0d10] opacity-65 hover:border-sf-border-lt hover:opacity-85',
+                      ? 'border-sf-border-lt bg-[#141826] ring-1 ring-sf-border-lt'
+                      : 'border-[#252a3b] bg-[#0c0e16] opacity-65 hover:border-sf-border-lt hover:opacity-85',
                   )}
                   style={{ aspectRatio: '1' }}
                   onClick={() => {
@@ -425,7 +425,7 @@ const FrameWidgetBody = () => {
               <button
                 type="button"
                 title="Upload custom wallpaper"
-                className="group relative h-auto cursor-pointer overflow-hidden rounded-md border border-dashed border-[#484850] bg-[#0d0d10] p-0 opacity-70 shadow-none transition-[border-color,opacity,transform] duration-150 hover:border-[#606068] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sf-border-lt active:scale-[0.95]"
+                className="group relative h-auto cursor-pointer overflow-hidden rounded-md border border-dashed border-[#484850] bg-[#0c0e16] p-0 opacity-70 shadow-none transition-[border-color,opacity,transform] duration-150 hover:border-[#606068] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sf-border-lt active:scale-[0.95]"
                 style={{ aspectRatio: '1' }}
                 onClick={() => customWallpaperInputRef.current?.click()}
               >
@@ -599,7 +599,7 @@ const FrameWidgetBody = () => {
             </div>
           )}
 
-          <div className="flex flex-col gap-4 border-t border-[#161515] pt-4">
+          <div className="flex flex-col gap-4 border-t border-[#131724] pt-4">
             <div className={WIDGET_SECTION_HEADING_CLASS}>{t('frame')}</div>
 
             <div className="flex flex-col gap-1.5">
@@ -643,7 +643,7 @@ const FrameWidgetBody = () => {
             </div>
           </div>
 
-          <div className="flex flex-col gap-4 border-t border-[#161515] pt-4">
+          <div className="flex flex-col gap-4 border-t border-[#131724] pt-4">
             <div className={WIDGET_SECTION_HEADING_CLASS}>{t('windowBar')}</div>
             <WindowBarControls
               value={windowBar}
@@ -656,7 +656,7 @@ const FrameWidgetBody = () => {
 
           {windowBar.style !== 'none' && <RecordedBarCropSection />}
 
-          <div className="flex flex-col gap-4 border-t border-[#161515] pt-4">
+          <div className="flex flex-col gap-4 border-t border-[#131724] pt-4">
             <div className="flex items-center justify-between">
               <div className={WIDGET_SECTION_HEADING_CLASS}>{t('crop')}</div>
               {!isCropEditing && isCropApplied && (
@@ -698,7 +698,7 @@ const FrameWidgetBody = () => {
             )}
           </div>
 
-          <div className="flex flex-col gap-4 border-t border-[#161515] pt-4">
+          <div className="flex flex-col gap-4 border-t border-[#131724] pt-4">
             <div className={WIDGET_SECTION_HEADING_CLASS}>{t('shadow')}</div>
 
             <div className="flex flex-col gap-1.5">

@@ -27,8 +27,6 @@
   "cancel": "Abbrechen",
   "export": "Exportieren",
   "selectOutputPath": "Wählen Sie einen Ausgabepfad vor dem Exportieren.",
-  "freeForever": "Forture ist für immer kostenlos —",
-  "supportUs": "Unterstützen Sie uns.",
   "exportedTo": "Gespeichert unter {{path}}",
   "showInFolder": "Im Ordner zeigen",
   "done": "Fertig",

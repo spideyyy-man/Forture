@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
-import { IconCheck, IconFolderOpen, IconHeart, IconX } from 'src/lib/icons';
+import { IconCheck, IconFolderOpen, IconX } from 'src/lib/icons';
 import type { ExportState } from '../hooks/useVideoExport';
 import { useStore } from '../store';
 import {
@@ -42,8 +42,6 @@ import type { ExportFormat, ExportSettings } from '../types';
 import { SharePanel } from './Share/SharePanel';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
 
-const KOFI_URL = 'https://ko-fi.com/mohibarshi';
-
 interface ExportModalProps {
   open: boolean;
   recordingName: string;
@@ -55,7 +53,7 @@ interface ExportModalProps {
 }
 
 const SETTINGS_STORAGE_KEY = EXPORT_SETTINGS_STORAGE_KEY;
-const LAST_EXPORT_DIR_STORAGE_KEY = 'screenforge.export.last-dir.v1';
+const LAST_EXPORT_DIR_STORAGE_KEY = 'forture.export.last-dir.v1';
 
 function dirnameFromFilePath(filePath: string): string | null {
   const slashIdx = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
@@ -253,9 +251,9 @@ const ExportModal = ({
     let cancelled = false;
 
     const hydrateSuggestedPath = async () => {
-      const baseName = stripExt(recordingName.trim() || 'Screenforge Export');
+      const baseName = stripExt(recordingName.trim() || 'Forture Export');
       const preferredDir = localStorage.getItem(LAST_EXPORT_DIR_STORAGE_KEY) ?? undefined;
-      const suggested = await window.screenforge.suggestExportPath(
+      const suggested = await window.forture.suggestExportPath(
         baseName,
         settings.format,
         preferredDir || undefined,
@@ -281,7 +279,7 @@ const ExportModal = ({
     if (!open) {
       return;
     }
-    window.screenforge.checkFFmpegStatus().then(({ available }) => {
+    window.forture.checkFFmpegStatus().then(({ available }) => {
       setFfmpegAvailable(available);
     });
   }, [open]);
@@ -294,7 +292,7 @@ const ExportModal = ({
     }
 
     let cancelled = false;
-    window.screenforge.checkFileExists(outputPath.trim()).then((exists) => {
+    window.forture.checkFileExists(outputPath.trim()).then((exists) => {
       if (!cancelled) {
         setWillOverwrite(exists);
       }
@@ -306,9 +304,9 @@ const ExportModal = ({
   }, [outputPath, isExporting]);
 
   const handleBrowse = async () => {
-    const baseName = stripExt(recordingName.trim() || 'Screenforge Export');
+    const baseName = stripExt(recordingName.trim() || 'Forture Export');
     const preferredDir = localStorage.getItem(LAST_EXPORT_DIR_STORAGE_KEY) ?? undefined;
-    const picked = await window.screenforge.pickExportPath(
+    const picked = await window.forture.pickExportPath(
       baseName,
       settings.format,
       preferredDir || undefined,
@@ -408,7 +406,7 @@ const ExportModal = ({
                 size="md"
                 className="border-sf-border text-sf-secondary hover:text-sf-primary"
                 onClick={() =>
-                  void window.screenforge.revealExportInFolder(exportedPath).catch(() => undefined)
+                  void window.forture.revealExportInFolder(exportedPath).catch(() => undefined)
                 }
               >
                 <IconFolderOpen size={14} />
@@ -698,23 +696,7 @@ const ExportModal = ({
 
         {/* Footer */}
         {!exportedPath && (
-          <div className="flex items-center gap-2 border-t border-sf-border/40 px-6 pb-[20px] pt-[14px]">
-            {!isExporting && (
-              <p className="mr-auto text-xs text-sf-muted">
-                {t('freeForever')}
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center gap-0.5 underline underline-offset-2 transition-colors hover:text-sf-secondary"
-                  onClick={() => {
-                    trackEvent('kofi_clicked', { source: 'export_modal' });
-                    window.screenforge.openExternalUrl(KOFI_URL);
-                  }}
-                >
-                  {t('supportUs')}
-                  <IconHeart size={10} className="text-sf-red" />
-                </button>
-              </p>
-            )}
+          <div className="flex items-center justify-end gap-2 border-t border-sf-border/40 px-6 pb-[20px] pt-[14px]">
             {isExporting ? (
               <Button variant="destructive" size="sm" onClick={onCancelExport} className="ml-auto">
                 {t('cancelExport')}

@@ -30,7 +30,7 @@ export const TimelineGutter = ({
     >
       <div
         className="shrink-0 border-b border-sf-border"
-        style={{ height: RULER_H, background: '#0d0d0f' }}
+        style={{ height: RULER_H, background: '#0c0e15' }}
       />
 
       <div

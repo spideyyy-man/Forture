@@ -20,7 +20,7 @@ const getAppVersion = vi.fn();
 beforeEach(() => {
   getAppVersion.mockReset();
   releasesMock.mockReturnValue(DEFAULT_RELEASES);
-  Object.defineProperty(window, 'screenforge', {
+  Object.defineProperty(window, 'forture', {
     value: { getAppVersion },
     writable: true,
     configurable: true,

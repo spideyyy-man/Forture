@@ -115,7 +115,7 @@ export const StudioPuck = ({
         }}
       >
         <span
-          className="absolute rounded-full bg-[#17181c] transition-transform duration-300 ease-out"
+          className="absolute rounded-full bg-[#151925] transition-transform duration-300 ease-out"
           style={{
             left: box / 2 - 15,
             top: box / 2 - 15,
@@ -129,7 +129,7 @@ export const StudioPuck = ({
           return (
             <span
               key={action.id}
-              className="absolute rounded-full bg-[#17181c] transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+              className="absolute rounded-full bg-[#151925] transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
               style={{
                 left: box / 2 - CHIP / 2,
                 top: box / 2 - CHIP / 2,

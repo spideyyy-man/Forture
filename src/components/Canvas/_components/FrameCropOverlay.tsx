@@ -1,4 +1,4 @@
-import { createScreenforgeFileUrl } from 'src/lib/screenforge-url';
+import { createFortureFileUrl } from 'src/lib/forture-url';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import {
@@ -331,7 +331,7 @@ export const FrameCropOverlay = ({
         >
           <video
             ref={overlayVideoRef}
-            src={createScreenforgeFileUrl(recordingResult.filePath)}
+            src={createFortureFileUrl(recordingResult.filePath)}
             className="pointer-events-none absolute inset-0 h-full w-full object-contain"
             muted
             preload="metadata"
@@ -416,7 +416,7 @@ export const FrameCropOverlay = ({
       >
         <video
           ref={overlayVideoRef}
-          src={createScreenforgeFileUrl(recordingResult.filePath)}
+          src={createFortureFileUrl(recordingResult.filePath)}
           className="pointer-events-none absolute inset-0 h-full w-full object-contain"
           muted
           preload="metadata"

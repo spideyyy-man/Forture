@@ -9,7 +9,7 @@ export type OnboardingRecord = {
 
 export type OnboardingDecisionInput = {
   record: OnboardingRecord | undefined;
-  /** Whether Screenforge had run on this machine before this launch. */
+  /** Whether Forture had run on this machine before this launch. */
   isExistingInstall: boolean;
 };
 

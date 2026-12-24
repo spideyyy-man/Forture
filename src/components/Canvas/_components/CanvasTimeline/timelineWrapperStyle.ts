@@ -19,6 +19,6 @@ export function getTimelineWrapperStyle({
   return {
     height: focusMode ? minHeight : height,
     maxHeight: focusMode ? minHeight : maxHeight,
-    background: '#0d0d0f',
+    background: '#0c0e15',
   };
 }

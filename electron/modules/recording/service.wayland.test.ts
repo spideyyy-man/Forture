@@ -299,7 +299,7 @@ describe('recording service on Linux', () => {
       expect(transcodeArgs).toContain('+faststart');
       expect(transcodeArgs).toContain('-an');
 
-      expect(result.filePath).toMatch(/screenforge-wayland-.*\.mp4$/);
+      expect(result.filePath).toMatch(/forture-wayland-.*\.mp4$/);
       // The portal stream's pixel size is the authoritative capture area.
       expect(result.recordingArea).toEqual({ x: 0, y: 0, width: 1280, height: 720 });
       // Duration comes from the probed media file (3s fake probe).
@@ -335,7 +335,7 @@ describe('recording service on Linux', () => {
           const inputIndex = args.indexOf('-i');
           const inputPath = inputIndex >= 0 ? String(args[inputIndex + 1]) : '';
           return fakeProbeProcess(
-            inputPath.includes('screenforge-merged-')
+            inputPath.includes('forture-merged-')
               ? PROBE_STDERR_3S_WITH_AUDIO
               : PROBE_STDERR_3S_NO_AUDIO,
           );
@@ -356,7 +356,7 @@ describe('recording service on Linux', () => {
         expect(trimArgs).toContain('-filter_complex');
         expect(trimArgs[trimArgs.indexOf('-filter_complex') + 1]).toContain('atrim=start=');
         expect(result.hasEmbeddedAudio).toBe(true);
-        expect(result.filePath).toMatch(/screenforge-merged-.*\.mp4$/);
+        expect(result.filePath).toMatch(/forture-merged-.*\.mp4$/);
         expect(fsSync.existsSync(audioPath)).toBe(false);
       });
 
@@ -397,7 +397,7 @@ describe('recording service on Linux', () => {
         expect(isRecordingBusy()).toBe(true);
         const outPath = shareMock.start.mock.calls[0][1] as string;
         expect(shareMock.start).toHaveBeenCalledWith('/usr/bin/ffmpeg', outPath);
-        expect(outPath).toMatch(/screenforge-wayland-.*\.mp4$/);
+        expect(outPath).toMatch(/forture-wayland-.*\.mp4$/);
         shareMock.moveListener?.(1500, 600);
 
         const result = await stopRecording();

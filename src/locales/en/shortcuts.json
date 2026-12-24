@@ -6,6 +6,8 @@
   "undo": "Undo",
   "redo": "Redo",
   "splitAtPlayhead": "Split at Playhead",
+  "trimStart": "Trim start to playhead",
+  "trimEnd": "Trim end to playhead",
   "deleteSelected": "Delete Selected",
   "addEffects": "Add Effects",
   "addZoom": "Add Zoom",

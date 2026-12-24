@@ -1,5 +1,6 @@
-import { createScreenforgeFileUrl } from 'src/lib/screenforge-url';
+import { createFortureFileUrl } from 'src/lib/forture-url';
 import { getMusicClipFadeGain } from '../../../../lib/timeline';
+import { getMusicSourceTime } from '../../../../lib/helpers/segments';
 import { Timeline } from '@xzdarcy/react-timeline-editor';
 import type { TimelineState } from '@xzdarcy/react-timeline-editor';
 import '@xzdarcy/react-timeline-editor/dist/react-timeline-editor.css';
@@ -46,7 +47,6 @@ import {
   layoutMotionClips,
   placeMotionClip,
   repinMotionClips,
-  rippleMotionClips,
 } from '../../../../lib/animation/motionClips';
 import { ResizeHandle } from './_components/ResizeHandle';
 import { TimelineToolbar } from './_components/TimelineToolbar';
@@ -71,11 +71,15 @@ import {
   splitMaskClipsAtTime,
   trimMediaSegmentEdge,
   applyRippleDelete,
+  rippleTimeline,
+  trimSegmentAtTime,
 } from '../../../../lib/helpers/segments';
 import {
   createAudioTimelineClips,
   findAudioTimelineClipAtTime,
   getAudioTimelineClipFadeGain,
+  getAudioTimelineClipVolumeGain,
+  getAudioTimelineClipProcessingSettings,
   getAudioTimelineClipPlayback,
   moveAudioTimelineClip,
   trimAudioTimelineClip,
@@ -100,7 +104,7 @@ import {
 } from '../../../../lib/ui';
 
 // Stable reference so React.memo can bail out when only ghost state changes.
-const TIMELINE_STYLE = { height: '100%', width: '100%', background: '#0d0d0f' } as const;
+const TIMELINE_STYLE = { height: '100%', width: '100%', background: '#0c0e15' } as const;
 // Wrap the library component so it never reconciles unless its actual data props change.
 const MemoTimeline = memo(Timeline);
 
@@ -268,6 +272,19 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
   const selectedClipId = selectedClip?.id ?? null;
   const musicAudiosRef = useRef(new Map<string, HTMLAudioElement>());
   const recordingAudiosRef = useRef(new Map<'systemAudio' | 'microphone', HTMLAudioElement>());
+  const recordingAudioGraphsRef = useRef(
+    new Map<
+      'systemAudio' | 'microphone',
+      {
+        context: AudioContext;
+        lowShelf: BiquadFilterNode;
+        mid: BiquadFilterNode;
+        highShelf: BiquadFilterNode;
+        compressor: DynamicsCompressorNode;
+        gain: GainNode;
+      }
+    >(),
+  );
   // Tracks whether the last pointerdown on any clip was a clean click (no hold / move / leave).
   const clipClickRef = useRef<{ t: number; x: number; y: number; clean: boolean } | null>(null);
 
@@ -397,7 +414,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       hasEmbeddedAudio: recordingHasEmbeddedAudio,
     });
 
-    return resolvedAudioPath ? createScreenforgeFileUrl(resolvedAudioPath) : null;
+    return resolvedAudioPath ? createFortureFileUrl(resolvedAudioPath) : null;
   }, [audioPath, recordingFilePath, recordingHasEmbeddedAudio]);
 
   useEffect(() => {
@@ -413,6 +430,16 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audio.pause();
         audio.removeAttribute('src');
         audios.delete(id);
+        const graph = recordingAudioGraphsRef.current.get(id);
+        if (graph) {
+          graph.lowShelf.disconnect();
+          graph.mid.disconnect();
+          graph.highShelf.disconnect();
+          graph.compressor.disconnect();
+          graph.gain.disconnect();
+          void graph.context.close().catch(() => undefined);
+          recordingAudioGraphsRef.current.delete(id);
+        }
       }
     }
 
@@ -424,9 +451,38 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       if (!audio) {
         audio = new Audio();
         audio.preload = 'auto';
+        const context = new AudioContext();
+        const source = context.createMediaElementSource(audio);
+        const lowShelf = context.createBiquadFilter();
+        lowShelf.type = 'lowshelf';
+        lowShelf.frequency.value = 250;
+        const mid = context.createBiquadFilter();
+        mid.type = 'peaking';
+        mid.frequency.value = 1000;
+        mid.Q.value = 0.8;
+        const highShelf = context.createBiquadFilter();
+        highShelf.type = 'highshelf';
+        highShelf.frequency.value = 4000;
+        const compressor = context.createDynamicsCompressor();
+        const gain = context.createGain();
+        gain.gain.value = 0;
+        source.connect(lowShelf);
+        lowShelf.connect(mid);
+        mid.connect(highShelf);
+        highShelf.connect(compressor);
+        compressor.connect(gain);
+        gain.connect(context.destination);
+        recordingAudioGraphsRef.current.set(id, {
+          context,
+          lowShelf,
+          mid,
+          highShelf,
+          compressor,
+          gain,
+        });
         audios.set(id, audio);
       }
-      const src = createScreenforgeFileUrl(path);
+      const src = createFortureFileUrl(path);
       if (audio.src !== src) {
         audio.pause();
         audio.src = src;
@@ -441,30 +497,25 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     };
   }, [recordingMicrophonePath, recordingSystemAudioSourcePath]);
 
-  useEffect(() => {
-    const audios = recordingAudiosRef.current;
-    const hiddenLayers = useStore.getState().hiddenLayers;
-    const volumeBySource = {
-      systemAudio: recordingResult?.systemAudioVolume ?? 100,
-      microphone: recordingResult?.microphoneVolume ?? 100,
-    };
-    const clipsBySource = { systemAudio: systemAudioClips, microphone: microphoneAudioClips };
-    const activeCount =
-      [...audios.keys()].filter(
-        (id) => !hiddenLayers[id] && clipsBySource[id].length > 0 && volumeBySource[id] > 0,
-      ).length || 1;
-    for (const [id, audio] of audios) {
-      // eslint-disable-next-line react-hooks/immutability -- HTMLMediaElement playback state is synchronized imperatively.
-      audio.volume = Math.max(0, Math.min(100, volumeBySource[id])) / 100 / activeCount;
-    }
-  }, [
-    recordingResult?.systemAudioVolume,
-    recordingResult?.microphoneVolume,
-    recordingSystemAudioSourcePath,
-    recordingMicrophonePath,
-    systemAudioClips,
-    microphoneAudioClips,
-  ]);
+  useEffect(
+    () => () => {
+      for (const audio of recordingAudiosRef.current.values()) {
+        audio.pause();
+        audio.removeAttribute('src');
+      }
+      for (const graph of recordingAudioGraphsRef.current.values()) {
+        graph.lowShelf.disconnect();
+        graph.mid.disconnect();
+        graph.highShelf.disconnect();
+        graph.compressor.disconnect();
+        graph.gain.disconnect();
+        void graph.context.close().catch(() => undefined);
+      }
+      recordingAudiosRef.current.clear();
+      recordingAudioGraphsRef.current.clear();
+    },
+    [],
+  );
 
   const handleAudioVolumeChange = useCallback(
     (source: 'systemAudio' | 'microphone', volume: number) => {
@@ -674,8 +725,8 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
   const handleAppendClick = useCallback(() => {
     setAppendStartTime(lastSegmentEnd);
     setIsAppendMode(true);
-    window.screenforge.activateAppendMode();
-    window.screenforge.showToolbar();
+    window.forture.activateAppendMode();
+    window.forture.showToolbar();
   }, [lastSegmentEnd, setAppendStartTime, setIsAppendMode]);
 
   const { isImporting, insertImportedClip } = useImportVideo();
@@ -724,7 +775,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             color: '#F4F0EE',
             colorOpacity: 100,
             backgroundEnabled: false,
-            backgroundColor: '#0A0A0C',
+            backgroundColor: '#090b11',
             backgroundOpacity: 72,
             backgroundRadius: 12,
             backgroundPadding: 16,
@@ -795,7 +846,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       if (!file) {
         return;
       }
-      const filePath = window.screenforge.getPathForFile(file);
+      const filePath = window.forture.getPathForFile(file);
       if (!filePath) {
         return;
       }
@@ -803,7 +854,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       const projectId = useStore.getState().currentProjectId ?? 'default';
       const insertTime = hoverGhostTimeRef.current;
       try {
-        const { filePath: savedPath, duration } = await window.screenforge.saveMusic(
+        const { filePath: savedPath, duration } = await window.forture.saveMusic(
           filePath,
           projectId,
         );
@@ -1167,7 +1218,47 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           audio.currentTime = Math.max(0, sourceTime);
         }
         audio.playbackRate = playbackRate;
-        audio.volume = (Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount) * getAudioTimelineClipFadeGain(clip, timelineTime);
+        const graph = recordingAudioGraphsRef.current.get(layerId);
+        const processing = getAudioTimelineClipProcessingSettings(clip);
+        if (graph) {
+          graph.lowShelf.gain.setTargetAtTime(processing.eq.bass, graph.context.currentTime, 0.015);
+          graph.mid.gain.setTargetAtTime(processing.eq.mid, graph.context.currentTime, 0.015);
+          graph.highShelf.gain.setTargetAtTime(
+            processing.eq.treble,
+            graph.context.currentTime,
+            0.015,
+          );
+          graph.compressor.threshold.setTargetAtTime(
+            processing.compressor.threshold,
+            graph.context.currentTime,
+            0.015,
+          );
+          graph.compressor.ratio.setTargetAtTime(
+            processing.compressor.ratio,
+            graph.context.currentTime,
+            0.015,
+          );
+          graph.compressor.attack.setTargetAtTime(
+            processing.compressor.attack,
+            graph.context.currentTime,
+            0.015,
+          );
+          graph.compressor.release.setTargetAtTime(
+            processing.compressor.release,
+            graph.context.currentTime,
+            0.015,
+          );
+          graph.gain.gain.setTargetAtTime(
+            (Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount) *
+              getAudioTimelineClipFadeGain(clip, timelineTime) *
+              getAudioTimelineClipVolumeGain(clip),
+            graph.context.currentTime,
+            0.015,
+          );
+          if (shouldPlay && graph.context.state === 'suspended') {
+            void graph.context.resume().catch(Object);
+          }
+        }
         if (shouldPlay && audio.paused && audio.readyState >= 2) {
           void audio.play().catch(Object);
         } else if (!shouldPlay && !audio.paused) {
@@ -1414,7 +1505,9 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             createAudioTimelineClips(
               sortMediaSegments(state.mediaSegments),
               sourceKey,
-              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+              sourceKey === 'microphone'
+                ? (state.recordingResult.microphoneStartOffsetSeconds ?? 0)
+                : 0,
             );
           return {
             recordingResult: {
@@ -1484,14 +1577,20 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       }
       const offsetInClip = timelineTime - clip.timelineStart;
       const audioDuration = audio.duration > 0 ? audio.duration : clip.duration || 60;
-      const targetTime = audioDuration > 0 ? offsetInClip % audioDuration : offsetInClip;
+      const targetTime = getMusicSourceTime(clip, offsetInClip, audioDuration);
       if (
         isFinite(targetTime) &&
         Math.abs(audio.currentTime - targetTime) > (shouldPlay ? 0.3 : 0.05)
       ) {
         audio.currentTime = targetTime;
       }
-      audio.volume = Math.max(0, Math.min(1, clip.volume)) * getMusicClipFadeGain(clip, timelineTime, clip.fitToVideo ? totalDurRef.current : clip.timelineEnd);
+      audio.volume =
+        Math.max(0, Math.min(1, clip.volume)) *
+        getMusicClipFadeGain(
+          clip,
+          timelineTime,
+          clip.fitToVideo ? totalDurRef.current : clip.timelineEnd,
+        );
       if (shouldPlay && audio.paused && audio.readyState >= 2) {
         void audio.play().catch(Object);
       } else if (!shouldPlay && !audio.paused) {
@@ -1625,13 +1724,19 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audios.set(clip.id, audio);
       }
       if (clip.filePath) {
-        const src = createScreenforgeFileUrl(clip.filePath);
+        const src = createFortureFileUrl(clip.filePath);
         if (audio.src !== src) {
           audio.pause();
           audio.src = src;
         }
         audio.loop = true;
-        audio.volume = Math.max(0, Math.min(1, clip.volume)) * getMusicClipFadeGain(clip, useStore.getState().currentTime, clip.fitToVideo ? totalDurRef.current : clip.timelineEnd);
+        audio.volume =
+          Math.max(0, Math.min(1, clip.volume)) *
+          getMusicClipFadeGain(
+            clip,
+            useStore.getState().currentTime,
+            clip.fitToVideo ? totalDurRef.current : clip.timelineEnd,
+          );
       } else {
         audio.pause();
         audio.removeAttribute('src');
@@ -1765,6 +1870,13 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       videoRef.current?.pause();
       setPlaying(false);
     } else {
+      // Resume Web Audio contexts directly from the user's playback gesture.
+      // The animation-frame sync loop is not a reliable autoplay-policy gesture.
+      for (const graph of recordingAudioGraphsRef.current.values()) {
+        if (graph.context.state === 'suspended') {
+          void graph.context.resume().catch(Object);
+        }
+      }
       const startTime = currentTime >= totalDur - EDGE_EPSILON ? 0 : currentTime;
       playFrom(startTime);
     }
@@ -1847,7 +1959,9 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             createAudioTimelineClips(
               sortMediaSegments(state.mediaSegments),
               sourceKey,
-              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+              sourceKey === 'microphone'
+                ? (state.recordingResult.microphoneStartOffsetSeconds ?? 0)
+                : 0,
             );
           return {
             recordingResult: {
@@ -1971,15 +2085,14 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
 
           // Fully removed — ripple: shift subsequent segments left to close the gap.
           const deletedIds = new Set([segmentId]);
-          const {
-            segments: rippleSegments,
-            zoomClips: rippleZoomClips,
-            deletedRanges,
-          } = applyRippleDelete(state.mediaSegments, state.zoomClips, deletedIds);
+          const { segments: rippleSegments, deletedRanges } = applyRippleDelete(
+            state.mediaSegments,
+            state.zoomClips,
+            deletedIds,
+          );
           return {
+            ...rippleTimeline(state, deletedRanges, deletedIds),
             mediaSegments: rippleSegments,
-            zoomClips: rippleZoomClips,
-            motionClips: rippleMotionClips(state.motionClips, deletedIds, deletedRanges),
             selectedClip: null,
           };
         });
@@ -2024,6 +2137,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         let cameraClips = [...state.cameraClips];
         let maskClips = [...state.maskClips];
         let motionClips = [...state.motionClips];
+        let musicClips = [...state.musicClips];
         let nextRecordingResult = state.recordingResult;
 
         for (const action of actionsToDelete) {
@@ -2035,6 +2149,8 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             maskClips = maskClips.filter((c) => c.id !== action.id);
           } else if (action.effectId === 'motion') {
             motionClips = motionClips.filter((c) => c.id !== action.id);
+          } else if (action.effectId === 'music') {
+            musicClips = musicClips.filter((c) => c.id !== action.id);
           } else if (action.effectId === 'camera') {
             cameraClips = cameraClips.filter((c) => c.id !== action.id);
           } else if (
@@ -2052,7 +2168,9 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
                 createAudioTimelineClips(
                   state.mediaSegments,
                   sourceKey,
-                  sourceKey === 'microphone' ? nextRecordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+                  sourceKey === 'microphone'
+                    ? (nextRecordingResult.microphoneStartOffsetSeconds ?? 0)
+                    : 0,
                 );
               nextRecordingResult = {
                 ...nextRecordingResult,
@@ -2104,26 +2222,36 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             cameraClips,
             maskClips,
             motionClips,
+            musicClips,
             selectedClip: null,
             ...cameraUpdate,
           };
         }
 
         // Ripple using the original positions for the deleted segments.
-        const {
-          segments: rippleSegments,
-          zoomClips: rippleZoomClips,
-          deletedRanges,
-        } = applyRippleDelete(state.mediaSegments, clips, fullyRemovedIds);
+        const { segments: rippleSegments, deletedRanges } = applyRippleDelete(
+          state.mediaSegments,
+          clips,
+          fullyRemovedIds,
+        );
         return {
-          mediaSegments: rippleSegments,
-          zoomClips: rippleZoomClips,
-          textClips,
-          cameraClips,
-          maskClips,
-          motionClips: rippleMotionClips(motionClips, fullyRemovedIds, deletedRanges),
-          selectedClip: null,
           ...cameraUpdate,
+          ...rippleTimeline(
+            {
+              ...state,
+              zoomClips: clips,
+              textClips,
+              cameraClips,
+              maskClips,
+              motionClips,
+              musicClips,
+              recordingResult: cameraUpdate.recordingResult ?? nextRecordingResult,
+            },
+            deletedRanges,
+            fullyRemovedIds,
+          ),
+          mediaSegments: rippleSegments,
+          selectedClip: null,
         };
       });
 
@@ -2176,7 +2304,32 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     [splitAtTime],
   );
 
+  const trimAtPlayhead = useCallback(
+    (edge: 'start' | 'end') => {
+      const { currentTime, mediaSegments: segments } = useStore.getState();
+      const trim = trimSegmentAtTime(segments, currentTime, edge);
+      if (!trim) {
+        return;
+      }
+      commitEdit(edge === 'start' ? 'Trim start' : 'Trim end', (state) => ({
+        ...rippleTimeline(state, [trim.range]),
+        mediaSegments: trim.segments,
+        selectedClip: null,
+      }));
+      if (edge === 'start') {
+        setCurrentTime(trim.range.start);
+        timelineRef.current?.setTime(trim.range.start);
+      }
+      trackEvent('segment_trimmed');
+    },
+    [commitEdit, setCurrentTime],
+  );
+  const trimStartAtPlayhead = useCallback(() => trimAtPlayhead('start'), [trimAtPlayhead]);
+  const trimEndAtPlayhead = useCallback(() => trimAtPlayhead('end'), [trimAtPlayhead]);
+
   useTimelineGlobalHotkeys({
+    onTrimStart: trimStartAtPlayhead,
+    onTrimEnd: trimEndAtPlayhead,
     onTogglePlay: togglePlay,
     onSplitAtPlayhead: splitAtPlayhead,
     onUndo: undo,
@@ -2279,7 +2432,9 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             createAudioTimelineClips(
               sortMediaSegments(state.mediaSegments),
               sourceKey,
-              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+              sourceKey === 'microphone'
+                ? (state.recordingResult.microphoneStartOffsetSeconds ?? 0)
+                : 0,
             );
           let next = current;
           if (Math.abs(snappedStart - action.start) > EDGE_EPSILON) {
@@ -2483,7 +2638,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             : action.id.endsWith(MICROPHONE_ACTION_SUFFIX)
               ? recordingMicrophonePath
               : null;
-      const waveformSrc = waveformPath ? createScreenforgeFileUrl(waveformPath) : audioSrc;
+      const waveformSrc = waveformPath ? createFortureFileUrl(waveformPath) : audioSrc;
 
       return (
         <ActionClip
@@ -2669,7 +2824,9 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             createAudioTimelineClips(
               sortMediaSegments(state.mediaSegments),
               sourceKey,
-              sourceKey === 'microphone' ? state.recordingResult.microphoneStartOffsetSeconds ?? 0 : 0,
+              sourceKey === 'microphone'
+                ? (state.recordingResult.microphoneStartOffsetSeconds ?? 0)
+                : 0,
             );
           return {
             recordingResult: {
@@ -2760,6 +2917,10 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         onTogglePlay={togglePlay}
         onStop={handleStop}
         onSplit={splitAtPlayhead}
+        onTrimStart={trimStartAtPlayhead}
+        onTrimEnd={trimEndAtPlayhead}
+        onDelete={deleteSelectedClip}
+        canDelete={selectedClip !== null || multiSelectedIds.size > 0}
         onUndo={undo}
         onRedo={redo}
         onZoomIn={() => setScaleWidth((w) => Math.min(SCALE_MAX, w + SCALE_STEP))}

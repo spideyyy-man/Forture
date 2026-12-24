@@ -6,6 +6,8 @@
   "undo": "Rückgängig",
   "redo": "Wiederholen",
   "splitAtPlayhead": "An Abspielposition teilen",
+  "trimStart": "Anfang bis zur Abspielposition kürzen",
+  "trimEnd": "Ende ab der Abspielposition kürzen",
   "deleteSelected": "Auswahl löschen",
   "view": "Ansicht",
   "toggleFocusMode": "Fokusmodus umschalten",

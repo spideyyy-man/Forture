@@ -95,7 +95,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
       return;
     }
     let live = true;
-    void window.screenforge.getAreaSelectorStill().then((next) => {
+    void window.forture.getAreaSelectorStill().then((next) => {
       if (live) {
         stillRef.current = next;
         setStill(next);
@@ -110,7 +110,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
   const confirm = useCallback(
     (rect: SelectionRect) => {
       if (!onStill) {
-        void window.screenforge.confirmAreaSelection(rect);
+        void window.forture.confirmAreaSelection(rect);
         return;
       }
       const shown = stillRef.current;
@@ -123,7 +123,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
         shown,
       );
       if (onImage) {
-        void window.screenforge.confirmAreaSelection(onImage);
+        void window.forture.confirmAreaSelection(onImage);
       }
     },
     [onStill],
@@ -166,7 +166,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
   }, [confirm, confirmedRect]);
 
   const handleCancel = useCallback(() => {
-    window.screenforge.cancelAreaSelection();
+    window.forture.cancelAreaSelection();
   }, []);
 
   useEffect(() => {
@@ -532,7 +532,7 @@ export const AreaSelector = ({ purpose = 'record' }: Props) => {
                   aria-label={isScreenshot ? 'Take screenshot' : 'Start Recording'}
                   className={
                     isScreenshot
-                      ? 'cursor-pointer flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] text-[#111113] shadow-[0_0_14px_rgba(255,255,255,0.35)] hover:bg-white hover:text-[#111113] active:scale-95'
+                      ? 'cursor-pointer flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] text-[#0f121b] shadow-[0_0_14px_rgba(255,255,255,0.35)] hover:bg-white hover:text-[#0f121b] active:scale-95'
                       : 'cursor-pointer flex h-9 w-9 items-center justify-center rounded-full bg-[#e54d4d] text-white shadow-[0_0_14px_rgba(229,77,77,0.5)] hover:bg-[#ef5f5f] active:scale-95'
                   }
                   onClick={(e) => {

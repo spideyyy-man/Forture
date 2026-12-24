@@ -310,6 +310,32 @@ describe('recording service: X11 pause/resume', () => {
     await discardRecording();
   });
 
+  it('stops and finalizes a running capture before quit', async () => {
+    const { startRecording, finalizeRecordingForQuit, isRecordingBusy } = await loadService();
+
+    await startRecording('screen:0', null);
+    await finalizeRecordingForQuit(5000);
+
+    expect(captureProcs[0].stdin.write).toHaveBeenCalledWith('q\n');
+    expect(captureProcs[0].exitCode).toBe(0);
+    expect(isRecordingBusy()).toBe(false);
+  });
+
+  it('gives up on a hung stop, and does nothing when idle', async () => {
+    const { startRecording, finalizeRecordingForQuit, discardRecording } = await loadService();
+
+    await finalizeRecordingForQuit(5000);
+    expect(captureProcs).toHaveLength(0);
+
+    await startRecording('screen:0', null);
+    captureProcs[0].stdin.write.mockImplementation(() => true);
+    await expect(finalizeRecordingForQuit(20)).resolves.toBeUndefined();
+
+    captureProcs[0].exitCode = 0;
+    captureProcs[0].emit('close', 0, null);
+    await discardRecording();
+  });
+
   it('joins the segments losslessly, in order, on stop', async () => {
     const { startRecording, pauseRecording, resumeRecording, stopRecording, isRecordingBusy } =
       await loadService();
@@ -329,7 +355,7 @@ describe('recording service: X11 pause/resume', () => {
     expect(concatLists[0]).toMatch(/outpoint \d+\.\d{6}\n/);
     expect(concatLists[0]).toContain(`file '${outputPathOf(captureProcs[1])}'`);
     expect(result.filePath).toBe(concatArgs[concatArgs.length - 1]);
-    expect(result.filePath).toMatch(/screenforge-joined-.*\.mp4$/);
+    expect(result.filePath).toMatch(/forture-joined-.*\.mp4$/);
     expect(isRecordingBusy()).toBe(false);
   });
 

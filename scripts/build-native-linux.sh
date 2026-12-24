@@ -16,7 +16,7 @@ case "$(uname -m)" in
   *) ARCH="$(uname -m)" ;;
 esac
 OUT_DIR="$ROOT/native/bin/linux-$ARCH"
-OUT="$OUT_DIR/screenforge-wayland-capture"
+OUT="$OUT_DIR/forture-wayland-capture"
 
 if [[ -z "${CFLAGS:-}" || -z "${LDLIBS:-}" ]]; then
   if ! pkg-config --exists libpipewire-0.3 gio-unix-2.0; then
@@ -28,9 +28,9 @@ if [[ -z "${CFLAGS:-}" || -z "${LDLIBS:-}" ]]; then
   LDLIBS="$(pkg-config --libs libpipewire-0.3 gio-unix-2.0)"
 fi
 
-echo "==> Building screenforge-wayland-capture (linux-$ARCH)..."
+echo "==> Building forture-wayland-capture (linux-$ARCH)..."
 mkdir -p "$OUT_DIR"
 # shellcheck disable=SC2086 # the flags are word lists
 ${CC:-cc} -O2 -std=gnu11 -pthread -Wall -Wextra -Werror $CFLAGS "$SRC" -o "$OUT" $LDLIBS -lm
 chmod +x "$OUT"
-echo "==> Done. Binary at native/bin/linux-$ARCH/screenforge-wayland-capture"
+echo "==> Done. Binary at native/bin/linux-$ARCH/forture-wayland-capture"

@@ -54,7 +54,7 @@ export const ProjectShareStatus = ({
   const { t: tExport } = useTranslation('export');
 
   const resume = () =>
-    window.screenforge
+    window.forture
       .resumeProjectShare(projectId)
       .then((result) => {
         if (result.status === 'failed') {
@@ -64,7 +64,7 @@ export const ProjectShareStatus = ({
       .catch(() => toast.error(tExport('share_error_failed')));
 
   const discard = () =>
-    window.screenforge
+    window.forture
       .discardProjectShare(projectId)
       .then((result) => {
         if (!result.ok) {
@@ -74,7 +74,7 @@ export const ProjectShareStatus = ({
       .catch(() => toast.error(t('link_discardFailed')));
 
   const row = (children: ReactNode) => (
-    <div className="flex min-h-9 items-center gap-2 border-t border-sf-border bg-[#181818] px-2.5 py-1.5 text-xs">
+    <div className="flex min-h-9 items-center gap-2 border-t border-sf-border bg-[#161a27] px-2.5 py-1.5 text-xs">
       {children}
     </div>
   );
@@ -120,7 +120,7 @@ export const ProjectShareStatus = ({
   const isLive = expiry.kind === 'expires' || expiry.kind === 'never';
 
   const copy = () => {
-    void window.screenforge
+    void window.forture
       .copyShareLink(projectId)
       .then((copied) => {
         if (copied) {
@@ -143,7 +143,7 @@ export const ProjectShareStatus = ({
               type="button"
               title={link.watchUrl}
               onClick={stop(
-                () => link.watchUrl && window.screenforge.openExternalUrl(link.watchUrl),
+                () => link.watchUrl && window.forture.openExternalUrl(link.watchUrl),
               )}
               className="block max-w-full cursor-pointer truncate text-left text-sf-primary underline-offset-2 hover:underline"
             >

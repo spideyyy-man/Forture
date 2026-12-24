@@ -264,6 +264,15 @@ export interface AreaCrop {
   sourceHeight: number;
 }
 
+export interface AudioTrackPart {
+  /** Absent: this session has no such track, so it is filled with silence. */
+  path?: string;
+  durationSeconds: number;
+  delaySeconds?: number;
+  /** `path` is a video, which may have no audio stream. */
+  fromVideo?: boolean;
+}
+
 /**
  * How `concatRecordings` fits an appended clip, in pixels: `secondCrop` is the
  * appended area recording's area, `target` the project's crop in the first clip.
@@ -692,6 +701,8 @@ export interface StylePreset {
 }
 
 export interface CaptionSettings {
+  /** Every word as first transcribed, so deleting a caption never counts as a pause. */
+  speech?: { start: number; end: number }[];
   segments: CaptionSegment[];
   model: WhisperModel;
   language: string;
@@ -752,7 +763,7 @@ export interface TextClip {
 
 /** This release's feature flags (PostHog), as the renderer sees them. */
 export interface FeatureFlags {
-  /** Screenforge Director sign-in, share links and their UI. */
+  /** Forture Director sign-in, share links and their UI. */
   directorSharing: boolean;
   /** Chunked export, background prerendering and its progress in the top bar. */
   chunkedExport: boolean;
@@ -773,7 +784,7 @@ export type DirectorAccountState =
       status: 'signed-in';
       user: { id: string; email: string };
       workspace: { id: string; name: string | null };
-      /** False where there's no OS keychain: signed in until Screenforge quits. */
+      /** False where there's no OS keychain: signed in until Forture quits. */
       remembered: boolean;
     };
 
@@ -882,7 +893,7 @@ export interface AreaSelectorStill {
 /** Global capture shortcuts that registered, as accelerators; one another app holds is missing. */
 export type RegisteredCaptureShortcuts = Partial<Record<CaptureShortcutAction, string>>;
 
-export interface ScreenforgeAPI {
+export interface FortureAPI {
   onPreloadProgress: (cb: (p: PreloadProgress) => void) => () => void;
   onUpdaterStateChanged: (cb: (state: UpdaterState) => void) => () => void;
   getUpdaterState: () => Promise<UpdaterState>;
@@ -951,6 +962,7 @@ export interface ScreenforgeAPI {
   saveRecording: (buffer: ArrayBuffer) => Promise<string>;
   saveAudioCapture: (buffer: ArrayBuffer) => Promise<string>;
   saveCameraCapture: (buffer: ArrayBuffer) => Promise<string>;
+  getFreeDiskBytes: () => Promise<number | null>;
   beginRecordingStream: (kind: 'microphone' | 'camera' | 'screen') => Promise<string>;
   appendRecordingStream: (sessionId: string, buffer: ArrayBuffer) => Promise<void>;
   finishRecordingStream: (sessionId: string) => Promise<string>;
@@ -970,6 +982,7 @@ export interface ScreenforgeAPI {
   activateAppendMode: () => void;
   getAppendMode: () => Promise<boolean>;
   clearAppendMode: () => Promise<void>;
+  concatAudioTracks: (parts: AudioTrackPart[]) => Promise<string>;
   concatRecordings: (
     firstPath: string,
     secondPath: string,
@@ -1137,7 +1150,7 @@ export interface ScreenforgeAPI {
   identifyUser: (profile: { name?: string; email?: string }) => void;
   captureException: (error: SerializedError, properties?: Record<string, unknown>) => void;
   submitFeedback: (feedback: FeedbackSubmission) => void;
-  /** Writes PNG bytes to Pictures/Screenforge; resolves with the file path. */
+  /** Writes PNG bytes to Pictures/Forture; resolves with the file path. */
   saveScreenshot: (png: Uint8Array) => Promise<string>;
   /** 'cancelled': the share dialog was closed without a pick (Wayland). */
   captureScreenshot: (request: ScreenshotCaptureRequest) => Promise<ScreenshotCaptureOutcome>;
@@ -1194,6 +1207,6 @@ export interface ScreenforgeAPI {
 
 declare global {
   interface Window {
-    screenforge: ScreenforgeAPI;
+    forture: FortureAPI;
   }
 }

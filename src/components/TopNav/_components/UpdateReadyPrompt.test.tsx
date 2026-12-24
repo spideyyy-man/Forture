@@ -101,7 +101,7 @@ describe('UpdateReadyPrompt', () => {
 
   it('links to the download page when a newer version must be installed by hand', async () => {
     const openExternalUrl = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('screenforge', { openExternalUrl });
+    vi.stubGlobal('forture', { openExternalUrl });
 
     render(
       <UpdateReadyPrompt
@@ -115,7 +115,9 @@ describe('UpdateReadyPrompt', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /update available/i }));
 
-    expect(openExternalUrl).toHaveBeenCalledWith('https://screenforge.co/download/linux');
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      'https://github.com/spideyyy-man/Forture/releases',
+    );
     expect(screen.queryByText(TITLE_RE)).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });

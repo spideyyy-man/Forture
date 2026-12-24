@@ -57,7 +57,7 @@ async function captureAreaWithScreencapture(
   if (!rect) {
     throw new Error('The selected area is empty');
   }
-  const file = path.join(tmpdir(), `screenforge-screenshot-${randomUUID()}.png`);
+  const file = path.join(tmpdir(), `forture-screenshot-${randomUUID()}.png`);
   try {
     // -x: no shutter sound (the renderer plays its own), -r: no DPI metadata.
     await runScreencapture([

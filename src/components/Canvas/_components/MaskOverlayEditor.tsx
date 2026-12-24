@@ -320,7 +320,7 @@ export const MaskOverlayEditor = ({ containerRef, canvasRef }: Props) => {
               <button
                 type="button"
                 aria-label="Resize mask"
-                className={`pointer-events-auto absolute bottom-2 right-2 flex h-5 w-5 cursor-se-resize items-center justify-center rounded-full border border-white/8 bg-[#16161a]/78 shadow-[0_1px_1px_rgba(8,8,10,0.18),0_8px_16px_rgba(8,8,10,0.16)] transition-all duration-150 ${
+                className={`pointer-events-auto absolute bottom-2 right-2 flex h-5 w-5 cursor-se-resize items-center justify-center rounded-full border border-white/8 bg-[#131722]/78 shadow-[0_1px_1px_rgba(8,8,10,0.18),0_8px_16px_rgba(8,8,10,0.16)] transition-all duration-150 ${
                   isDragging ? 'text-white/60' : 'text-white/44 group-hover:text-white/52'
                 }`}
                 onPointerDown={(e) => {

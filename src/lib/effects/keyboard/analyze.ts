@@ -98,7 +98,7 @@ const NON_TEXT_CATEGORIES = new Set<KeyCategory>([
   'system',
 ]);
 
-// Screenforge internal shortcuts that must never appear in keyboard captions.
+// Forture internal shortcuts that must never appear in keyboard captions.
 // Covers both Mac (⌘⌥) and Windows (⌃⌥) forms of CommandOrControl+Alt+[ / ].
 // Use Set-based comparison so key press order doesn't matter.
 const INTERNAL_COMBOS: ReadonlySet<string>[] = [

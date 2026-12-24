@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { useProjectPersistence } from '../components/ProjectPersistenceProvider';
 import { trackEvent } from '../lib/analytics';
 import { getAppendPlacement } from '../lib/recording/appendPlacement';
+import { appendAudioTracks } from '../lib/recording/appendAudioTracks';
 
 export const useImportVideo = () => {
   const [isImporting, setIsImporting] = useState(false);
@@ -35,7 +36,7 @@ export const useImportVideo = () => {
     }
     setIsImporting(true);
     try {
-      const result = await window.screenforge.importVideo();
+      const result = await window.forture.importVideo();
       if (!result) {
         return;
       }
@@ -87,7 +88,7 @@ export const useImportVideo = () => {
       }
       setIsImporting(true);
       try {
-        const imported = await window.screenforge.importVideoForInsert();
+        const imported = await window.forture.importVideoForInsert();
         if (!imported) {
           return;
         }
@@ -101,9 +102,9 @@ export const useImportVideo = () => {
           recordingResult.filePath,
           useStore.getState().frame,
           undefined,
-          window.screenforge.probeExportSource,
+          window.forture.probeExportSource,
         );
-        const mergedPath = await window.screenforge.concatRecordings(
+        const mergedPath = await window.forture.concatRecordings(
           recordingResult.filePath,
           imported.filePath,
           placement,
@@ -112,18 +113,12 @@ export const useImportVideo = () => {
         // Probe the actual merged file duration so sourceStart is frame-accurate.
         // existingDuration is a sum of probed durations and drifts from the real
         // frame-aligned boundary after each -r 30 re-encode.
-        const mergedProbe = await window.screenforge
+        const mergedProbe = await window.forture
           .probeExportSource(mergedPath)
           .catch(() => null);
         const actualMergedDuration =
           mergedProbe?.duration ?? recordingResult.duration + imported.duration;
         const sourceStart = actualMergedDuration - imported.duration;
-
-        const mergedResult = {
-          ...recordingResult,
-          filePath: mergedPath,
-          duration: actualMergedDuration,
-        };
 
         const newSegment = {
           id: `video-segment-insert-${Date.now()}`,
@@ -136,10 +131,26 @@ export const useImportVideo = () => {
           cursorEnabled: false as const,
         };
 
+        const mergedResult = {
+          ...recordingResult,
+          filePath: mergedPath,
+          duration: actualMergedDuration,
+          ...(await appendAudioTracks(
+            recordingResult,
+            imported,
+            sourceStart,
+            newSegment,
+            window.forture.concatAudioTracks,
+          )),
+        };
+
         appendRecordingSession(mergedResult, [...mediaSegments, newSegment]);
         trackEvent('video_imported', { source: 'insert_clip' });
-      } catch {
-        // silent on cancel or concat failure
+      } catch (error) {
+        // Cancelling returns null above, so this is a real failure; the project is unchanged.
+        window.forture.systemWarning(
+          `Could not insert the video. Your recording is unchanged.\n${error instanceof Error ? error.message : String(error)}`,
+        );
       } finally {
         setIsImporting(false);
         setProcessingSegment(null);

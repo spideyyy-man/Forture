@@ -1,7 +1,12 @@
-import type { WebContents } from 'electron';
+import { app, type WebContents } from 'electron';
+import { statfs } from 'node:fs/promises';
 import { CH } from '../../channels';
 import { handleChannel, handleChannelWithSender, listenChannel } from '../../lib/ipc-main';
-import type { ConcatRecordingsOptions, SelectedArea } from '../../../src/types/index';
+import type {
+  AudioTrackPart,
+  ConcatRecordingsOptions,
+  SelectedArea,
+} from '../../../src/types/index';
 import {
   saveRecording,
   saveAudioCapture,
@@ -21,6 +26,7 @@ import {
   activateAppendMode,
   getAppendMode,
   clearAppendMode,
+  concatAudioTracks,
   concatRecordings,
   reencodeRecording,
   getCaptureBackend,
@@ -89,6 +95,15 @@ export function registerRecordingChannels(): void {
     saveAudioCapture(buffer),
   );
 
+  // Recordings are written to the temp folder, so that is the drive that matters.
+  handleChannel<[], number | null>(CH.recording.FREE_DISK, async () => {
+    try {
+      const stats = await statfs(app.getPath('temp'));
+      return stats.bavail * stats.bsize;
+    } catch {
+      return null;
+    }
+  });
   handleChannel<[ArrayBuffer], string>(CH.recording.SAVE_CAMERA, (buffer) =>
     saveCameraCapture(buffer),
   );
@@ -135,6 +150,9 @@ export function registerRecordingChannels(): void {
   handleChannel<[string, string, ConcatRecordingsOptions | undefined], string>(
     CH.recording.CONCAT,
     (firstPath, secondPath, options) => concatRecordings(firstPath, secondPath, options),
+  );
+  handleChannel<[AudioTrackPart[]], string>(CH.recording.CONCAT_AUDIO, (parts) =>
+    concatAudioTracks(parts),
   );
   handleChannel<[string], string>(CH.recording.REENCODE, (filePath) => reencodeRecording(filePath));
 

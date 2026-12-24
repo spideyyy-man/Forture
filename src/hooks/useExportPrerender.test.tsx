@@ -47,7 +47,7 @@ beforeEach(() => {
     duration: 10,
     warnings: [],
   });
-  Object.defineProperty(window, 'screenforge', {
+  Object.defineProperty(window, 'forture', {
     value: {
       startExportPrerender,
       stopExportPrerender,

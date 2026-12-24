@@ -160,7 +160,7 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
     setIsSaving(true);
 
     try {
-      const saved = await window.screenforge.saveProject(project);
+      const saved = await window.forture.saveProject(project);
 
       if (sessionRef.current !== sessionAtStart) {
         return false;

@@ -1,7 +1,7 @@
 import type { CaptionSettings, ExportSettings } from '../../types';
 import { normalizeExportFpsForFormat } from './gif';
 
-export const EXPORT_SETTINGS_STORAGE_KEY = 'screenforge.export.settings.v2';
+export const EXPORT_SETTINGS_STORAGE_KEY = 'forture.export.settings.v2';
 
 export type StoredExportSettings = Pick<
   ExportSettings,

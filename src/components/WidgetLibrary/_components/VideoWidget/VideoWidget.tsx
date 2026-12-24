@@ -155,6 +155,37 @@ export const VideoWidget = () => {
           }
           return clip;
         }),
+        textClips: state.textClips.map((clip) => ({
+          ...clip,
+          start: remapTime(clip.start),
+          end: remapTime(clip.end),
+        })),
+        maskClips: state.maskClips.map((clip) => ({
+          ...clip,
+          start: remapTime(clip.start),
+          end: remapTime(clip.end),
+        })),
+        motionClips: state.motionClips.map((clip) => ({
+          ...clip,
+          start: remapTime(clip.start),
+          end: remapTime(clip.end),
+        })),
+        // Recorded audio that was edited has its own clips, which must follow the video.
+        ...(state.recordingResult?.audioTimelineClips && {
+          recordingResult: {
+            ...state.recordingResult,
+            audioTimelineClips: Object.fromEntries(
+              Object.entries(state.recordingResult.audioTimelineClips).map(([source, clips]) => [
+                source,
+                clips.map((clip) => ({
+                  ...clip,
+                  timelineStart: remapTime(clip.timelineStart),
+                  timelineEnd: remapTime(clip.timelineEnd),
+                })),
+              ]),
+            ),
+          },
+        }),
       };
     });
     requestPauseAndSeekTo(0);
@@ -207,7 +238,7 @@ export const VideoWidget = () => {
               className={cn(
                 'overflow-hidden rounded-md border bg-sf-panel transition-[border-color,box-shadow,background-color]',
                 isHighlighted
-                  ? 'border-sf-border-lt bg-[#151519] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
+                  ? 'border-sf-border-lt bg-[#141826] shadow-[0_0_0_1px_var(--color-sf-border-lt),0_10px_24px_rgba(0,0,0,0.18)]'
                   : 'border-sf-border hover:border-sf-border-lt',
               )}
             >

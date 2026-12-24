@@ -16,7 +16,7 @@ export const WhatsNewOnLaunch = ({ deferred = false }: WhatsNewOnLaunchProps) =>
   useEffect(() => {
     // No cancellation guard: the main process answers "show" only once, so a
     // StrictMode re-run must not throw the first answer away.
-    window.screenforge
+    window.forture
       .consumeWhatsNewOnLaunch()
       .then((launch) => {
         if (!launch.show) {

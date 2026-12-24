@@ -68,9 +68,9 @@ function loadLocalEnvFile(filePath: string): void {
 // Forge reads config before Electron runs, so load the repo's .env here.
 loadLocalEnvFile(path.resolve(__dirname, '.env'));
 
-const enableSigning = process.env.SCREENFORGE_ENABLE_SIGNING === 'true';
-const enableNotarization = enableSigning && process.env.SCREENFORGE_ENABLE_NOTARIZATION !== 'false';
-const APP_BUNDLE_ID = 'ai.screenforge.app';
+const enableSigning = process.env.FORTURE_ENABLE_SIGNING === 'true';
+const enableNotarization = enableSigning && process.env.FORTURE_ENABLE_NOTARIZATION !== 'false';
+const APP_BUNDLE_ID = 'ai.forture.app';
 const APP_DISPLAY_NAME = 'Forture';
 const extraResources = [
   './src/assets/tray-icon-dark.png',
@@ -80,21 +80,24 @@ const extraResources = [
   './THIRD_PARTY_NOTICES.md',
 ];
 if (process.platform === 'win32') {
-  extraResources.unshift('./native/bin/win32-x64/ScreenforgeCapture.exe');
+  extraResources.unshift(
+    './native/bin/win32-x64/FortureCapture.exe',
+    './native/bin/win32-x64/FortureHotkey.exe',
+  );
 } else if (process.platform === 'darwin') {
-  extraResources.unshift('./native/bin/ScreenforgeCapture');
+  extraResources.unshift('./native/bin/FortureCapture');
 } else if (process.platform === 'linux') {
   // Linux records with bundled FFmpeg on X11. On Wayland its helper records a
   // picked screen with the pointer kept apart, so the editor draws the only
   // cursor; without it, screens are shared through Chromium (no drawn cursor).
-  const waylandCaptureHelper = `./native/bin/linux-${process.arch}/screenforge-wayland-capture`;
+  const waylandCaptureHelper = `./native/bin/linux-${process.arch}/forture-wayland-capture`;
   if (fs.existsSync(waylandCaptureHelper)) {
     extraResources.unshift(waylandCaptureHelper);
   }
 }
-const macAppIconPath = path.resolve(__dirname, 'build', 'icons', 'screenforge.icns');
-const winAppIconPath = path.resolve(__dirname, 'build', 'icons', 'screenforge.ico');
-const linuxAppIconPath = path.resolve(__dirname, 'build', 'icons', 'screenforge.png');
+const macAppIconPath = path.resolve(__dirname, 'build', 'icons', 'forture.icns');
+const winAppIconPath = path.resolve(__dirname, 'build', 'icons', 'forture.ico');
+const linuxAppIconPath = path.resolve(__dirname, 'build', 'icons', 'forture.png');
 const appIconPath =
   process.platform === 'win32'
     ? winAppIconPath
@@ -181,13 +184,13 @@ if (stagedUiohookDir && fs.existsSync(stagedUiohookDir)) {
 
 // The feed this build's RELEASES.json is written for: the beta feed in CI, since
 // every release reaches beta first. The app itself keeps the release feed
-// (SCREENFORGE_MAC_UPDATE_BASE_URL) and picks its channel at run time.
+// (FORTURE_MAC_UPDATE_BASE_URL) and picks its channel at run time.
 const macUpdateManifestBaseUrl =
-  process.env.SCREENFORGE_MAC_UPDATE_MANIFEST_BASE_URL?.trim() ||
-  process.env.SCREENFORGE_MAC_UPDATE_BASE_URL?.trim() ||
+  process.env.FORTURE_MAC_UPDATE_MANIFEST_BASE_URL?.trim() ||
+  process.env.FORTURE_MAC_UPDATE_BASE_URL?.trim() ||
   '';
 const macUpdateReleaseNotes = readOptionalConfiguredTextFile(
-  process.env.SCREENFORGE_MAC_UPDATE_RELEASE_NOTES_PATH,
+  process.env.FORTURE_MAC_UPDATE_RELEASE_NOTES_PATH,
 );
 
 const packagerConfig: ForgeConfig['packagerConfig'] = {
@@ -199,10 +202,10 @@ const packagerConfig: ForgeConfig['packagerConfig'] = {
     unpack: '**/node_modules/onnxruntime-node/bin/**',
   },
   appBundleId: APP_BUNDLE_ID,
-  // screenforge-app:// links (Director sign-in, "Open in Screenforge"): becomes
+  // forture-app:// links (Director sign-in, "Open in Forture"): becomes
   // CFBundleURLTypes on macOS. Windows registers it at runtime
   // (app.setAsDefaultProtocolClient); Linux through the makers' mimeType.
-  protocols: [{ name: 'Screenforge link', schemes: [APP_LINK_SCHEME] }],
+  protocols: [{ name: 'Forture link', schemes: [APP_LINK_SCHEME] }],
   icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
   extraResource: extraResources,
   afterCopyExtraResources: [pruneForeignFFmpegBuilds],
@@ -460,7 +463,7 @@ const config: ForgeConfig = {
   makers: [
     new MakerSquirrel(
       {
-        name: 'Screenforge',
+        name: 'Forture',
         setupExe: 'FortureSetup.exe',
         setupIcon: fs.existsSync(winAppIconPath) ? winAppIconPath : undefined,
         noMsi: true,
@@ -491,7 +494,7 @@ const config: ForgeConfig = {
     new MakerZIP({}, ['win32', 'linux']),
     new MakerRpm({
       options: {
-        name: 'screenforge',
+        name: 'forture',
         // The packaged binary is named after productName, not options.name.
         bin: APP_DISPLAY_NAME,
         productName: APP_DISPLAY_NAME,
@@ -499,12 +502,12 @@ const config: ForgeConfig = {
         categories: ['AudioVideo', 'Video'],
         mimeType: [`x-scheme-handler/${APP_LINK_SCHEME}`],
         icon: fs.existsSync(linuxAppIconPath) ? linuxAppIconPath : undefined,
-        homepage: 'https://github.com/screenforgeai/screenforge',
+        homepage: 'https://github.com/spideyyy-man/Forture',
       },
     }),
     new MakerDeb({
       options: {
-        name: 'screenforge',
+        name: 'forture',
         // The packaged binary is named after productName, not options.name.
         bin: APP_DISPLAY_NAME,
         productName: APP_DISPLAY_NAME,
@@ -513,7 +516,7 @@ const config: ForgeConfig = {
         categories: ['AudioVideo', 'Video'],
         mimeType: [`x-scheme-handler/${APP_LINK_SCHEME}`],
         icon: fs.existsSync(linuxAppIconPath) ? linuxAppIconPath : undefined,
-        homepage: 'https://github.com/screenforgeai/screenforge',
+        homepage: 'https://github.com/spideyyy-man/Forture',
         // Wayland capture requires the PipeWire portal stack at runtime;
         // X11-only systems work without it, so recommend rather than depend.
         recommends: ['pipewire', 'xdg-desktop-portal'],
@@ -522,7 +525,7 @@ const config: ForgeConfig = {
     // Universal portable build for distros without deb/rpm (Arch, openSUSE, …).
     new MakerAppImage({
       options: {
-        name: 'screenforge',
+        name: 'forture',
         // The packaged binary is named after productName, not options.name.
         bin: APP_DISPLAY_NAME,
         productName: APP_DISPLAY_NAME,

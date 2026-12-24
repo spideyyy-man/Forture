@@ -1,4 +1,4 @@
-import { createScreenforgeFileUrl } from '../screenforge-url';
+import { createFortureFileUrl } from '../forture-url';
 import type { RecordingResult, ProjectCursorSettings } from '../../types/index';
 import type { MediaSegment } from '../../types/timeline';
 import type { CursorData } from '../effects/cursor';
@@ -10,7 +10,12 @@ import {
 } from '../effects/cursor/audio';
 import { isMediaTrackEnabled } from '../helpers/segments';
 import { getTimelineAudioSourceGain, resolveTimelineAudioSources } from '../recording/audioSource';
-import { createAudioTimelineClips, getAudioTimelineClipPlayback } from '../audioTimelineClips';
+import {
+  createAudioTimelineClips,
+  getAudioTimelineClipPlayback,
+  getAudioTimelineClipVolumeGain,
+  getAudioTimelineClipProcessingSettings,
+} from '../audioTimelineClips';
 
 function assertNotAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -205,7 +210,7 @@ export async function renderTimelineAudio(
       createAudioTimelineClips(
         activeAudioSegments,
         key,
-        key === 'microphone' ? recording.microphoneStartOffsetSeconds ?? 0 : 0,
+        key === 'microphone' ? (recording.microphoneStartOffsetSeconds ?? 0) : 0,
       )
     );
   };
@@ -227,7 +232,7 @@ export async function renderTimelineAudio(
     for (const audioSource of audioSources) {
       assertNotAborted(signal);
       try {
-        const response = await fetch(createScreenforgeFileUrl(audioSource.path), { signal });
+        const response = await fetch(createFortureFileUrl(audioSource.path), { signal });
         if (!response.ok) {
           continue;
         }
@@ -303,24 +308,51 @@ export async function renderTimelineAudio(
       if (playableTimelineDuration <= 0 || playableSourceDuration <= 0) {
         continue;
       }
+      const processing = getAudioTimelineClipProcessingSettings(clip);
+      const lowShelf = offline.createBiquadFilter();
+      lowShelf.type = 'lowshelf';
+      lowShelf.frequency.value = 250;
+      lowShelf.gain.value = processing.eq.bass;
+      const mid = offline.createBiquadFilter();
+      mid.type = 'peaking';
+      mid.frequency.value = 1000;
+      mid.Q.value = 0.8;
+      mid.gain.value = processing.eq.mid;
+      const highShelf = offline.createBiquadFilter();
+      highShelf.type = 'highshelf';
+      highShelf.frequency.value = 4000;
+      highShelf.gain.value = processing.eq.treble;
+      const compressor = offline.createDynamicsCompressor();
+      compressor.threshold.value = processing.compressor.threshold;
+      compressor.ratio.value = processing.compressor.ratio;
+      compressor.attack.value = processing.compressor.attack;
+      compressor.release.value = processing.compressor.release;
       const clipGain = offline.createGain();
+      lowShelf.connect(mid);
+      mid.connect(highShelf);
+      highShelf.connect(compressor);
+      compressor.connect(clipGain);
       const fadeIn = Math.min(Math.max(0, clip.fadeInDuration ?? 0), playableTimelineDuration / 2);
-      const fadeOut = Math.min(Math.max(0, clip.fadeOutDuration ?? 0), playableTimelineDuration / 2);
+      const fadeOut = Math.min(
+        Math.max(0, clip.fadeOutDuration ?? 0),
+        playableTimelineDuration / 2,
+      );
       const clipStart = Math.max(0, clip.timelineStart);
       const clipEnd = clipStart + playableTimelineDuration;
-      clipGain.gain.setValueAtTime(fadeIn > 0 ? 0 : 1, clipStart);
+      const clipVolume = getAudioTimelineClipVolumeGain(clip);
+      clipGain.gain.setValueAtTime(fadeIn > 0 ? 0 : clipVolume, clipStart);
       if (fadeIn > 0) {
-        clipGain.gain.linearRampToValueAtTime(1, clipStart + fadeIn);
+        clipGain.gain.linearRampToValueAtTime(clipVolume, clipStart + fadeIn);
       }
       if (fadeOut > 0) {
-        clipGain.gain.setValueAtTime(1, Math.max(clipStart, clipEnd - fadeOut));
+        clipGain.gain.setValueAtTime(clipVolume, Math.max(clipStart, clipEnd - fadeOut));
         clipGain.gain.linearRampToValueAtTime(0, clipEnd);
       }
       clipGain.connect(sourceGain);
       if (Math.abs(speed - 1) < 0.001) {
         const sourceNode = offline.createBufferSource();
         sourceNode.buffer = decoded;
-        sourceNode.connect(clipGain);
+        sourceNode.connect(lowShelf);
         sourceNode.start(clipStart, sourceStart, playableSourceDuration);
       } else {
         const srcStart = Math.round(sourceStart * decoded.sampleRate);
@@ -340,7 +372,7 @@ export async function renderTimelineAudio(
         }
         const sourceNode = offline.createBufferSource();
         sourceNode.buffer = stretchedBuf;
-        sourceNode.connect(clipGain);
+        sourceNode.connect(lowShelf);
         sourceNode.start(clipStart);
       }
     }
@@ -372,7 +404,7 @@ export async function renderTimelineAudio(
         continue;
       }
       try {
-        const musicUrl = createScreenforgeFileUrl(musicClip.filePath);
+        const musicUrl = createFortureFileUrl(musicClip.filePath);
         const musicResponse = await fetch(musicUrl, { signal });
         if (!musicResponse.ok) {
           continue;

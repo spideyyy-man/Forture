@@ -37,6 +37,8 @@
   "startingIn": "시작까지",
   "micSource": "마이크 소스",
   "cameraSourceLabel": "카메라 소스: {{label}}",
+  "micDisconnected": "마이크 연결이 끊어졌습니다. 화면은 계속 녹화 중이며 지금까지의 오디오는 보존됩니다.",
+  "cameraDisconnected": "카메라 연결이 끊어졌습니다. 화면은 계속 녹화 중이며 지금까지의 영상은 보존됩니다.",
   "cameraCaptureFailed": "카메라 캡처 실패. 카메라 트랙 없이 계속합니다.",
   "moreOptions": "더 많은 옵션",
   "teleprompter": "텔레프롬프터",
@@ -56,5 +58,8 @@
   "systemAudioUnsupported_macosTooOld": "이 버전의 macOS에서는 시스템 오디오가 녹음되지 않습니다(macOS 13 이상 필요). 마이크 소리만 녹음됩니다.",
   "systemAudioUnsupported_linux": "현재 Linux 오디오 설정에서는 시스템 오디오를 사용할 수 없습니다. 마이크 소리만 녹음됩니다.",
   "systemAudioUnsupported_platform": "이 시스템에서는 시스템 오디오를 녹음할 수 없습니다. 마이크 소리만 녹음됩니다.",
-  "recordingDisplayRemoved": "녹화 중인 디스플레이의 연결이 끊어져 녹화가 중지되었습니다. 그 시점까지의 내용은 보존되었습니다."
+  "recordingDisplayRemoved": "녹화 중인 디스플레이의 연결이 끊어져 녹화가 중지되었습니다. 그 시점까지의 내용은 보존되었습니다.",
+  "lowDisk": "디스크 여유 공간이 2GB 미만입니다. 곧 중지하거나 공간을 확보하세요.",
+  "lowBattery": "배터리가 부족합니다. 녹화를 잃지 않도록 충전기를 연결하세요.",
+  "silentMic": "아직 마이크에서 소리가 나지 않습니다. 음소거 상태인지 확인하세요."
 }

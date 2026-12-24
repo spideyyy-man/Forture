@@ -76,7 +76,7 @@ export const FloatingToolbarMic = ({
             disabled={micLocked}
             className={`${toolbarButtonCls} cursor-pointer rounded-full transition-colors ${
               micEnabled
-                ? 'bg-[#1e1e22] text-sf-primary'
+                ? 'bg-[#1a1f2e] text-sf-primary'
                 : 'text-sf-secondary hover:text-sf-primary'
             }`}
           >
@@ -122,7 +122,7 @@ export const FloatingToolbarMic = ({
                 variant="ghost"
                 size="icon-sm"
                 disabled={micLocked || micDevices.length === 0}
-                className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1e1e22] hover:text-sf-primary`}
+                className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1a1f2e] hover:text-sf-primary`}
               >
                 <ChevronDown className="size-3.5" strokeWidth={2.25} />
               </Button>

@@ -8,12 +8,12 @@ export function useUpdaterState(): UpdaterState | null {
     let isMounted = true;
     let receivedStateChange = false;
 
-    const unsubscribe = window.screenforge.onUpdaterStateChanged((nextState) => {
+    const unsubscribe = window.forture.onUpdaterStateChanged((nextState) => {
       receivedStateChange = true;
       setState(nextState);
     });
 
-    void window.screenforge
+    void window.forture
       .getUpdaterState()
       .then((nextState) => {
         if (isMounted && !receivedStateChange) {

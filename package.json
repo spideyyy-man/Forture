@@ -1,5 +1,5 @@
 {
-  "name": "screenforge",
+  "name": "forture",
   "productName": "Forture",
   "version": "0.10.1",
   "description": "A free, open-source screen recording tool that automatically zooms and tracks your cursor to create polished screen recordings. No watermark, no subscriptions.",
@@ -7,7 +7,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/screenforgeai/screenforge.git"
+    "url": "git+https://github.com/spideyyy-man/Forture.git"
   },
   "scripts": {
     "start": "electron-forge start",
@@ -59,8 +59,7 @@
     "linux"
   ],
   "author": {
-    "name": "Mohib Arshi",
-    "email": "mohib@screenforge.co"
+    "name": "Forture"
   },
   "license": "AGPL-3.0-or-later",
   "devDependencies": {

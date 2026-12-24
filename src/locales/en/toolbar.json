@@ -37,6 +37,8 @@
   "startingIn": "Starting in",
   "micSource": "Microphone source",
   "cameraSourceLabel": "Camera source: {{label}}",
+  "micDisconnected": "Microphone disconnected. The screen is still recording; audio captured so far is kept.",
+  "cameraDisconnected": "Camera disconnected. The screen is still recording; footage captured so far is kept.",
   "cameraCaptureFailed": "Camera capture failed. Continuing without camera track.",
   "moreOptions": "More options",
   "teleprompter": "Teleprompter",
@@ -56,5 +58,8 @@
   "systemAudioUnsupported_macosTooOld": "System audio isn't recorded on this version of macOS (macOS 13 or later is needed). Only your microphone is recorded.",
   "systemAudioUnsupported_linux": "System audio isn't available with the current Linux audio setup. Only your microphone will be recorded.",
   "systemAudioUnsupported_platform": "System audio can't be recorded on this system. Only your microphone is recorded.",
-  "recordingDisplayRemoved": "The display you were recording was disconnected, so the recording stopped. Everything up to that point was kept."
+  "recordingDisplayRemoved": "The display you were recording was disconnected, so the recording stopped. Everything up to that point was kept.",
+  "lowDisk": "Less than 2 GB of disk space is left. Stop soon or free some space.",
+  "lowBattery": "Battery is low. Plug in your charger so the recording is not lost.",
+  "silentMic": "No sound from your microphone yet. Check that it is not muted."
 }

@@ -26,7 +26,7 @@ beforeEach(() => {
     return vi.fn();
   });
 
-  Object.defineProperty(window, 'screenforge', {
+  Object.defineProperty(window, 'forture', {
     value: {
       getUpdaterState,
       onUpdaterStateChanged,
