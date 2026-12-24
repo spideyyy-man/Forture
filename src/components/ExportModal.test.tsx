@@ -171,7 +171,7 @@ describe('ExportModal — quality setting', () => {
 describe('ExportModal — resolution setting', () => {
   it('submits 720p when selected', async () => {
     const { onExport } = renderModal();
-    await pickSelectOption('Resolution', '720p');
+    await pickSelectOption('Resolution', '720p · smaller file');
     await clickExport();
 
     const [, settings] = onExport.mock.calls[0];
@@ -180,7 +180,7 @@ describe('ExportModal — resolution setting', () => {
 
   it('submits 4K when selected', async () => {
     const { onExport } = renderModal();
-    await pickSelectOption('Resolution', '4K');
+    await pickSelectOption('Resolution', '4K · upscaled, large file');
     await clickExport();
 
     const [, settings] = onExport.mock.calls[0];
