@@ -399,6 +399,7 @@ export interface SavedProject {
   textClips?: TextClip[];
   musicClips?: import('../lib/timeline').MusicClip[];
   maskClips?: import('./timeline').MaskClip[];
+  drawStrokes?: import('./timeline').DrawStroke[];
   motionClips?: import('../lib/animation/motionClips').MotionClip[];
   /** Set once clip transitions have been converted to Motion (see migrateTransitions). */
   motionVersion?: number;
@@ -453,6 +454,7 @@ export interface CaptureStoreSnapshot {
   captions?: CaptionSettings;
   cameraClips: unknown[];
   maskClips: unknown[];
+  drawStrokes?: unknown[];
   motionClips?: unknown[]; // MotionClip[]
 }
 
@@ -977,6 +979,7 @@ export interface ScreenforgeAPI {
   saveProject: (project: SavedProject) => Promise<SavedProject>;
   getProjects: () => Promise<SavedProject[]>;
   importVideo: () => Promise<RecordingResult | null>;
+  importFromYouTube: (url: string) => Promise<import('./index').RecordingResult | null>;
   importVideoForInsert: () => Promise<RecordingResult | null>;
   onImportTriggeredFromTray: (cb: (result: RecordingResult) => void) => () => void;
   deleteProject: (id: string) => Promise<void>;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { CanvasPreview } from './_components/CanvasPreview';
 import { CanvasTimeline } from './_components/CanvasTimeline';
+import { SelectionBar } from './_components/SelectionBar';
 
 export const Canvas = ({
   videoRef,
@@ -37,6 +38,7 @@ export const Canvas = ({
   return (
     <div ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <CanvasPreview videoRef={videoRef} canvasRef={canvasRef} />
+      <SelectionBar />
       <CanvasTimeline videoRef={videoRef} availableHeight={availableHeight} />
     </div>
   );

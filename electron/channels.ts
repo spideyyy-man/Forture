@@ -190,6 +190,7 @@ export const CH = {
   import: {
     PICK: 'import:pick',
     PICK_FOR_INSERT: 'import:pick-for-insert',
+    YOUTUBE: 'import:youtube',
     TRIGGER: 'import:trigger',
   },
   cameraPreview: {

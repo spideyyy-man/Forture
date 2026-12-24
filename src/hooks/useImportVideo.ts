@@ -7,7 +7,7 @@ import { getAppendPlacement } from '../lib/recording/appendPlacement';
 
 export const useImportVideo = () => {
   const [isImporting, setIsImporting] = useState(false);
-  const { beginNewRecording } = useProjectPersistence();
+  const { beginNewRecording, flushPendingSave } = useProjectPersistence();
 
   const {
     recordingResult,
@@ -56,6 +56,29 @@ export const useImportVideo = () => {
     setActiveWidget,
     beginNewRecording,
   ]);
+
+  /** Throws with a message the form can show. */
+  const importFromYouTube = useCallback(
+    async (url: string) => {
+      const result = await window.screenforge.importFromYouTube(url);
+      // A download takes a while: save what is open before replacing it.
+      if (!result || !(await flushPendingSave())) {
+        return;
+      }
+      loadRecordingSession(result);
+      incrementRecordingCount();
+      setActiveWidget('frame');
+      beginNewRecording();
+      trackEvent('video_imported', { source: 'youtube' });
+    },
+    [
+      flushPendingSave,
+      loadRecordingSession,
+      incrementRecordingCount,
+      setActiveWidget,
+      beginNewRecording,
+    ],
+  );
 
   const insertImportedClip = useCallback(
     async (insertTime: number) => {
@@ -125,5 +148,5 @@ export const useImportVideo = () => {
     [isImporting, recordingResult, mediaSegments, appendRecordingSession, setProcessingSegment],
   );
 
-  return { isImporting, importAsNewProject, insertImportedClip };
+  return { isImporting, importAsNewProject, importFromYouTube, insertImportedClip };
 };

@@ -52,6 +52,7 @@ type ProjectStateSource = Pick<
   | 'textClips'
   | 'musicClips'
   | 'maskClips'
+  | 'drawStrokes'
   | 'motionClips'
 >;
 
@@ -77,6 +78,7 @@ export interface ProjectSnapshot {
   textClips: AppStore['textClips'];
   musicClips: AppStore['musicClips'];
   maskClips: AppStore['maskClips'];
+  drawStrokes: AppStore['drawStrokes'];
   motionClips: AppStore['motionClips'];
 }
 
@@ -120,6 +122,7 @@ export function createProjectSnapshotFromState(state: ProjectStateSource): Proje
     textClips: state.textClips,
     musicClips: state.musicClips,
     maskClips: state.maskClips,
+    drawStrokes: state.drawStrokes,
     motionClips: state.motionClips,
   };
 }
@@ -136,6 +139,7 @@ export function createProjectSnapshotFromProject(project: SavedProject): Project
     keyboard: project.keyboard,
     captions: project.captions ?? EMPTY_CAPTIONS,
     maskClips: project.maskClips ?? [],
+    drawStrokes: project.drawStrokes ?? [],
     textClips: project.textClips ?? [],
     musicClips: (project.musicClips ?? []).map((clip) => ({
       ...clip,

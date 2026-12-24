@@ -17,6 +17,8 @@ import { FrameCropOverlay } from './FrameCropOverlay';
 import { CameraOverlayEditor } from './CameraOverlayEditor';
 import { MaskOverlayEditor } from './MaskOverlayEditor';
 import { TextOverlayEditor } from './TextOverlayEditor';
+import { ScribbleOverlayEditor } from './ScribbleOverlayEditor';
+import { YouTubeImport } from './YouTubeImport';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { playShutterSound } from 'src/lib/screenshot/shutter-sound';
 import { canvasToPng, createPngUrl } from 'src/lib/screenshot/png';
@@ -127,6 +129,17 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
     })),
   );
   const [isHovered, setIsHovered] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  useEffect(() => {
+    const sync = () => setIsFullscreen(document.fullscreenElement === stageRef.current);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const toggleFullscreen = () =>
+    void (document.fullscreenElement
+      ? document.exitFullscreen()
+      : stageRef.current?.requestFullscreen());
   const [isFlashing, setIsFlashing] = useState(false);
 
   const handleCapture = useCallback(
@@ -284,6 +297,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
 
   return (
     <div
+      ref={stageRef}
       className="relative flex min-h-[220px] flex-1 items-center justify-center overflow-hidden bg-sf-bg"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -295,19 +309,33 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
             size="icon-sm"
             aria-label={focusMode ? t('exitFocusMode') : t('focusMode')}
             onClick={() => setFocusMode(!focusMode)}
-            className="absolute top-2 right-2 z-20 size-7 rounded-md text-sf-secondary/60 hover:text-sf-primary hover:bg-white/8 transition-colors"
+            className="absolute top-2 left-2 z-20 size-7 rounded-md text-sf-secondary/60 hover:text-sf-primary hover:bg-white/8 transition-colors"
           >
-            {focusMode ? (
-              <Minimize2 className="size-3.5" strokeWidth={1.8} />
-            ) : (
-              <Maximize2 className="size-3.5" strokeWidth={1.8} />
-            )}
+            <span aria-hidden className="text-base leading-none">
+              {focusMode ? '»' : '«'}
+            </span>
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="left">
+        <TooltipContent side="right">
           {focusMode ? t('exitFocusMode') : t('focusMode')}
         </TooltipContent>
       </Tooltip>
+      {recordingResult && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          onClick={toggleFullscreen}
+          className="absolute top-2 right-2 z-30 size-7 rounded-md text-sf-secondary/60 hover:text-sf-primary hover:bg-white/8"
+        >
+          {isFullscreen ? (
+            <Minimize2 className="size-3.5" strokeWidth={1.8} />
+          ) : (
+            <Maximize2 className="size-3.5" strokeWidth={1.8} />
+          )}
+        </Button>
+      )}
       {isProcessing && !recordingResult ? (
         <ProcessingOverlay />
       ) : recordingResult ? (
@@ -365,6 +393,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
             )}
             <MaskOverlayEditor containerRef={containerRef} canvasRef={canvasRef} />
             <TextOverlayEditor containerRef={containerRef} canvasRef={canvasRef} />
+            {!isCropEditing && <ScribbleOverlayEditor />}
             <AnimatePresence>
               {isFlashing && (
                 <motion.div
@@ -449,6 +478,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
           >
             <IconPlus className="fill-white" /> {t('newRecording')}
           </Button>
+          <YouTubeImport />
         </div>
       )}
     </div>

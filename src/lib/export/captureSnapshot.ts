@@ -26,6 +26,7 @@ type CaptureStoreSnapshotSource = Pick<
   | 'cursorLabel'
   | 'cameraClips'
   | 'maskClips'
+  | 'drawStrokes'
   | 'motionClips'
 >;
 
@@ -58,6 +59,7 @@ export function createCaptureStoreSnapshot(
     captions: captionsOverride,
     cameraClips: state.cameraClips.map((c) => ({ ...c })),
     maskClips: state.maskClips.map((c) => ({ ...c })),
+    drawStrokes: state.drawStrokes.map((c) => ({ ...c })),
     motionClips: cloneMotionClips(state.motionClips),
   };
 }

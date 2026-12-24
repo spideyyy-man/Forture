@@ -28,6 +28,7 @@ import { useShareJob } from 'src/hooks/useShareJob';
 import { shareExpiry } from 'src/lib/share';
 import type { ProjectShareLink, ShareActionResult } from 'src/types';
 import { ProjectShareStatus } from './ProjectShareStatus';
+import { YouTubeImport } from '../../Canvas/_components/YouTubeImport';
 import {
   WIDGET_EMPTY_STATE_CLASS,
   WIDGET_EMPTY_TITLE_CLASS,
@@ -224,6 +225,10 @@ export const RecordingWidget = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+      </div>
+
+      <div className="px-3 pb-2">
+        <YouTubeImport />
       </div>
 
       <motion.div

@@ -79,6 +79,7 @@ function cloneSnapshot(snapshot: HistorySnapshot): HistorySnapshot {
     musicClips: snapshot.musicClips.map((clip) => ({ ...clip })),
     cameraClips: snapshot.cameraClips.map((c) => ({ ...c })),
     maskClips: snapshot.maskClips.map((c) => ({ ...c })),
+    drawStrokes: snapshot.drawStrokes.map((c) => ({ ...c })),
     motionClips: cloneMotionClips(snapshot.motionClips),
   };
 }
@@ -113,6 +114,7 @@ function createSnapshot(state: AppStore): HistorySnapshot {
     musicClips: state.musicClips,
     cameraClips: state.cameraClips,
     maskClips: state.maskClips,
+    drawStrokes: state.drawStrokes,
     motionClips: state.motionClips,
   });
 }
@@ -153,6 +155,7 @@ function snapshotToPatch(snapshot: HistorySnapshot): EditableStorePatch {
     musicClips: snapshot.musicClips.map((clip) => ({ ...clip })),
     cameraClips: snapshot.cameraClips.map((c) => ({ ...c })),
     maskClips: snapshot.maskClips.map((c) => ({ ...c })),
+    drawStrokes: snapshot.drawStrokes.map((c) => ({ ...c })),
     motionClips: cloneMotionClips(snapshot.motionClips),
   };
 }
@@ -261,6 +264,9 @@ function snapshotsEqual(a: HistorySnapshot, b: HistorySnapshot): boolean {
     return false;
   }
   if (JSON.stringify(a.maskClips) !== JSON.stringify(b.maskClips)) {
+    return false;
+  }
+  if (JSON.stringify(a.drawStrokes) !== JSON.stringify(b.drawStrokes)) {
     return false;
   }
   if (JSON.stringify(a.motionClips) !== JSON.stringify(b.motionClips)) {

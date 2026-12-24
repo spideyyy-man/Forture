@@ -10,6 +10,7 @@ import type {
 import type {
   CameraClip,
   MaskClip,
+  DrawStroke,
   SelectedZoomAction,
   ZoomClip,
   MediaSegment,
@@ -90,6 +91,7 @@ export interface EditorSessionState {
   musicClips: MusicClip[];
   cameraClips: CameraClip[];
   maskClips: MaskClip[];
+  drawStrokes: DrawStroke[];
   motionClips: MotionClip[];
   isCropEditing: boolean;
   /** What the crop editor is editing: the frame's crop box, or the line under a recorded toolbar. */
@@ -125,6 +127,7 @@ export interface HistorySnapshot {
   musicClips: MusicClip[];
   cameraClips: CameraClip[];
   maskClips: MaskClip[];
+  drawStrokes: DrawStroke[];
   motionClips: MotionClip[];
 }
 
@@ -168,6 +171,7 @@ export interface EditableStorePatch {
   musicClips?: MusicClip[];
   cameraClips?: CameraClip[];
   maskClips?: MaskClip[];
+  drawStrokes?: DrawStroke[];
   motionClips?: MotionClip[];
   selectedClip?: SelectedZoomAction;
 }

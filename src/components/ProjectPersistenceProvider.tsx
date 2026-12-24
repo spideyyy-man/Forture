@@ -72,6 +72,7 @@ function buildProjectFromState(
     textClips: snapshot.textClips,
     musicClips: snapshot.musicClips,
     maskClips: snapshot.maskClips,
+    drawStrokes: snapshot.drawStrokes,
     motionClips: snapshot.motionClips,
     motionVersion: MOTION_VERSION,
     savedAt: new Date().toISOString(),

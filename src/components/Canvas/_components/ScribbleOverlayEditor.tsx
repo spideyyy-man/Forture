@@ -1,0 +1,135 @@
+import { useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useStore } from '../../../store';
+import { Button } from '../../../lib/ui';
+
+const COLORS = ['#d44523', '#ffd60a', '#32d74b', '#0a84ff', '#ffffff'];
+const DURATIONS = [
+  { label: '3 s', seconds: 3 },
+  { label: '10 s', seconds: 10 },
+  { label: 'To end', seconds: Infinity },
+];
+
+/**
+ * Pen over the preview. Drawing while paused adds the whole line at that moment;
+ * drawing while playing records it so it replays in step with the video.
+ */
+export const ScribbleOverlayEditor = () => {
+  const { strokes, commitEdit } = useStore(
+    useShallow((s) => ({ strokes: s.drawStrokes, commitEdit: s.commitEdit })),
+  );
+  const [active, setActive] = useState(false);
+  const [color, setColor] = useState(COLORS[0]);
+  const [seconds, setSeconds] = useState(3);
+  const strokeId = useRef<string | null>(null);
+
+  const pointAt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return {
+      x: (e.clientX - box.left) / box.width,
+      y: (e.clientY - box.top) / box.height,
+      t: useStore.getState().currentTime,
+    };
+  };
+  const finish = () => {
+    if (strokeId.current) {
+      useStore.getState().endHistoryGroup(strokeId.current);
+      strokeId.current = null;
+    }
+  };
+
+  return (
+    <>
+      {active && (
+        <div
+          className="absolute inset-0 z-20 cursor-crosshair touch-none"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const point = pointAt(e);
+            const id = `draw-${Date.now()}`;
+            const total = Math.max(
+              0,
+              ...useStore.getState().mediaSegments.map((s) => s.timelineEnd),
+            );
+            strokeId.current = id;
+            useStore.getState().beginHistoryGroup(id, 'Scribble');
+            commitEdit('Scribble', (s) => ({
+              drawStrokes: [
+                ...s.drawStrokes,
+                {
+                  id,
+                  color,
+                  width: 8,
+                  end: Math.min(point.t + seconds, total + 1),
+                  points: [point],
+                },
+              ],
+            }));
+          }}
+          onPointerMove={(e) => {
+            const id = strokeId.current;
+            if (!id) {
+              return;
+            }
+            const point = pointAt(e);
+            commitEdit('Scribble', (s) => ({
+              drawStrokes: s.drawStrokes.map((stroke) =>
+                stroke.id === id
+                  ? {
+                      ...stroke,
+                      end: Math.max(stroke.end, point.t + 0.5),
+                      points: [...stroke.points, point],
+                    }
+                  : stroke,
+              ),
+            }));
+          }}
+          onPointerUp={finish}
+          onPointerCancel={finish}
+        />
+      )}
+      <div className="absolute top-2 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-md bg-black/60 px-1.5 py-1">
+        <Button size="sm" variant={active ? 'default' : 'ghost'} onClick={() => setActive(!active)}>
+          {active ? 'Done' : 'Scribble'}
+        </Button>
+        {active && (
+          <>
+            {COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`Pen colour ${c}`}
+                aria-pressed={c === color}
+                onClick={() => setColor(c)}
+                className="size-4 cursor-pointer rounded-full border-2"
+                style={{ background: c, borderColor: c === color ? '#fff' : 'transparent' }}
+              />
+            ))}
+            <select
+              aria-label="How long a scribble stays"
+              className="rounded bg-black/60 text-xs text-white"
+              value={seconds}
+              onChange={(e) => setSeconds(Number(e.target.value))}
+            >
+              {DURATIONS.map((d) => (
+                <option key={d.label} value={d.seconds}>
+                  {d.label}
+                </option>
+              ))}
+            </select>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={strokes.length === 0}
+              onClick={() =>
+                commitEdit('Remove scribble', (s) => ({ drawStrokes: s.drawStrokes.slice(0, -1) }))
+              }
+            >
+              Remove last
+            </Button>
+          </>
+        )}
+      </div>
+    </>
+  );
+};

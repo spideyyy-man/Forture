@@ -80,6 +80,8 @@ export interface ScreenshotStyle {
   studio?: ScreenshotStudio;
   /** The window bar over the capture; none when absent or style 'none'. */
   windowBar?: WindowBarSettings;
+  /** CSS filter applied to the screenshot itself, e.g. "grayscale(1)". */
+  filter?: string;
 }
 
 /** With a window bar, a capture is written at least this many pixels per screen point. */
@@ -444,7 +446,9 @@ export function renderScreenshot(
   ctx.save();
   roundRectPath(ctx, windowRect, cornerRadius);
   ctx.clip();
+  ctx.filter = style.filter ?? 'none';
   ctx.drawImage(image, mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
+  ctx.filter = 'none';
   if (style.windowBar && geometry.barHeight > 0) {
     // The same bar videos get, as vectors at the output's own resolution.
     const theme =
@@ -478,7 +482,7 @@ export function renderScreenshot(
     ctx.beginPath();
     ctx.rect(rect.x, rect.y, rect.width, rect.height);
     ctx.clip();
-    ctx.filter = `blur(${Math.max(1, radius * scale)}px)`;
+    ctx.filter = `blur(${Math.max(1, radius * scale)}px) ${style.filter ?? ''}`;
     ctx.drawImage(
       image,
       sample.x,

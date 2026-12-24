@@ -1,0 +1,127 @@
+import { useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useStore } from '../../../store';
+import { Button } from '../../../lib/ui';
+import { formatTime } from '../../../lib/utils';
+import {
+  cutRanges,
+  invertRanges,
+  mergeRanges,
+  type TimeRange,
+} from '../../../lib/helpers/cutRanges';
+
+/** Drag over the bar to select parts of the video, then remove them or keep only them. */
+export const SelectionBar = () => {
+  const { segments, currentTime, commitEdit, requestSeekTo } = useStore(
+    useShallow((s) => ({
+      segments: s.mediaSegments,
+      currentTime: s.currentTime,
+      commitEdit: s.commitEdit,
+      requestSeekTo: s.requestSeekTo,
+    })),
+  );
+  const [ranges, setRanges] = useState<TimeRange[]>([]);
+  const [drag, setDrag] = useState<TimeRange | null>(null);
+  const [markStart, setMarkStart] = useState<number | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const total = Math.max(0, ...segments.map((s) => s.timelineEnd));
+
+  if (total <= 0) {
+    return null;
+  }
+
+  const timeAt = (clientX: number) => {
+    const box = trackRef.current!.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (clientX - box.left) / box.width)) * total;
+  };
+  const add = (a: number, b: number) =>
+    setRanges((prev) => mergeRanges([...prev, { start: Math.min(a, b), end: Math.max(a, b) }]));
+  const apply = (cuts: TimeRange[]) => {
+    const patch = cutRanges(useStore.getState(), cuts);
+    if (!patch) {
+      return;
+    }
+    commitEdit('Cut selection', () => patch);
+    setRanges([]);
+    requestSeekTo(0);
+  };
+  const shown = drag
+    ? [...ranges, { start: Math.min(drag.start, drag.end), end: Math.max(drag.start, drag.end) }]
+    : ranges;
+  const pct = (t: number) => `${(t / total) * 100}%`;
+  const removesAll = ranges.length === 1 && ranges[0].start < 0.1 && ranges[0].end > total - 0.1;
+
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-t border-sf-border bg-sf-panel px-3 py-1.5">
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          if (markStart === null) {
+            setMarkStart(currentTime);
+          } else {
+            add(markStart, currentTime);
+            setMarkStart(null);
+          }
+        }}
+      >
+        {markStart === null ? 'Mark start' : 'Mark end'}
+      </Button>
+      <div
+        ref={trackRef}
+        className="relative h-7 flex-1 cursor-crosshair touch-none rounded bg-white/5"
+        title="Drag to select a part. Click to jump."
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const t = timeAt(e.clientX);
+          setDrag({ start: t, end: t });
+        }}
+        onPointerMove={(e) => drag && setDrag({ start: drag.start, end: timeAt(e.clientX) })}
+        onPointerUp={() => {
+          if (drag && Math.abs(drag.end - drag.start) >= 0.2) {
+            add(drag.start, drag.end);
+          } else if (drag) {
+            requestSeekTo(drag.start);
+          }
+          setDrag(null);
+        }}
+        onPointerCancel={() => setDrag(null)}
+      >
+        {shown.map((r, i) => (
+          <div
+            key={i}
+            className="absolute inset-y-0 rounded border border-[var(--primary)] bg-[var(--primary)]/35"
+            style={{ left: pct(r.start), width: pct(r.end - r.start) }}
+          >
+            {!drag && (
+              <button
+                type="button"
+                className="absolute top-0 right-0 cursor-pointer px-1 text-xs text-white"
+                aria-label={`Unselect ${formatTime(r.start)} to ${formatTime(r.end)}`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setRanges((prev) => prev.filter((_, j) => j !== i))}
+              >
+                ×
+              </button>
+            )}
+          </div>
+        ))}
+        <div
+          className="pointer-events-none absolute inset-y-0 w-px bg-white/70"
+          style={{ left: pct(Math.min(currentTime, total)) }}
+        />
+      </div>
+      <Button size="sm" disabled={ranges.length === 0 || removesAll} onClick={() => apply(ranges)}>
+        Remove selected
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={ranges.length === 0}
+        onClick={() => apply(invertRanges(ranges, total))}
+      >
+        Keep only selected
+      </Button>
+    </div>
+  );
+};

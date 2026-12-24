@@ -3,7 +3,7 @@ import type { CaptureWindowParams, ProjectCursorSettings, TextClip } from '../ty
 import type { CursorClickEffect, CursorClickSound, CursorStyle, FrameSettings } from '../store';
 import { normalizeCursorEffect } from '../lib/effects/cursor/effects';
 import type { MusicClip } from '../lib/timeline';
-import type { ZoomClip, MediaSegment, CameraClip, MaskClip } from '../types/timeline';
+import type { ZoomClip, MediaSegment, CameraClip, MaskClip, DrawStroke } from '../types/timeline';
 import { captureTimeline } from '../lib/export/captureTimeline';
 import { createChunkedCaptureHooks } from '../lib/export/chunkedCapture';
 import { PRERENDER_FRAMES_PER_BURST } from '../lib/export/captureScheduling';
@@ -56,6 +56,7 @@ const ExportWorker = () => {
         cursorLabel: snap.cursorLabel,
         cameraClips: snap.cameraClips as CameraClip[],
         maskClips: snap.maskClips as MaskClip[],
+        drawStrokes: (snap.drawStrokes ?? []) as DrawStroke[],
         motionClips: normalizeMotionClips(snap.motionClips),
         isCropEditing: false,
         // The window bar reads the recorded window's title from it.
