@@ -48,5 +48,6 @@
   "aiStale": "O vídeo mudou enquanto a IA trabalhava. Peça novamente.",
   "saveFirst": "Nomeie ou salve o projeto atual e importe novamente.",
   "shortFailed": "Não foi possível criar o short: não sobraria nada do vídeo.",
-  "cancelDownload": "Cancelar"
+  "cancelDownload": "Cancelar",
+  "framing": "Procurando quem fala…"
 }

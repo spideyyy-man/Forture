@@ -122,6 +122,7 @@ export const CH = {
     CANCEL: 'captions:cancel',
     MODEL_STATUS: 'captions:model-status',
     EXPORT_SRT: 'captions:export-srt',
+    FIND_SUBJECT: 'captions:find-subject',
   },
   teleprompter: {
     TOGGLE: 'teleprompter:toggle',

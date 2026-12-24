@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppStore } from '../../store/types';
 import { kineticPage } from '../effects/captions/pixi';
 import { DEFAULT_FRAME } from '../effects/frame/analyze';
-import { makeShortPatch } from './shortEdit';
+import { makeShortPatch, sampleSourceTimes, slideCrop } from './shortEdit';
 
 const word = (start: number, text: string) => ({ word: ` ${text}`, start, end: start + 0.5 });
 const line = {
@@ -35,6 +35,18 @@ describe('makeShortPatch', () => {
     expect(patch?.frame?.aspectRatioId).toBe('9:16');
     expect(patch!.frame!.cropRect.width).toBeCloseTo(0.316, 2);
     expect(patch?.captions?.kinetic).toBe(true);
+  });
+
+  it('looks only at kept footage and keeps the crop inside the picture', () => {
+    const kept = [
+      { sourceStart: 10, sourceEnd: 12 },
+      { sourceStart: 50, sourceEnd: 52 },
+    ] as never;
+    expect(sampleSourceTimes(kept, 4)).toEqual([10.5, 11.5, 50.5, 51.5]);
+    const crop = { x: 0.35, y: 0, width: 0.3, height: 1 };
+    expect(slideCrop(crop, 0.7).x).toBeCloseTo(0.55);
+    expect(slideCrop(crop, 0.95).x).toBeCloseTo(0.7);
+    expect(slideCrop(crop, 0).x).toBe(0);
   });
 
   it('does nothing without captions', () => {

@@ -6,6 +6,7 @@ import {
   cancelTranscription,
   getWhisperModelStatus,
   exportSrtFile,
+  findSubject,
 } from './service';
 import type { WhisperModel } from '../../../src/types/index';
 
@@ -31,6 +32,11 @@ export function registerCaptionsChannels(): void {
   handleChannel<[WhisperModel], { cached: boolean }>(
     CH.captions.MODEL_STATUS,
     (model: WhisperModel) => getWhisperModelStatus(model),
+  );
+
+  handleChannel<[string, number[], number, number], number | null>(
+    CH.captions.FIND_SUBJECT,
+    findSubject,
   );
 
   handleChannel<[string, string], string | null>(

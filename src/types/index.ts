@@ -1135,6 +1135,12 @@ export interface FortureAPI {
   cancelTranscription: () => void;
   getWhisperModelStatus: (model: WhisperModel) => Promise<{ cached: boolean }>;
   exportSrtFile: (content: string, defaultName: string) => Promise<string | null>;
+  findSubject: (
+    videoPath: string,
+    times: number[],
+    width: number,
+    height: number,
+  ) => Promise<number | null>;
   saveMusic: (
     srcPath: string,
     projectId: string,

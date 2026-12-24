@@ -1,5 +1,6 @@
 import type { AppStore, EditableStorePatch } from '../../store/types';
-import type { ZoomClip } from '../../types/timeline';
+import type { MediaSegment, ZoomClip } from '../../types/timeline';
+import type { CropRect } from '../effects/frame';
 import { getLargestCenteredCropRect } from '../effects/frame/analyze';
 import { cutRanges, invertRanges, mergeRanges, type TimeRange } from './cutRanges';
 import { findPauseRanges, sortMediaSegments, sourceRangesToTimeline } from './segments';
@@ -7,7 +8,7 @@ import { findPauseRanges, sortMediaSegments, sourceRangesToTimeline } from './se
 /**
  * One-press social edit: keep the chosen parts, drop pauses, crop to 9:16, punch in on every
  * other line and turn on kinetic captions. Returns null when there is nothing to work with.
- * shortcut: the crop is centred; track the speaker's face if off-centre footage is common.
+ * shortcut: one crop for the whole short; crop per clip if speakers on both sides are common.
  */
 export function makeShortPatch(state: AppStore, keep: TimeRange[]): EditableStorePatch | null {
   const { captions, recordingResult, frame } = state;
@@ -74,4 +75,25 @@ export function makeShortPatch(state: AppStore, keep: TimeRange[]): EditableStor
       position: 'bottom',
     },
   };
+}
+
+/** Source times spread evenly over what the timeline keeps, to look for the speaker in. */
+export function sampleSourceTimes(segments: MediaSegment[], count = 6): number[] {
+  const total = segments.reduce((sum, s) => sum + s.sourceEnd - s.sourceStart, 0);
+  return Array.from({ length: count }, (_, i) => {
+    let left = ((i + 0.5) / count) * total;
+    for (const s of segments) {
+      const length = s.sourceEnd - s.sourceStart;
+      if (left < length) {
+        return s.sourceStart + left;
+      }
+      left -= length;
+    }
+    return 0;
+  });
+}
+
+/** Slides a crop sideways to centre on `x`, without leaving the picture. */
+export function slideCrop(crop: CropRect, x: number): CropRect {
+  return { ...crop, x: Math.min(1 - crop.width, Math.max(0, x - crop.width / 2)) };
 }

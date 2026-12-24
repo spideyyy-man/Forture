@@ -11,7 +11,7 @@ import {
   mergeRanges,
   type TimeRange,
 } from '../../../lib/helpers/cutRanges';
-import { makeShortPatch } from '../../../lib/helpers/shortEdit';
+import { makeShortPatch, sampleSourceTimes, slideCrop } from '../../../lib/helpers/shortEdit';
 
 const NO_RANGES: TimeRange[] = [];
 
@@ -54,6 +54,7 @@ export const SelectionBar = () => {
   const [assistantOpened, setAssistantOpened] = useState(false);
   const [drag, setDrag] = useState<TimeRange | null>(null);
   const [markStart, setMarkStart] = useState<number | null>(null);
+  const [framing, setFraming] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   const total = Math.max(0, ...segments.map((s) => s.timelineEnd));
 
@@ -76,11 +77,44 @@ export const SelectionBar = () => {
     setRanges([]);
     requestSeekTo(0);
   };
-  const makeShort = () => {
-    const patch = makeShortPatch(useStore.getState(), ranges);
+  const makeShort = async () => {
+    const before = useStore.getState();
+    const patch = makeShortPatch(before, ranges);
     if (!patch) {
       window.forture.systemWarning(t('shortFailed'));
       return;
+    }
+    const crop = patch.frame?.cropRect;
+    if (patch.frame && crop && crop.width < 1 && before.recordingResult) {
+      const { filePath, recordingArea } = before.recordingResult;
+      setFraming(true);
+      // Nobody found, or no model (offline): the centred crop stands.
+      const center = await window.forture
+        .findSubject(
+          filePath,
+          sampleSourceTimes(patch.mediaSegments ?? before.mediaSegments),
+          recordingArea.width,
+          recordingArea.height,
+        )
+        .catch((error: unknown): null => {
+          console.warn('[make-short] speaker not found:', error);
+          return null;
+        });
+      setFraming(false);
+      const now = useStore.getState();
+      if (
+        now.mediaSegments !== before.mediaSegments ||
+        now.captions !== before.captions ||
+        now.zoomClips !== before.zoomClips ||
+        now.frame !== before.frame
+      ) {
+        // Edited while looking: the patch was built on the old timeline.
+        window.forture.systemWarning(t('aiStale'));
+        return;
+      }
+      if (center !== null) {
+        patch.frame = { ...patch.frame, cropRect: slideCrop(crop, center) };
+      }
     }
     commitEdit('Make short', () => patch);
     setRanges([]);
@@ -182,11 +216,11 @@ export const SelectionBar = () => {
         <Button
           variant="secondary"
           size="sm"
-          disabled={!hasCaptions}
+          disabled={!hasCaptions || framing}
           title={hasCaptions ? t('makeShortHint') : t('aiNeedCaptions')}
-          onClick={makeShort}
+          onClick={() => void makeShort()}
         >
-          {t('makeShort')}
+          {framing ? t('framing') : t('makeShort')}
         </Button>
         <Button
           variant={showAssistant ? 'default' : 'ghost'}

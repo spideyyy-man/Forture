@@ -5,8 +5,18 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { WaveFile } from 'wavefile';
 import type { CaptionSegment, CaptionWord } from '../../../src/types/index';
+import { readPeople, subjectCenter, type PersonBox } from './subject';
 
 const execFileAsync = promisify(execFile);
+
+interface SubjectInput {
+  videoPath: string;
+  times: number[];
+  width: number;
+  height: number;
+  modelCacheDir: string;
+  ffmpegPath: string;
+}
 
 interface WorkerInput {
   videoPath: string;
@@ -106,12 +116,60 @@ function groupWordsIntoSegments(
   return segments;
 }
 
+const MEAN = [0.485, 0.456, 0.406];
+const STD = [0.229, 0.224, 0.225];
+
+/** FFmpeg scales the frames, because image loading in transformers needs sharp (stubbed here). */
+async function findSubject(input: SubjectInput): Promise<number | null> {
+  const w = 512;
+  const h = Math.max(16, Math.round((w * input.height) / input.width / 16) * 16);
+  const { AutoModelForObjectDetection, Tensor, env } = await import('@huggingface/transformers');
+  env.cacheDir = input.modelCacheDir;
+  const model = await AutoModelForObjectDetection.from_pretrained('Xenova/yolos-tiny', {
+    dtype: 'q8',
+  });
+
+  const frames: PersonBox[][] = [];
+  for (const time of input.times) {
+    const { stdout: rgb } = await execFileAsync(
+      input.ffmpegPath,
+      // prettier-ignore
+      ['-v', 'error', '-ss', String(time), '-i', input.videoPath, '-frames:v', '1',
+       '-vf', `scale=${w}:${h}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'],
+      { encoding: 'buffer', maxBuffer: 16 * 1024 * 1024 },
+    );
+    if (rgb.length !== w * h * 3) {
+      continue;
+    }
+    const pixels = new Float32Array(rgb.length);
+    for (let i = 0; i < w * h; i++) {
+      for (let c = 0; c < 3; c++) {
+        pixels[c * w * h + i] = (rgb[i * 3 + c]! / 255 - MEAN[c]!) / STD[c]!;
+      }
+    }
+    const output = (await model({
+      pixel_values: new Tensor('float32', pixels, [1, 3, h, w]),
+    })) as Record<'logits' | 'pred_boxes', { data: Float32Array; dims: number[] }>;
+    frames.push(readPeople(output.logits.data, output.pred_boxes.data, output.logits.dims.at(-1)!));
+  }
+  return subjectCenter(frames);
+}
+
 function send(msg: Record<string, unknown>): void {
   process.parentPort.postMessage(msg);
 }
 
 process.parentPort.on('message', async (event: Electron.MessageEvent) => {
-  const { videoPath, modelId, language, modelCacheDir, ffmpegPath } = event.data as WorkerInput;
+  const input = event.data as WorkerInput | SubjectInput;
+  if ('times' in input) {
+    try {
+      send({ type: 'subject', center: await findSubject(input) });
+    } catch (err) {
+      send({ type: 'error', message: err instanceof Error ? err.message : String(err) });
+    }
+    process.exit(0);
+  }
+  const { videoPath, modelId, language, modelCacheDir, ffmpegPath } = input;
 
   const tmpWav = path.join(os.tmpdir(), `sf-captions-${Date.now()}.wav`);
 

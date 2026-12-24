@@ -48,5 +48,6 @@
   "aiStale": "La vidéo a changé pendant l’analyse. Relancez la demande.",
   "saveFirst": "Nommez ou enregistrez d’abord le projet actuel, puis réimportez.",
   "shortFailed": "Impossible de créer le short : il ne resterait rien de la vidéo.",
-  "cancelDownload": "Annuler"
+  "cancelDownload": "Annuler",
+  "framing": "Recherche de l’orateur…"
 }

@@ -14,5 +14,8 @@ export const captionsBridge = {
   getWhisperModelStatus: createInvokeBridge<[WhisperModel], { cached: boolean }>(
     CH.captions.MODEL_STATUS,
   ),
+  findSubject: createInvokeBridge<[string, number[], number, number], number | null>(
+    CH.captions.FIND_SUBJECT,
+  ),
   exportSrtFile: createInvokeBridge<[string, string], string | null>(CH.captions.EXPORT_SRT),
 };
