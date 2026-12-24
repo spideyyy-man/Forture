@@ -28,7 +28,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: export-platforms-${{ github.run_id }}
+  # One running and at most one waiting run per branch; a push and its PR share the queue.
+  group: export-platforms-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
