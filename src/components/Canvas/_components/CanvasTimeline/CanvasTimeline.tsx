@@ -76,6 +76,8 @@ import {
   createAudioTimelineClips,
   findAudioTimelineClipAtTime,
   getAudioTimelineClipFadeGain,
+  getAudioTimelineClipVolumeGain,
+  getAudioTimelineClipProcessingSettings,
   getAudioTimelineClipPlayback,
   moveAudioTimelineClip,
   trimAudioTimelineClip,
@@ -268,6 +270,14 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
   const selectedClipId = selectedClip?.id ?? null;
   const musicAudiosRef = useRef(new Map<string, HTMLAudioElement>());
   const recordingAudiosRef = useRef(new Map<'systemAudio' | 'microphone', HTMLAudioElement>());
+  const recordingAudioGraphsRef = useRef(new Map<'systemAudio' | 'microphone', {
+    context: AudioContext;
+    lowShelf: BiquadFilterNode;
+    mid: BiquadFilterNode;
+    highShelf: BiquadFilterNode;
+    compressor: DynamicsCompressorNode;
+    gain: GainNode;
+  }>());
   // Tracks whether the last pointerdown on any clip was a clean click (no hold / move / leave).
   const clipClickRef = useRef<{ t: number; x: number; y: number; clean: boolean } | null>(null);
 
@@ -413,6 +423,16 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
         audio.pause();
         audio.removeAttribute('src');
         audios.delete(id);
+        const graph = recordingAudioGraphsRef.current.get(id);
+        if (graph) {
+          graph.lowShelf.disconnect();
+          graph.mid.disconnect();
+          graph.highShelf.disconnect();
+          graph.compressor.disconnect();
+          graph.gain.disconnect();
+          void graph.context.close().catch(() => undefined);
+          recordingAudioGraphsRef.current.delete(id);
+        }
       }
     }
 
@@ -424,6 +444,28 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       if (!audio) {
         audio = new Audio();
         audio.preload = 'auto';
+        const context = new AudioContext();
+        const source = context.createMediaElementSource(audio);
+        const lowShelf = context.createBiquadFilter();
+        lowShelf.type = 'lowshelf';
+        lowShelf.frequency.value = 250;
+        const mid = context.createBiquadFilter();
+        mid.type = 'peaking';
+        mid.frequency.value = 1000;
+        mid.Q.value = 0.8;
+        const highShelf = context.createBiquadFilter();
+        highShelf.type = 'highshelf';
+        highShelf.frequency.value = 4000;
+        const compressor = context.createDynamicsCompressor();
+        const gain = context.createGain();
+        gain.gain.value = 0;
+        source.connect(lowShelf);
+        lowShelf.connect(mid);
+        mid.connect(highShelf);
+        highShelf.connect(compressor);
+        compressor.connect(gain);
+        gain.connect(context.destination);
+        recordingAudioGraphsRef.current.set(id, { context, lowShelf, mid, highShelf, compressor, gain });
         audios.set(id, audio);
       }
       const src = createScreenforgeFileUrl(path);
@@ -441,30 +483,25 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     };
   }, [recordingMicrophonePath, recordingSystemAudioSourcePath]);
 
-  useEffect(() => {
-    const audios = recordingAudiosRef.current;
-    const hiddenLayers = useStore.getState().hiddenLayers;
-    const volumeBySource = {
-      systemAudio: recordingResult?.systemAudioVolume ?? 100,
-      microphone: recordingResult?.microphoneVolume ?? 100,
-    };
-    const clipsBySource = { systemAudio: systemAudioClips, microphone: microphoneAudioClips };
-    const activeCount =
-      [...audios.keys()].filter(
-        (id) => !hiddenLayers[id] && clipsBySource[id].length > 0 && volumeBySource[id] > 0,
-      ).length || 1;
-    for (const [id, audio] of audios) {
-      // eslint-disable-next-line react-hooks/immutability -- HTMLMediaElement playback state is synchronized imperatively.
-      audio.volume = Math.max(0, Math.min(100, volumeBySource[id])) / 100 / activeCount;
-    }
-  }, [
-    recordingResult?.systemAudioVolume,
-    recordingResult?.microphoneVolume,
-    recordingSystemAudioSourcePath,
-    recordingMicrophonePath,
-    systemAudioClips,
-    microphoneAudioClips,
-  ]);
+  useEffect(
+    () => () => {
+      for (const audio of recordingAudiosRef.current.values()) {
+        audio.pause();
+        audio.removeAttribute('src');
+      }
+      for (const graph of recordingAudioGraphsRef.current.values()) {
+        graph.lowShelf.disconnect();
+        graph.mid.disconnect();
+        graph.highShelf.disconnect();
+        graph.compressor.disconnect();
+        graph.gain.disconnect();
+        void graph.context.close().catch(() => undefined);
+      }
+      recordingAudiosRef.current.clear();
+      recordingAudioGraphsRef.current.clear();
+    },
+    [],
+  );
 
   const handleAudioVolumeChange = useCallback(
     (source: 'systemAudio' | 'microphone', volume: number) => {
@@ -1167,7 +1204,27 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
           audio.currentTime = Math.max(0, sourceTime);
         }
         audio.playbackRate = playbackRate;
-        audio.volume = (Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount) * getAudioTimelineClipFadeGain(clip, timelineTime);
+        const graph = recordingAudioGraphsRef.current.get(layerId);
+        const processing = getAudioTimelineClipProcessingSettings(clip);
+        if (graph) {
+          graph.lowShelf.gain.setTargetAtTime(processing.eq.bass, graph.context.currentTime, 0.015);
+          graph.mid.gain.setTargetAtTime(processing.eq.mid, graph.context.currentTime, 0.015);
+          graph.highShelf.gain.setTargetAtTime(processing.eq.treble, graph.context.currentTime, 0.015);
+          graph.compressor.threshold.setTargetAtTime(processing.compressor.threshold, graph.context.currentTime, 0.015);
+          graph.compressor.ratio.setTargetAtTime(processing.compressor.ratio, graph.context.currentTime, 0.015);
+          graph.compressor.attack.setTargetAtTime(processing.compressor.attack, graph.context.currentTime, 0.015);
+          graph.compressor.release.setTargetAtTime(processing.compressor.release, graph.context.currentTime, 0.015);
+          graph.gain.gain.setTargetAtTime(
+            (Math.max(0, Math.min(100, volumeBySource[layerId])) / 100 / activeAudioCount) *
+              getAudioTimelineClipFadeGain(clip, timelineTime) *
+              getAudioTimelineClipVolumeGain(clip),
+            graph.context.currentTime,
+            0.015,
+          );
+          if (shouldPlay && graph.context.state === 'suspended') {
+            void graph.context.resume().catch(Object);
+          }
+        }
         if (shouldPlay && audio.paused && audio.readyState >= 2) {
           void audio.play().catch(Object);
         } else if (!shouldPlay && !audio.paused) {
@@ -1765,6 +1822,13 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       videoRef.current?.pause();
       setPlaying(false);
     } else {
+      // Resume Web Audio contexts directly from the user's playback gesture.
+      // The animation-frame sync loop is not a reliable autoplay-policy gesture.
+      for (const graph of recordingAudioGraphsRef.current.values()) {
+        if (graph.context.state === 'suspended') {
+          void graph.context.resume().catch(Object);
+        }
+      }
       const startTime = currentTime >= totalDur - EDGE_EPSILON ? 0 : currentTime;
       playFrom(startTime);
     }

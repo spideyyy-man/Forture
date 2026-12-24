@@ -1164,7 +1164,7 @@ export const FloatingToolbar = () => {
             // The main process records the picked screen through the capture helper.
             captureSourceRef.current = { kind: tab, displaySurface: 'monitor' };
             await window.screenforge.startRecording(sourceId, cropArea, {
-              excludeWindowTitles,
+              excludeWindowTitles: excludedWindowTitles,
             });
           } else {
             const rendererCaptureStartTime = await startWaylandRecorder();
@@ -1179,7 +1179,7 @@ export const FloatingToolbar = () => {
         }
       } else {
         await window.screenforge.startRecording(sourceId, cropArea, {
-          excludeWindowTitles,
+          excludeWindowTitles: excludedWindowTitles,
         });
       }
     } catch (err) {

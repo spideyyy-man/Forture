@@ -4,6 +4,8 @@ import {
   findAudioTimelineClipAtTime,
   getAudioTimelineClipPlayback,
   getAudioTimelineClipFadeGain,
+  getAudioTimelineClipVolumeGain,
+  getAudioTimelineClipProcessingSettings,
   moveAudioTimelineClip,
   splitAudioTimelineClipsAtTime,
   trimAudioTimelineClip,
@@ -165,6 +167,32 @@ describe('audio timeline clips', () => {
       sourceEnd: 16,
     });
   });
+  it('defaults recording clip gain to unity and clamps invalid values', () => {
+    const clip = { id: 'gain', timelineStart: 0, timelineEnd: 2, sourceStart: 0, sourceEnd: 2 };
+    expect(getAudioTimelineClipVolumeGain(clip)).toBe(1);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: 65 })).toBe(0.65);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: -10 })).toBe(0);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: 150 })).toBe(1);
+    expect(getAudioTimelineClipVolumeGain({ ...clip, volume: Number.NaN })).toBe(1);
+  });
+  it('defaults and clamps per-clip EQ and compressor settings', () => {
+    const clip = { id: 'processing', timelineStart: 0, timelineEnd: 2, sourceStart: 0, sourceEnd: 2 };
+    expect(getAudioTimelineClipProcessingSettings(clip)).toEqual({
+      eq: { bass: 0, mid: 0, treble: 0 },
+      compressor: { threshold: -24, ratio: 1, attack: 0.003, release: 0.25 },
+    });
+    expect(getAudioTimelineClipProcessingSettings({
+      ...clip,
+      processing: {
+        eq: { bass: -30, mid: 4, treble: 30 },
+        compressor: { threshold: -90, ratio: 30, attack: 0, release: 4 },
+      },
+    })).toEqual({
+      eq: { bass: -12, mid: 4, treble: 12 },
+      compressor: { threshold: -60, ratio: 20, attack: 0.001, release: 1 },
+    });
+  });
+
   it('calculates recording clip fade-in and fade-out envelopes', () => {
     const clip = {
       id: 'faded-mic',
