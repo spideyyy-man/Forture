@@ -42,5 +42,7 @@
   "aiFind": "Beste Momente finden",
   "aiWorking": "Analysiert…",
   "aiNeedCaptions": "Transkribiere das Video zuerst im Untertitel-Bereich.",
-  "aiPrivacy": "Zur Suche wird das Transkript mit deinem Schlüssel an den gewählten Dienst gesendet."
+  "aiPrivacy": "Zur Suche wird das Transkript mit deinem Schlüssel an den gewählten Dienst gesendet.",
+  "makeShort": "Short erstellen",
+  "makeShortHint": "Hochformat 9:16, ohne Pausen, mit Zooms und animierten Untertiteln"
 }

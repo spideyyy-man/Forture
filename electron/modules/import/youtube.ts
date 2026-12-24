@@ -39,7 +39,8 @@ export async function importFromYouTube(input: string): Promise<RecordingResult 
         '--no-playlist',
         '--no-progress',
         '-f',
-        'bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/b[height<=1080]',
+        // H.264 first: the editor decodes it in hardware on the most machines
+        'bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/b[height<=1080][ext=mp4]/b[height<=1080]',
         '--merge-output-format',
         'mp4',
         ...(ffmpeg ? ['--ffmpeg-location', ffmpeg] : []),

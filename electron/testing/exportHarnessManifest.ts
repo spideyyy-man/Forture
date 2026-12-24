@@ -6,6 +6,7 @@ import type {
   ProjectCursorSettings,
   ProjectKeyboardSettings,
   RecordingResult,
+  CaptionSettings,
   ExportCapturePerfStats,
   ExportChunkStats,
 } from '../../src/types';
@@ -36,6 +37,7 @@ export interface ExportFixtureManifest {
   mediaSegments: MediaSegment[];
   zoomClips?: ZoomClip[];
   drawStrokes?: DrawStroke[];
+  captions?: CaptionSettings;
   motionClips?: MotionClip[];
   frame?: PartialFrameSettings;
   camera?: PartialCameraSettings;

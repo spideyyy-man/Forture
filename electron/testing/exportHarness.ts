@@ -64,30 +64,33 @@ export async function runExportHarness(
     const workspace = await createExportWorkspace(`export-test-${manifest.id}-${Date.now()}`);
     workspaceId = workspace.workspaceId;
 
-    const storeSnapshot = createCaptureStoreSnapshot({
-      frame: manifest.frame,
-      zoomClips: manifest.zoomClips,
-      textClips: [],
-      drawStrokes: manifest.drawStrokes ?? [],
-      camera: manifest.camera,
-      keyboard: manifest.keyboard,
-      cursorEnabled: true,
-      cursorStyle: manifest.cursor.style,
-      cursorSize: manifest.cursor.size,
-      cursorClickEffect: manifest.cursor.clickEffect,
-      cursorHalflife: manifest.cursor.halflife,
-      cursorMotionBlur: manifest.cursor.motionBlur,
-      cursorMaxTilt: manifest.cursor.maxTilt,
-      cursorHideWhenIdle: manifest.cursor.hideWhenIdle,
-      cursorIdleHideSeconds: manifest.cursor.idleHideSeconds,
-      cursorEffect: manifest.cursor.effect ?? 'none',
-      cursorClickShrink: manifest.cursor.clickShrink ?? false,
-      cursorColor: manifest.cursor.color ?? DEFAULT_CURSOR_SETTINGS.color,
-      cursorLabel: manifest.cursor.label ?? DEFAULT_CURSOR_SETTINGS.label,
-      cameraClips: [],
-      maskClips: [],
-      motionClips: manifest.motionClips ?? [],
-    });
+    const storeSnapshot = createCaptureStoreSnapshot(
+      {
+        frame: manifest.frame,
+        zoomClips: manifest.zoomClips,
+        textClips: [],
+        drawStrokes: manifest.drawStrokes ?? [],
+        camera: manifest.camera,
+        keyboard: manifest.keyboard,
+        cursorEnabled: true,
+        cursorStyle: manifest.cursor.style,
+        cursorSize: manifest.cursor.size,
+        cursorClickEffect: manifest.cursor.clickEffect,
+        cursorHalflife: manifest.cursor.halflife,
+        cursorMotionBlur: manifest.cursor.motionBlur,
+        cursorMaxTilt: manifest.cursor.maxTilt,
+        cursorHideWhenIdle: manifest.cursor.hideWhenIdle,
+        cursorIdleHideSeconds: manifest.cursor.idleHideSeconds,
+        cursorEffect: manifest.cursor.effect ?? 'none',
+        cursorClickShrink: manifest.cursor.clickShrink ?? false,
+        cursorColor: manifest.cursor.color ?? DEFAULT_CURSOR_SETTINGS.color,
+        cursorLabel: manifest.cursor.label ?? DEFAULT_CURSOR_SETTINGS.label,
+        cameraClips: [],
+        maskClips: [],
+        motionClips: manifest.motionClips ?? [],
+      },
+      manifest.captions,
+    );
 
     // FORTURE_EXPORT_CHUNKED=1 runs the export through the chunk cache.
     const chunked = process.env.FORTURE_EXPORT_CHUNKED === '1';

@@ -42,5 +42,7 @@
   "aiFind": "Buscar los mejores momentos",
   "aiWorking": "Analizando…",
   "aiNeedCaptions": "Primero transcribe el video en el panel de subtítulos.",
-  "aiPrivacy": "Para buscar momentos se envía la transcripción al servicio elegido con tu clave."
+  "aiPrivacy": "Para buscar momentos se envía la transcripción al servicio elegido con tu clave.",
+  "makeShort": "Crear short",
+  "makeShortHint": "Vertical 9:16, sin pausas, con zooms y subtítulos animados"
 }

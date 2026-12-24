@@ -42,5 +42,7 @@
   "aiFind": "Trouver les meilleurs moments",
   "aiWorking": "Analyse…",
   "aiNeedCaptions": "Transcrivez d’abord la vidéo dans le panneau Sous-titres.",
-  "aiPrivacy": "La recherche envoie la transcription au service choisi, avec votre clé."
+  "aiPrivacy": "La recherche envoie la transcription au service choisi, avec votre clé.",
+  "makeShort": "Créer un short",
+  "makeShortHint": "Vertical 9:16, sans pauses, avec zooms et sous-titres animés"
 }

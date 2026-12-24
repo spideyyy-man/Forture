@@ -1,0 +1,75 @@
+import type { AppStore, EditableStorePatch } from '../../store/types';
+import type { ZoomClip } from '../../types/timeline';
+import { getLargestCenteredCropRect } from '../effects/frame/analyze';
+import { cutRanges, invertRanges, mergeRanges, type TimeRange } from './cutRanges';
+import { findPauseRanges, sortMediaSegments, sourceRangesToTimeline } from './segments';
+
+/**
+ * One-press social edit: keep the chosen parts, drop pauses, crop to 9:16, punch in on every
+ * other line and turn on kinetic captions. Returns null when there is nothing to work with.
+ * shortcut: the crop is centred; track the speaker's face if off-centre footage is common.
+ */
+export function makeShortPatch(state: AppStore, keep: TimeRange[]): EditableStorePatch | null {
+  const { captions, recordingResult, frame } = state;
+  const total = Math.max(0, ...state.mediaSegments.map((s) => s.timelineEnd));
+  if (!recordingResult || total <= 0 || captions.segments.length === 0) {
+    return null;
+  }
+  const speech = captions.speech ?? captions.segments.flatMap((s) => s.words);
+  const pauses = sourceRangesToTimeline(
+    sortMediaSegments(state.mediaSegments),
+    findPauseRanges(speech, recordingResult.duration, 0.7),
+  );
+  const cuts = mergeRanges([...(keep.length ? invertRanges(keep, total) : []), ...pauses]);
+  const cut = cuts.length ? cutRanges(state, cuts) : {};
+  if (!cut) {
+    return null;
+  }
+
+  const segments = cut.mediaSegments ?? state.mediaSegments;
+  const zooms = cut.zoomClips ?? state.zoomClips;
+  const punchIns: ZoomClip[] = captions.segments
+    .flatMap((line) => sourceRangesToTimeline(segments, [line]))
+    .sort((a, b) => a.start - b.start)
+    .filter((r, i) => i % 2 === 1 && r.end - r.start >= 1)
+    .filter((r) => !zooms.some((z) => z.start < r.end && z.end > r.start))
+    .map((r, i) => ({
+      id: `short-zoom-${i}-${r.start.toFixed(2)}`,
+      start: r.start,
+      end: r.end,
+      scale: 1.15,
+      cx: 0.5,
+      cy: 0.45,
+      easeIn: 0.15,
+      easeOut: 0.15,
+      mode: 'manual',
+      preset: 'standard',
+      cinematicIntensity: 0,
+      cinematicDepth: 0,
+      cinematicFocus: 0,
+      cinematicBackgroundFade: 0,
+    }));
+
+  const { width, height } = recordingResult.recordingArea;
+  return {
+    ...cut,
+    zoomClips: [...zooms, ...punchIns].sort((a, b) => a.start - b.start),
+    frame: {
+      ...frame,
+      aspectRatioId: '9:16',
+      cropRect: getLargestCenteredCropRect(width, height, 9 / 16),
+      background: { ...frame.background, padding: 0, cornerRadius: 0, shadowOpacity: 0 },
+    },
+    captions: {
+      ...captions,
+      captionsEnabled: true,
+      kinetic: true,
+      bold: true,
+      backgroundEnabled: false,
+      highlightColor: '#ffd60a',
+      textColor: '#ffffff',
+      textOpacity: 100,
+      position: 'bottom',
+    },
+  };
+}

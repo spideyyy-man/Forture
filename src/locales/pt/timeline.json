@@ -42,5 +42,7 @@
   "aiFind": "Encontrar os melhores momentos",
   "aiWorking": "Analisando…",
   "aiNeedCaptions": "Primeiro transcreva o vídeo no painel de legendas.",
-  "aiPrivacy": "Para buscar, a transcrição é enviada ao serviço escolhido com sua chave."
+  "aiPrivacy": "Para buscar, a transcrição é enviada ao serviço escolhido com sua chave.",
+  "makeShort": "Criar short",
+  "makeShortHint": "Vertical 9:16, sem pausas, com zooms e legendas animadas"
 }

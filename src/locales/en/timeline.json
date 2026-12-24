@@ -42,5 +42,7 @@
   "aiFind": "Find best moments",
   "aiWorking": "Thinking…",
   "aiNeedCaptions": "Transcribe the video in the Captions panel first.",
-  "aiPrivacy": "Finding moments sends the transcript to the chosen service, using your key."
+  "aiPrivacy": "Finding moments sends the transcript to the chosen service, using your key.",
+  "makeShort": "Make short",
+  "makeShortHint": "Vertical 9:16, pauses cut, zooms and animated captions"
 }

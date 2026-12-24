@@ -11,6 +11,7 @@ import {
   mergeRanges,
   type TimeRange,
 } from '../../../lib/helpers/cutRanges';
+import { makeShortPatch } from '../../../lib/helpers/shortEdit';
 
 /** Drag over the bar to select parts of the video, then remove them or keep only them. */
 export const SelectionBar = () => {
@@ -24,6 +25,7 @@ export const SelectionBar = () => {
       requestSeekTo: s.requestSeekTo,
     })),
   );
+  const hasCaptions = useStore((s) => s.captions.segments.length > 0);
   const [ranges, setRanges] = useState<TimeRange[]>([]);
   const [drag, setDrag] = useState<TimeRange | null>(null);
   const [markStart, setMarkStart] = useState<number | null>(null);
@@ -46,6 +48,15 @@ export const SelectionBar = () => {
       return;
     }
     commitEdit('Cut selection', () => patch);
+    setRanges([]);
+    requestSeekTo(0);
+  };
+  const makeShort = () => {
+    const patch = makeShortPatch(useStore.getState(), ranges);
+    if (!patch) {
+      return;
+    }
+    commitEdit('Make short', () => patch);
     setRanges([]);
     requestSeekTo(0);
   };
@@ -140,6 +151,15 @@ export const SelectionBar = () => {
           onClick={() => apply(invertRanges(ranges, total))}
         >
           {t('keepSelected')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!hasCaptions}
+          title={hasCaptions ? t('makeShortHint') : t('aiNeedCaptions')}
+          onClick={makeShort}
+        >
+          {t('makeShort')}
         </Button>
         <Button
           variant={showAssistant ? 'default' : 'ghost'}

@@ -859,6 +859,16 @@ export const CaptionWidget = () => {
                             <IconTextItalic size={14} />
                           </ToggleGroupItem>
                         </ToggleGroup>
+                        <label className="flex items-center gap-2 text-xs text-sf-primary">
+                          <input
+                            type="checkbox"
+                            checked={captions.kinetic ?? false}
+                            onChange={(e) =>
+                              setCaptions({ ...liveCaption(), kinetic: e.target.checked })
+                            }
+                          />
+                          {t('kinetic')}
+                        </label>
                       </div>
 
                       {/* Text color */}

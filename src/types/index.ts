@@ -707,6 +707,8 @@ export interface CaptionSettings {
   model: WhisperModel;
   language: string;
   captionsEnabled: boolean;
+  /** Three big words at a time, the spoken one popping. */
+  kinetic?: boolean;
   // Appearance
   fontFamily: string;
   fontScale: number; // 0.5–2.0 multiplier on the auto-computed size

@@ -21,12 +21,27 @@ function findActiveSegment(segments: CaptionSegment[], t: number): CaptionSegmen
   return null;
 }
 
+/** The few words around the one being spoken. */
+export function kineticPage(segment: CaptionSegment, t: number, size = 3): CaptionSegment {
+  let last = 0;
+  segment.words.forEach((w, i) => {
+    if (w.start <= t) {
+      last = i;
+    }
+  });
+  const from = last - (last % size);
+  const words = segment.words
+    .slice(from, from + size)
+    .map((w) => ({ ...w, word: w.word.trim().toLocaleUpperCase() }));
+  return { ...segment, words, text: words.map((w) => w.word).join(' ') };
+}
+
 function hexToNumber(hex: string): number {
   return parseInt(hex.replace('#', ''), 16);
 }
 
 function styleKey(s: CaptionSettings): string {
-  return `${s.fontFamily}|${s.fontScale}|${s.bold}|${s.italic}|${s.textColor}|${s.highlightColor}|${s.textOpacity}|${s.backgroundEnabled}|${s.backgroundColor}|${s.backgroundOpacity}|${s.backgroundRadius}|${s.position}`;
+  return `${s.fontFamily}|${s.fontScale}|${s.bold}|${s.italic}|${s.textColor}|${s.highlightColor}|${s.textOpacity}|${s.backgroundEnabled}|${s.backgroundColor}|${s.backgroundOpacity}|${s.backgroundRadius}|${s.position}|${s.kinetic}`;
 }
 
 export const captionsPixiEffect: PixiEffect<null> = {
@@ -73,17 +88,20 @@ export const captionsPixiEffect: PixiEffect<null> = {
         return;
       }
 
-      const segment = findActiveSegment(captions.segments, t);
-      if (!segment) {
+      const active = findActiveSegment(captions.segments, t);
+      if (!active) {
         container.visible = false;
         lastActiveWordIdx = -2;
         return;
       }
+      const segment = captions.kinetic ? kineticPage(active, t) : active;
 
       const canvasWidth = scene.app.renderer.width - 2 * scene.app.stage.x;
       const canvasHeight = scene.app.renderer.height - 2 * scene.app.stage.y;
       const fontSize = Math.round(
-        Math.max(22, Math.min(canvasHeight * 0.045, 64)) * captions.fontScale,
+        Math.max(22, Math.min(canvasHeight * 0.045, 64)) *
+          captions.fontScale *
+          (captions.kinetic ? 1.4 : 1),
       );
       const text = segment.text;
       const currentStyleKey = styleKey(captions);
@@ -120,10 +138,18 @@ export const captionsPixiEffect: PixiEffect<null> = {
           wt.style.fontFamily = `${captions.fontFamily}, system-ui, ui-sans-serif, sans-serif`;
           wt.style.fontWeight = captions.bold ? '600' : '400';
           wt.style.fontStyle = captions.italic ? 'italic' : 'normal';
+          wt.style.stroke = captions.kinetic
+            ? { color: 0x000000, width: fontSize * 0.18, join: 'round' }
+            : { width: 0 };
+          wt.anchor.set(captions.kinetic ? 0.5 : 0, 0.5);
+          wt.scale.set(1);
           // Trailing space on all but last word keeps inter-word spacing natural
-          wt.text = i < segment.words.length - 1 ? `${word.word} ` : word.word;
-          wordWidths.push(wt.width);
-          totalWidth += wt.width;
+          const last = i === segment.words.length - 1;
+          wt.text = last || captions.kinetic ? word.word : `${word.word} `;
+          // Kinetic words grow as they are spoken, so they sit further apart
+          const gap = captions.kinetic && !last ? fontSize * 0.5 : 0;
+          wordWidths.push(wt.width + gap);
+          totalWidth += wt.width + gap;
         });
 
         const bgW = totalWidth + padX * 2;
@@ -161,10 +187,15 @@ export const captionsPixiEffect: PixiEffect<null> = {
           });
         }
 
+        // A line wider than the picture (vertical video) shrinks around its centre
+        const fit = Math.min(1, (canvasWidth * 0.92) / bgW);
+        container.scale.set(fit);
+        container.position.set((canvasWidth / 2) * (1 - fit), (bgY + bgH / 2) * (1 - fit));
+
         // Set word positions
         segment.words.forEach((_, i) => {
           const wt = wordContainer.children[i] as Text;
-          wt.x = cachedWordXOffsets[i];
+          wt.x = cachedWordXOffsets[i] + (captions.kinetic ? wt.width / 2 : 0);
           wt.y = cachedBgY + cachedBgH / 2;
         });
 
@@ -206,6 +237,16 @@ export const captionsPixiEffect: PixiEffect<null> = {
         });
 
         lastActiveWordIdx = activeWordIdx;
+      }
+
+      if (captions.kinetic) {
+        segment.words.forEach((word, i) => {
+          // Overshoots as the word starts, then settles slightly larger than its neighbours.
+          const pop = Math.max(0, 1 - (t - word.start) / 0.15);
+          (wordContainer.children[i] as Text).scale.set(
+            i === activeWordIdx ? 1.08 + 0.17 * pop : 1,
+          );
+        });
       }
 
       container.visible = true;

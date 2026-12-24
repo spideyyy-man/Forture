@@ -45,5 +45,6 @@
   "cutWords_one": "Cortar {{count}} palavra do vídeo",
   "cutWords_other": "Cortar {{count}} palavras do vídeo",
   "removePauses": "Remover pausas ({{seconds}} s)",
-  "cutHint": "Clique numa palavra e Shift-clique noutra para ampliar. As pausas incluem todo o tempo sem fala. Desfazer restaura."
+  "cutHint": "Clique numa palavra e Shift-clique noutra para ampliar. As pausas incluem todo o tempo sem fala. Desfazer restaura.",
+  "kinetic": "Palavras animadas"
 }
