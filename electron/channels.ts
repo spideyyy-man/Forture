@@ -198,6 +198,8 @@ export const CH = {
     PICK: 'import:pick',
     PICK_FOR_INSERT: 'import:pick-for-insert',
     YOUTUBE: 'import:youtube',
+    YOUTUBE_PROGRESS: 'import:youtube-progress',
+    YOUTUBE_CANCEL: 'import:youtube-cancel',
     TRIGGER: 'import:trigger',
   },
   cameraPreview: {

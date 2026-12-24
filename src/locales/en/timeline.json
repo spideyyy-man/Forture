@@ -47,5 +47,6 @@
   "makeShortHint": "Vertical 9:16, pauses cut, zooms and animated captions",
   "aiStale": "The video changed while the AI was working. Ask again.",
   "saveFirst": "Name or save the current project first, then import again.",
-  "shortFailed": "Could not make a short: nothing would be left of the video."
+  "shortFailed": "Could not make a short: nothing would be left of the video.",
+  "cancelDownload": "Cancel"
 }

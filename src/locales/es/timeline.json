@@ -47,5 +47,6 @@
   "makeShortHint": "Vertical 9:16, sin pausas, con zooms y subtítulos animados",
   "aiStale": "El video cambió mientras la IA trabajaba. Vuelve a preguntar.",
   "saveFirst": "Primero ponle nombre o guarda el proyecto actual y vuelve a importar.",
-  "shortFailed": "No se pudo crear el short: no quedaría nada del video."
+  "shortFailed": "No se pudo crear el short: no quedaría nada del video.",
+  "cancelDownload": "Cancelar"
 }

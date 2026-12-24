@@ -1001,6 +1001,8 @@ export interface FortureAPI {
   setAgentKey: (provider: AgentProvider, key: string) => Promise<void>;
   analyzeTranscript: (provider: AgentProvider, lines: TranscriptLine[]) => Promise<AgentAnalysis>;
   importFromYouTube: (url: string) => Promise<import('./index').RecordingResult | null>;
+  cancelYouTubeImport: () => void;
+  onYouTubeProgress: (cb: (percent: number) => void) => () => void;
   importVideoForInsert: () => Promise<RecordingResult | null>;
   onImportTriggeredFromTray: (cb: (result: RecordingResult) => void) => () => void;
   deleteProject: (id: string) => Promise<void>;

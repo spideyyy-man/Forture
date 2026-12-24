@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useImportVideo } from '../../../hooks/useImportVideo';
 import { Button } from '../../../lib/ui';
@@ -10,6 +10,9 @@ export const YouTubeImport = () => {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [percent, setPercent] = useState<number | null>(null);
+
+  useEffect(() => window.forture.onYouTubeProgress?.(setPercent), []);
 
   return (
     <form
@@ -17,6 +20,7 @@ export const YouTubeImport = () => {
       onSubmit={(e) => {
         e.preventDefault();
         setBusy(true);
+        setPercent(null);
         setError('');
         importFromYouTube(url)
           .catch((err: unknown) =>
@@ -36,8 +40,15 @@ export const YouTubeImport = () => {
           className="min-w-0 flex-1 rounded-md border border-sf-border bg-sf-panel px-2 text-sm text-sf-primary"
         />
         <Button size="md" type="submit" disabled={busy}>
-          {busy ? t('downloading') : t('clipIt')}
+          {busy
+            ? `${t('downloading')}${percent === null ? '' : ` ${Math.floor(percent)}%`}`
+            : t('clipIt')}
         </Button>
+        {busy && (
+          <Button size="md" type="button" onClick={() => window.forture.cancelYouTubeImport()}>
+            {t('cancelDownload')}
+          </Button>
+        )}
       </div>
       {error && (
         <p role="alert" className="text-sm text-sf-red">

@@ -47,5 +47,6 @@
   "makeShortHint": "Vertical 9:16, sans pauses, avec zooms et sous-titres animés",
   "aiStale": "La vidéo a changé pendant l’analyse. Relancez la demande.",
   "saveFirst": "Nommez ou enregistrez d’abord le projet actuel, puis réimportez.",
-  "shortFailed": "Impossible de créer le short : il ne resterait rien de la vidéo."
+  "shortFailed": "Impossible de créer le short : il ne resterait rien de la vidéo.",
+  "cancelDownload": "Annuler"
 }

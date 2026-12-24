@@ -64,6 +64,7 @@ import { registerAreaSelectorChannels } from './modules/area-selector/channel';
 import { registerDisplayPickerChannels } from './modules/display-picker/channel';
 import { openDisplayPicker } from './modules/display-picker/service';
 import { registerImportChannels } from './modules/import/channel';
+import { removeUnusedImports } from './modules/import/service';
 import { registerAgentChannels } from './modules/agent/channel';
 import { registerScreenshotChannels } from './modules/screenshot/channel';
 import { pickAndImportVideo } from './modules/import/service';
@@ -620,6 +621,7 @@ app.on('ready', async () => {
   registerAreaSelectorChannels(PRELOAD_PATH, loadURL);
   registerDisplayPickerChannels(PRELOAD_PATH, loadURL);
   registerImportChannels();
+  void removeUnusedImports();
   registerAgentChannels();
   registerFeatureChannels();
   registerDirectorChannels();

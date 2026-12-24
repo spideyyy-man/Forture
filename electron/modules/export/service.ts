@@ -624,6 +624,10 @@ export async function startExport(
     `[export:service] startExport jobId=${jobId} format=${request.settings.format} resolution=${request.settings.resolution} quality=${request.settings.quality}`,
   );
 
+  // Written beside the chosen name and renamed when complete, so quitting or a full disk
+  // never leaves a broken file (or destroys the one being replaced).
+  const partialPath = `${request.outputPath}.part${path.extname(request.outputPath)}`;
+
   try {
     // Finalize the muxer (or join the cached chunks) to get the encoded video path.
     const t0 = performance.now();
@@ -640,7 +644,7 @@ export async function startExport(
     if (request.settings.format !== 'gif' && !hasAudioToMux) {
       active.phase = 'writing';
       const t1 = performance.now();
-      await moveExportVideoToOutput(tempVideoPath, request.outputPath, active, (percent) => {
+      await moveExportVideoToOutput(tempVideoPath, partialPath, active, (percent) => {
         onProgress?.({
           jobId,
           phase: 'encoding',
@@ -652,6 +656,7 @@ export async function startExport(
         `[export:service] fileCopy/move durationMs=${Math.round(performance.now() - t1)} totalExportMs=${Math.round(performance.now() - exportPhaseStart)}`,
       );
       assertExportNotCancelled(active);
+      await fs.rename(partialPath, request.outputPath);
       onProgress?.({ jobId, phase: 'encoding', time: 0, percent: 0.98 });
       return { jobId, outputPath: request.outputPath };
     }
@@ -673,7 +678,7 @@ export async function startExport(
       const gifWidth = sourceInfo.width ?? 960;
       job = startGifExportJob({
         videoPath: tempVideoPath,
-        outputPath: request.outputPath,
+        outputPath: partialPath,
         fps: request.effectiveFps,
         width: gifWidth,
         onProgress: progressCallback,
@@ -682,7 +687,7 @@ export async function startExport(
       job = startExportJob({
         videoPath: tempVideoPath,
         audioPath: hasAudioToMux ? workspace.audioPath : undefined,
-        outputPath: request.outputPath,
+        outputPath: partialPath,
         settings: request.settings,
         onProgress: progressCallback,
       });
@@ -695,12 +700,13 @@ export async function startExport(
     log.info(
       `[export:service] ffmpeg job started format=${request.settings.format} hasAudio=${hasAudioToMux}`,
     );
-    const outputPath = await job.promise;
+    await job.promise;
     log.info(
       `[export:service] ffmpeg job done durationMs=${Math.round(performance.now() - t2)} totalExportMs=${Math.round(performance.now() - exportPhaseStart)}`,
     );
     assertExportNotCancelled(active);
-    return { jobId, outputPath };
+    await fs.rename(partialPath, request.outputPath);
+    return { jobId, outputPath: request.outputPath };
   } catch (error) {
     if (
       active.cancelled ||
@@ -711,6 +717,7 @@ export async function startExport(
     }
     throw error;
   } finally {
+    await fs.rm(partialPath, { force: true }).catch(() => undefined);
     await cleanupExportWorkspace(request.workspaceId);
     if (activeExport?.jobId === jobId) {
       activeExport = null;
