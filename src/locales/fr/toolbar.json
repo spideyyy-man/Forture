@@ -61,5 +61,8 @@
   "recordingDisplayRemoved": "L'écran que vous enregistriez a été déconnecté, l'enregistrement s'est donc arrêté. Tout ce qui précède a été conservé.",
   "lowDisk": "Moins de 2 Go d’espace disque. Arrêtez bientôt ou libérez de la place.",
   "lowBattery": "Batterie faible. Branchez le chargeur pour ne pas perdre l’enregistrement.",
-  "silentMic": "Aucun son du micro pour l’instant. Vérifiez qu’il n’est pas coupé."
+  "silentMic": "Aucun son du micro pour l’instant. Vérifiez qu’il n’est pas coupé.",
+  "recordingCaptureStopped": "La capture d’écran s’est arrêtée de façon inattendue et l’enregistrement a pris fin. Vérifiez ce qui a été conservé.",
+  "recordingPartial": "Une partie de l’enregistrement n’a pas pu être enregistrée. Vérifiez l’espace disque libre.",
+  "micCaptureFailed": "L’enregistrement du micro a échoué. La vidéo n’a pas le son du micro."
 }

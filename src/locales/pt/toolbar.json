@@ -61,5 +61,8 @@
   "recordingDisplayRemoved": "A tela que você estava gravando foi desconectada, então a gravação parou. Tudo até esse momento foi mantido.",
   "lowDisk": "Restam menos de 2 GB de disco. Pare em breve ou libere espaço.",
   "lowBattery": "Bateria fraca. Ligue o carregador para não perder a gravação.",
-  "silentMic": "Ainda sem som do microfone. Verifique se não está silenciado."
+  "silentMic": "Ainda sem som do microfone. Verifique se não está silenciado.",
+  "recordingCaptureStopped": "A captura de tela parou inesperadamente e a gravação terminou. Confira o que foi mantido.",
+  "recordingPartial": "Não foi possível salvar parte da gravação. Verifique o espaço livre em disco.",
+  "micCaptureFailed": "A gravação do microfone falhou. O vídeo está sem o som do microfone."
 }

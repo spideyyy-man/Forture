@@ -151,12 +151,20 @@ export class RecordingStreamManager {
     await operation;
   }
 
+  /**
+   * A write that failed part way (a full disk, say) keeps what was saved before it: the
+   * beginning of a recording still plays, and deleting it would lose all of it.
+   */
   async finish(senderId: number, sessionId: string): Promise<string> {
     const session = this.getSession(senderId, sessionId);
     try {
       await session.writeQueue;
       if (session.error) {
-        throw session.error;
+        if (session.bytesWritten === 0) {
+          throw session.error;
+        }
+        await destroyStream(session.stream);
+        return session.filePath;
       }
       if (session.kind === 'screen' && session.bytesWritten === 0) {
         throw new Error('Screen capture did not produce any video data.');

@@ -118,7 +118,11 @@ const MAX_PENDING_RECORDING_BYTES = 32 * 1024 * 1024;
  * The pending-byte cap prevents a slow disk from recreating an unbounded
  * renderer-side queue.
  */
-function createRecorderChunkQueue(sessionId: string, label: string): RecorderChunkQueue {
+function createRecorderChunkQueue(
+  sessionId: string,
+  label: string,
+  onPartial: () => void,
+): RecorderChunkQueue {
   let writeQueue: Promise<void> = Promise.resolve();
   let pendingBytes = 0;
   let failure: Error | null = null;
@@ -151,11 +155,19 @@ function createRecorderChunkQueue(sessionId: string, label: string): RecorderChu
     },
     async finish() {
       await writeQueue;
-      if (failure) {
+      if (!failure) {
+        return window.forture.finishRecordingStream(sessionId);
+      }
+      // Keep whatever reached the disk; only give up when nothing did.
+      let partial: string;
+      try {
+        partial = await window.forture.finishRecordingStream(sessionId);
+      } catch {
         await window.forture.abortRecordingStream(sessionId);
         throw failure;
       }
-      return window.forture.finishRecordingStream(sessionId);
+      onPartial();
+      return partial;
     },
     async abort() {
       failure ??= new Error(`${label} recording stream was aborted.`);
@@ -380,6 +392,7 @@ const ShortcutHint = ({ accelerator }: { accelerator?: string }) =>
 
 export const FloatingToolbar = () => {
   const { t } = useTranslation('toolbar');
+  const warnPartial = () => window.forture.systemWarning(t('recordingPartial'));
   const [tab, setTab] = useState<SourceTab>('display');
   // One source picker serves both: Video records it, Screenshot grabs a still.
   const [captureMode, setCaptureMode] = useState<'video' | 'photo'>('video');
@@ -496,6 +509,7 @@ export const FloatingToolbar = () => {
   const recordStateRef = useRef<RecordState>('idle');
   // The recorded display went away while startRecording was still in flight.
   const sourceLostDuringStartRef = useRef(false);
+  const lostReasonRef = useRef<string>();
   // Wayland: from the countdown's end until startRecording() settles, and whether the picked
   // share was ended from the system meanwhile (the start then stops right after, or fails quietly).
   const startingRecordingRef = useRef(false);
@@ -595,9 +609,7 @@ export const FloatingToolbar = () => {
     if (displayId === null || displayId === undefined) {
       return undefined;
     }
-    const sourceId = await window.forture
-      .getScreenSourceForDisplay(displayId)
-      .catch(() => null);
+    const sourceId = await window.forture.getScreenSourceForDisplay(displayId).catch(() => null);
     logToolbarDiagnostic('toolbar.display.resolved', { displayId, sourceId });
     return sourceId;
   };
@@ -1006,10 +1018,11 @@ export const FloatingToolbar = () => {
   // The recorded display was unplugged (or switched off) mid-recording: stop
   // and keep what was captured, and say why instead of failing silently.
   useEffect(() => {
-    return window.forture.onRecordingSourceLost(() => {
+    return window.forture.onRecordingSourceLost((info) => {
       if (recordStateRef.current === 'countdown') {
         // The capture is still starting: stop once it has (see handleStart).
         sourceLostDuringStartRef.current = true;
+        lostReasonRef.current = info?.reason;
         return;
       }
       if (recordStateRef.current !== 'recording' && recordStateRef.current !== 'paused') {
@@ -1017,7 +1030,13 @@ export const FloatingToolbar = () => {
       }
       // Several displays can go at once: stop only for the first event.
       recordStateRef.current = 'idle';
-      window.forture.systemWarning(t('recordingDisplayRemoved'));
+      window.forture.systemWarning(
+        t(
+          info?.reason === 'capture-stopped'
+            ? 'recordingCaptureStopped'
+            : 'recordingDisplayRemoved',
+        ),
+      );
       handleStopEvent();
     });
   }, [t]);
@@ -1257,7 +1276,7 @@ export const FloatingToolbar = () => {
       let queue: RecorderChunkQueue | null = null;
       try {
         const sessionId = await window.forture.beginRecordingStream('microphone');
-        queue = createRecorderChunkQueue(sessionId, 'Microphone');
+        queue = createRecorderChunkQueue(sessionId, 'Microphone', warnPartial);
         audioCaptureQueueRef.current = queue;
         const recorder = new MediaRecorder(micStreamRef.current);
         recorder.ondataavailable = (e) => {
@@ -1291,7 +1310,7 @@ export const FloatingToolbar = () => {
       let queue: RecorderChunkQueue | null = null;
       try {
         const sessionId = await window.forture.beginRecordingStream('camera');
-        queue = createRecorderChunkQueue(sessionId, 'Camera');
+        queue = createRecorderChunkQueue(sessionId, 'Camera', warnPartial);
         cameraCaptureQueueRef.current = queue;
         const recorder = new MediaRecorder(cameraStreamRef.current, chooseCameraRecorderOptions());
         recorder.ondataavailable = (e) => {
@@ -1323,7 +1342,13 @@ export const FloatingToolbar = () => {
       sourceLostDuringStartRef.current = false;
       shareEndedDuringStartRef.current = false;
       recordStateRef.current = 'idle';
-      window.forture.systemWarning(t('recordingDisplayRemoved'));
+      window.forture.systemWarning(
+        t(
+          lostReasonRef.current === 'capture-stopped'
+            ? 'recordingCaptureStopped'
+            : 'recordingDisplayRemoved',
+        ),
+      );
       void handleStop();
     } else if (shareEndedDuringStartRef.current) {
       // The share was ended from the system while the capture started: keep what was captured.
@@ -1682,6 +1707,7 @@ export const FloatingToolbar = () => {
         logToolbarDiagnostic('toolbar.recording.mic-stop-failed', {
           message: getErrorMessage(micResult.reason),
         });
+        window.forture.systemWarning(t('micCaptureFailed'));
       }
       if (cameraResult.status === 'rejected') {
         console.error('[camera] camera stop failed:', cameraResult.reason);
@@ -1964,7 +1990,7 @@ export const FloatingToolbar = () => {
       throw new Error('Nothing was picked to record.');
     }
     const sessionId = await window.forture.beginRecordingStream('screen');
-    const queue = createRecorderChunkQueue(sessionId, 'Screen');
+    const queue = createRecorderChunkQueue(sessionId, 'Screen', warnPartial);
     screenCaptureQueueRef.current = queue;
     const [videoTrack] = stream.getVideoTracks();
     // The portal, not the toolbar, decides what's shared: a tab, a window or a screen.

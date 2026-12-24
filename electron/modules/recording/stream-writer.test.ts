@@ -97,6 +97,21 @@ describe('RecordingStreamManager', () => {
     await rm(otherPath, { force: true });
   });
 
+  it('keeps what was saved before a write failed', async () => {
+    const sessionId = await manager.begin(61, 'camera');
+    await manager.append(61, sessionId, toArrayBuffer(Buffer.from('saved')));
+    await expect(manager.append(61, sessionId, new ArrayBuffer(33 * 1024 * 1024))).rejects.toThrow(
+      'safety limit',
+    );
+    const sessions = (manager as unknown as { sessions: Map<string, { error: Error }> }).sessions;
+    sessions.get(sessionId)!.error = new Error('ENOSPC');
+
+    const filePath = await manager.finish(61, sessionId);
+
+    expect(await readFile(filePath)).toEqual(Buffer.from('saved'));
+    await rm(filePath, { force: true });
+  });
+
   it('rejects an empty Wayland screen stream and deletes its temporary file', async () => {
     const before = await readdir(tempDir);
     const sessionId = await manager.begin(51, 'screen');

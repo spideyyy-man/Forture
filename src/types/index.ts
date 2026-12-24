@@ -95,7 +95,7 @@ export type SystemAudioSupport =
   | { supported: false; reason: SystemAudioUnsupportedReason };
 
 /** Why a recording had to stop on its own (sent to the toolbar). */
-export type RecordingSourceLostReason = 'display-removed';
+export type RecordingSourceLostReason = 'display-removed' | 'capture-stopped';
 
 export interface DesktopSource {
   id: string;

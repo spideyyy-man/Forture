@@ -61,5 +61,8 @@
   "recordingDisplayRemoved": "The display you were recording was disconnected, so the recording stopped. Everything up to that point was kept.",
   "lowDisk": "Less than 2 GB of disk space is left. Stop soon or free some space.",
   "lowBattery": "Battery is low. Plug in your charger so the recording is not lost.",
-  "silentMic": "No sound from your microphone yet. Check that it is not muted."
+  "silentMic": "No sound from your microphone yet. Check that it is not muted.",
+  "recordingCaptureStopped": "Screen capture stopped unexpectedly, so the recording ended. Check what was kept.",
+  "recordingPartial": "Part of the recording could not be saved. Check your free disk space.",
+  "micCaptureFailed": "Microphone recording failed. The video has no microphone sound."
 }

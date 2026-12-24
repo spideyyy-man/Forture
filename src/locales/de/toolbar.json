@@ -61,5 +61,8 @@
   "recordingDisplayRemoved": "Der Bildschirm, den Sie aufgenommen haben, wurde getrennt. Die Aufnahme wurde daher beendet und alles bis zu diesem Zeitpunkt behalten.",
   "lowDisk": "Weniger als 2 GB Speicherplatz frei. Bald beenden oder Platz schaffen.",
   "lowBattery": "Akku fast leer. Ladegerät anschließen, damit die Aufnahme nicht verloren geht.",
-  "silentMic": "Noch kein Ton vom Mikrofon. Prüfe, ob es stummgeschaltet ist."
+  "silentMic": "Noch kein Ton vom Mikrofon. Prüfe, ob es stummgeschaltet ist.",
+  "recordingCaptureStopped": "Die Bildschirmaufnahme wurde unerwartet beendet. Bitte prüfe, was gespeichert wurde.",
+  "recordingPartial": "Ein Teil der Aufnahme konnte nicht gespeichert werden. Prüfe den freien Speicherplatz.",
+  "micCaptureFailed": "Die Mikrofonaufnahme ist fehlgeschlagen. Das Video hat keinen Mikrofonton."
 }

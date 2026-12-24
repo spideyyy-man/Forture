@@ -257,6 +257,19 @@ export function onRecordingSourceLost(listener: RecordingSourceLostListener): ()
   };
 }
 
+/** A capture process that exits while still in use would otherwise go unnoticed until Stop. */
+function watchCaptureProcess(proc: ChildProcess, isStillInUse: () => boolean): void {
+  proc.once('close', (code, signal) => {
+    if (!isStillInUse()) {
+      return;
+    }
+    log.error('[recording] capture stopped by itself', { code, signal });
+    for (const listener of recordingSourceLostListeners) {
+      listener({ reason: 'capture-stopped' });
+    }
+  });
+}
+
 /**
  * Watches display changes for the length of a recording. `capturedDisplayId`
  * is null for window recordings: the OS moves a window off a removed display,
@@ -1182,7 +1195,9 @@ async function startNativeCapture(
     }
   });
 
-  await waitForNativeHelperReady(captureProc);
+  const helper = captureProc;
+  await waitForNativeHelperReady(helper);
+  watchCaptureProcess(helper, () => captureProc === helper);
 }
 
 function waitForNativeHelperReady(proc: ChildProcess): Promise<void> {
@@ -2832,6 +2847,7 @@ async function startFFmpegSegment(outPath: string): Promise<void> {
     emitRecordingActivityChanged();
     throw error;
   }
+  watchCaptureProcess(proc, () => ffmpegProc === proc);
   ffmpegSegmentStartedAt = Date.now();
 }
 

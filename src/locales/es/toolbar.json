@@ -61,5 +61,8 @@
   "recordingDisplayRemoved": "La pantalla que estabas grabando se desconectó, así que la grabación se detuvo. Se conservó todo hasta ese momento.",
   "lowDisk": "Quedan menos de 2 GB de disco. Detén pronto o libera espacio.",
   "lowBattery": "Batería baja. Conecta el cargador para no perder la grabación.",
-  "silentMic": "El micrófono aún no emite sonido. Comprueba que no esté silenciado."
+  "silentMic": "El micrófono aún no emite sonido. Comprueba que no esté silenciado.",
+  "recordingCaptureStopped": "La captura de pantalla se detuvo de forma inesperada y la grabación terminó. Revisa lo que se guardó.",
+  "recordingPartial": "No se pudo guardar parte de la grabación. Revisa el espacio libre en disco.",
+  "micCaptureFailed": "Falló la grabación del micrófono. El video no tiene sonido del micrófono."
 }
