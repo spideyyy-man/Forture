@@ -1,4 +1,4 @@
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useStore } from '../store';
 import type { SavedProject } from '../types';
@@ -11,14 +11,9 @@ vi.mock('src/lib/utils', async (original) => ({
 }));
 
 let flush: (forNewRecording: boolean) => void;
-let persistence: ReturnType<typeof useProjectPersistence>;
+let hook: { current: ReturnType<typeof useProjectPersistence> };
 const saveProject = vi.fn();
 const reportFlushed = vi.fn();
-
-const Probe = () => {
-  persistence = useProjectPersistence();
-  return null;
-};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,17 +34,19 @@ beforeEach(() => {
     currentProjectId: null,
     savedProjects: [],
   });
-  render(
-    <ProjectPersistenceProvider videoRef={{ current: null }}>
-      <Probe />
-    </ProjectPersistenceProvider>,
-  );
+  hook = renderHook(useProjectPersistence, {
+    wrapper: ({ children }) => (
+      <ProjectPersistenceProvider videoRef={{ current: null }}>
+        {children}
+      </ProjectPersistenceProvider>
+    ),
+  }).result;
 });
 afterEach(cleanup);
 
 it('saves an untitled recording under a name of its own before a new one replaces it', async () => {
   useStore.setState({ isAppendMode: true, appendStartTime: 5 });
-  act(() => persistence.beginNewRecording());
+  act(() => hook.current.beginNewRecording());
 
   act(() => flush(false));
   await waitFor(() => expect(reportFlushed).toHaveBeenLastCalledWith(false));
@@ -69,7 +66,7 @@ it('saves again when an edit lands while a save is running', async () => {
         finish = () => resolve(project);
       }),
   );
-  act(() => void persistence.submitTitle('Mine'));
+  act(() => void hook.current.submitTitle('Mine'));
   await waitFor(() => expect(saveProject).toHaveBeenCalledTimes(1));
 
   act(() => useStore.setState((s) => ({ editVersion: s.editVersion + 1 })));
