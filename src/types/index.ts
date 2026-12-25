@@ -149,8 +149,8 @@ export interface SelectedArea {
   y: number;
   width: number;
   height: number;
-  /** The display the selector covered, as it was then (DIP size). */
-  display?: { id: number; width: number; height: number };
+  /** The display the selector covered, as it was then (DIP size and position). */
+  display?: { id: number; width: number; height: number; x?: number; y?: number };
   /**
    * Wayland: the area was drawn on a still of the screen picked in the share dialog, in the
    * still's own pixels; this is the still's size, so the area can be found in the recorded video.
@@ -995,7 +995,7 @@ export interface FortureAPI {
   saveProject: (project: SavedProject) => Promise<SavedProject>;
   getProjects: () => Promise<SavedProject[]>;
   importVideo: () => Promise<RecordingResult | null>;
-  onFlushBeforeQuit: (cb: () => void) => () => void;
+  onFlushBeforeQuit: (cb: (forNewRecording: boolean) => void) => () => void;
   reportFlushed: (saved: boolean) => void;
   getAgentStatus: () => Promise<Record<AgentProvider, boolean>>;
   setAgentKey: (provider: AgentProvider, key: string) => Promise<void>;

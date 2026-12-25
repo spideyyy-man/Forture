@@ -16,7 +16,7 @@ import type {
 
 export const appBridge = {
   onPreloadProgress: createSubscription<PreloadProgress>(CH.preload.PROGRESS),
-  onFlushBeforeQuit: createSubscription<void>(CH.app.FLUSH_BEFORE_QUIT),
+  onFlushBeforeQuit: createSubscription<boolean>(CH.app.FLUSH_BEFORE_QUIT),
   reportFlushed: createSendBridge<[boolean]>(CH.app.FLUSHED),
   getAppVersion: createInvokeBridge<[], string>(CH.app.GET_APP_VERSION),
   prepareRecordingStartPermissions: createInvokeBridge<[], void>(

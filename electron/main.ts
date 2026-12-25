@@ -16,7 +16,7 @@ import {
   runPreloadTasks,
   showSystemWarning,
 } from './modules/app/service';
-import { confirmQuit } from './modules/app/quit-guard';
+import { confirmQuit, flushProject } from './modules/app/quit-guard';
 import { initTelemetry, shutdownTelemetry, trackEvent } from './lib/telemetry';
 import { registerWindowChannels } from './modules/app/window-controller';
 import { resetToolbarMousePassthrough, resetToolbarShapeState } from './modules/app/toolbar-mouse';
@@ -28,6 +28,7 @@ import { recordInstallStateAtLaunch } from './modules/whats-new/service';
 import { registerPresetsChannels } from './modules/presets/channel';
 import { registerRecordingChannels } from './modules/recording/channel';
 import {
+  clearAppendMode,
   finalizeRecordingForQuit,
   isRecordingBusy,
   onRecordingActivityChanged,
@@ -62,7 +63,7 @@ import { registerSceneOverlayChannels } from './modules/scene-overlay/channel';
 import { registerCameraPreviewChannels } from './modules/camera-preview/channel';
 import { registerAreaSelectorChannels } from './modules/area-selector/channel';
 import { registerDisplayPickerChannels } from './modules/display-picker/channel';
-import { openDisplayPicker } from './modules/display-picker/service';
+import { isDisplayPickerOpen, openDisplayPicker } from './modules/display-picker/service';
 import { registerImportChannels } from './modules/import/channel';
 import { registerAgentChannels } from './modules/agent/channel';
 import { registerScreenshotChannels } from './modules/screenshot/channel';
@@ -424,12 +425,15 @@ const toolbarLayout = getToolbarLayout({
   ozonePlatform: app.commandLine.getSwitchValue('ozone-platform') || undefined,
 });
 
-function createToolbarWindow(startQuickRecord = false): BrowserWindow {
+/** The part of the monitor being used (the one with the pointer) that windows may cover. */
+function currentWorkArea(): Electron.Rectangle {
+  return screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+}
+
+function createToolbarWindow(): BrowserWindow {
   const overlay = toolbarLayout === 'overlay';
-  const { width, height } = getToolbarWindowSize(
-    toolbarLayout,
-    screen.getPrimaryDisplay().workAreaSize,
-  );
+  const workArea = currentWorkArea();
+  const { width, height } = getToolbarWindowSize(toolbarLayout, workArea);
 
   const win = new BrowserWindow({
     width,
@@ -462,7 +466,7 @@ function createToolbarWindow(startQuickRecord = false): BrowserWindow {
   });
 
   if (overlay) {
-    win.setPosition(0, 0);
+    win.setBounds(workArea);
   }
   pinWindowToAllWorkspaces(win);
   // setVisibleOnAllWorkspaces can switch the app into accessory activation policy
@@ -477,7 +481,18 @@ function createToolbarWindow(startQuickRecord = false): BrowserWindow {
   win.setTitle('FortureToolbar');
 
   // A toolbar closed mid-countdown can't report going idle itself.
-  win.on('closed', () => setToolbarRecording(false));
+  win.on('closed', () => {
+    setToolbarRecording(false);
+    if (toolbarWindow === win) {
+      toolbarWindow = null;
+    }
+  });
+  // Alt+F4 would leave a running recording with nothing to stop it.
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.alt && input.key === 'F4' && (isRecordingBusy() || isToolbarRecording())) {
+      event.preventDefault();
+    }
+  });
 
   win.once('ready-to-show', () => {
     // Apply content protection after content is rendered — on Windows, calling
@@ -486,9 +501,6 @@ function createToolbarWindow(startQuickRecord = false): BrowserWindow {
     win.setContentProtection(true);
     win.show();
     win.focus();
-    if (startQuickRecord) {
-      win.webContents.send(CH.captureShortcuts.VIDEO_MODE_REQUESTED);
-    }
     log.info('[toolbar] ready to show');
   });
 
@@ -725,27 +737,39 @@ app.on('ready', async () => {
     mainWindow.focus();
   }
 
-  const openToolbar = (startQuickRecord = false) => {
+  const openToolbar = ({ atLaunch = false } = {}) => {
     // The toolbar would land in the still, or outlive the capture that closes it.
     if (isAreaScreenshotInFlight()) {
       return;
     }
-    mainWindow?.hide();
-    if (!toolbarWindow) {
-      toolbarWindow = createToolbarWindow(startQuickRecord);
-    } else {
-      if (toolbarLayout === 'overlay') {
-        resetToolbarMousePassthrough(toolbarWindow);
-      }
-      toolbarWindow.show();
-      toolbarWindow.focus();
-      if (startQuickRecord) {
-        toolbarWindow.webContents.send(CH.captureShortcuts.VIDEO_MODE_REQUESTED);
+    if (!atLaunch && !toolbarWindow?.isVisible() && !isRecordingBusy() && !isToolbarRecording()) {
+      // The next recording replaces what is open in the editor: save that first, and drop a
+      // "record more" that was started and then abandoned.
+      clearAppendMode();
+      if (mainWindow) {
+        void flushProject(mainWindow, 30_000, true).then((saved) => {
+          if (!saved) {
+            void showSystemWarning(
+              'The project that is open could not be saved. Save it before you record, or the new recording will replace it.',
+            );
+          }
+        });
       }
     }
+    mainWindow?.hide();
+    if (!toolbarWindow) {
+      toolbarWindow = createToolbarWindow();
+      return;
+    }
+    if (toolbarLayout === 'overlay' && !toolbarWindow.isVisible()) {
+      toolbarWindow.setBounds(currentWorkArea());
+      resetToolbarMousePassthrough(toolbarWindow);
+    }
+    toolbarWindow.show();
+    toolbarWindow.focus();
   };
   if (onboardingOutcome === 'record') {
-    openToolbar();
+    openToolbar({ atLaunch: true });
   }
   const takeScreenshot = (trigger: 'shortcut' | 'menu' | 'toolbar' = 'shortcut') => {
     const deps = {
@@ -783,20 +807,20 @@ app.on('ready', async () => {
       }
     });
   };
+  // First press opens the toolbar, the next starts recording, and one while recording stops it.
   const startRecordingFromShortcut = () => {
-    if (
-      isRecordingBusy() ||
-      isToolbarRecording() ||
-      getAreaSelectorWindow() ||
-      isAreaScreenshotInFlight()
-    ) {
+    if (getAreaSelectorWindow() || isDisplayPickerOpen() || isAreaScreenshotInFlight()) {
       return;
     }
-    openToolbar(true);
+    if (toolbarWindow && (toolbarWindow.isVisible() || isRecordingBusy() || isToolbarRecording())) {
+      toolbarWindow.webContents.send(CH.captureShortcuts.VIDEO_MODE_REQUESTED);
+      return;
+    }
+    openToolbar();
   };
   onRecordHotkey = startRecordingFromShortcut;
   if (pressedEarly) {
-    openToolbar();
+    openToolbar({ atLaunch: true });
   }
   const captureShortcuts = registerCaptureShortcuts(
     {
@@ -809,7 +833,7 @@ app.on('ready', async () => {
   );
 
   initAppTray(mainWindow, TRAY_ICON_PATH, {
-    onNewRecording: openToolbar,
+    onNewRecording: () => openToolbar(),
     onTakeScreenshot: takeScreenshot,
     onImportVideo: () => {
       mainWindow?.show();

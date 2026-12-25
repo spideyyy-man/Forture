@@ -58,7 +58,7 @@ export function openAreaSelector(
     );
 
     const { x, y, width, height } = display.bounds;
-    selectorDisplay = { id: display.id, width, height };
+    selectorDisplay = { id: display.id, x, y, width, height };
     selectorStill = null;
 
     const win = new BrowserWindow({

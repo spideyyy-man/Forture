@@ -1,4 +1,13 @@
-import { useState, useRef, useEffect, useCallback, useEffectEvent, useMemo } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useEffectEvent,
+  useMemo,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
@@ -7,10 +16,8 @@ import {
   IconHome,
   IconPlayerPauseFilled,
   IconPlayerPlayFilled,
-  IconPlayerStopFilled,
   IconDeviceDesktop,
   IconAppWindow,
-  IconPlayerRecordFilled,
   IconCheck,
   IconVideo,
   IconVideoOff,
@@ -19,6 +26,8 @@ import {
   IconScript,
   IconCrop,
   IconCamera,
+  IconMicrophone,
+  IconMicrophoneOff,
 } from 'src/lib/icons';
 import { trackEvent } from 'src/lib/analytics';
 import {
@@ -58,6 +67,7 @@ import type {
 } from '../../types/index';
 import { displaySurfaceOf } from '../../lib/recording/captureSource';
 import { FloatingToolbarMic } from './_components/FloatingToolbarMic';
+import { itemCls } from './_components/itemCls';
 import { getSystemAudioNoticeKey } from '../../lib/recording/systemAudio';
 import { FloatingToolbarMenuEmptyState } from './_components/FloatingToolbarMenuEmptyState';
 
@@ -187,10 +197,12 @@ const Divider = () => {
  * than a fixed curve keeps it smooth when the switch is flicked mid-animation;
  * a small bounce gives it life without a wobble.
  */
-const MODE_SPRING = { type: 'spring', visualDuration: 0.42, bounce: 0.14 } as const;
+const MODE_SPRING = { type: 'spring', visualDuration: 0.3, bounce: 0.12 } as const;
 /** Content fades lead the spring so nothing is seen squeezing. */
 const MODE_FADE = { duration: 0.18, ease: [0.32, 0.72, 0, 1] } as const;
 const INSTANT = { duration: 0 } as const;
+/** Set once a recording has started: the keyboard hint has done its job. */
+const HINT_DONE_KEY = 'sf:toolbar-hint-done';
 
 function formatTime(secs: number): string {
   const m = String(Math.floor(secs / 60)).padStart(2, '0');
@@ -198,15 +210,13 @@ function formatTime(secs: number): string {
   return `${m}:${s}`;
 }
 
-function tabCls(active: boolean, disabled = false) {
-  return [
-    'flex items-center justify-center rounded-full p-2 transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-    active ? 'bg-[#1a1f2e] text-sf-primary shadow-sm' : 'text-sf-secondary hover:text-sf-primary',
-    disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer',
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
+/** An icon with its name always under it: nobody should have to hover to learn what it does. */
+const ItemLabel = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
+  <>
+    <span className="relative z-10 flex h-[18px] items-center">{icon}</span>
+    <span className="relative z-10 text-2xs leading-none font-medium">{children}</span>
+  </>
+);
 
 function withTimeout<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -446,6 +456,7 @@ export const FloatingToolbar = () => {
   const [sceneOverlayOpen, setSceneOverlayOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedArea, setSelectedArea] = useState<SelectedArea | null>(null);
+  const [showHint] = useState(() => localStorage.getItem(HINT_DONE_KEY) === null);
 
   useEffect(() => {
     window.forture.getAppendMode().then(setIsAppendMode);
@@ -456,8 +467,7 @@ export const FloatingToolbar = () => {
       .getCaptureShortcuts()
       .then(setCaptureShortcuts)
       .catch(() => undefined);
-    // The record shortcut reopens the toolbar ready for video.
-    return window.forture.onVideoModeRequested(() => handleQuickRecordEvent());
+    return window.forture.onVideoModeRequested(() => handleRecordShortcut());
   }, []);
 
   // From the Record click until the recording reaches the editor, a shortcut
@@ -631,12 +641,57 @@ export const FloatingToolbar = () => {
     [windowSources],
   );
 
-  const toolbarButtonCls = 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
-
-  const handleQuickRecordEvent = useEffectEvent(() => {
+  /** The record shortcut, pressed with the toolbar already open: start, or stop. */
+  const handleRecordShortcut = useEffectEvent(() => {
+    if (recordState === 'recording' || recordState === 'paused') {
+      void handleStop();
+      return;
+    }
+    if (recordState !== 'idle' || preparingRecordings > 0 || isSavingRecording) {
+      return;
+    }
     setCaptureMode('video');
-    void handleRecordClick(true);
+    if (tab === 'window' && !selectedSource && !portalCapture) {
+      window.forture.systemWarning(t('chooseWindow'));
+      return;
+    }
+    void handleRecordClick();
   });
+
+  const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+    // An open menu or tooltip closes itself first and marks the key as used.
+    if (event.key !== 'Escape' || event.defaultPrevented || overlayActive) {
+      return;
+    }
+    if (discardConfirming) {
+      setDiscardConfirming(false);
+    } else if (recordState === 'countdown') {
+      cancelCountdown();
+    } else if (recordState === 'idle' && preparingRecordings === 0 && !isSavingRecording) {
+      window.forture.minimizeToDock();
+    }
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => handleEscape(event);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  /** Left and Right walk the controls, as in any toolbar. */
+  const handleArrowKeys = (event: ReactKeyboardEvent) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0 || overlayActive) {
+      return;
+    }
+    const buttons = [
+      ...(toolbarRootRef.current?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? []),
+    ];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (at !== -1) {
+      event.preventDefault();
+      buttons.at((at + step) % buttons.length)?.focus();
+    }
+  };
 
   const handleStartEvent = useEffectEvent(() => {
     void handleStart();
@@ -1011,7 +1066,10 @@ export const FloatingToolbar = () => {
   // Linux: main process sends this when F9 is pressed or tray stop is clicked.
   useEffect(() => {
     return window.forture.onStopRequested(() => {
-      handleStopEvent();
+      // Nothing to stop yet, or already stopping.
+      if (recordStateRef.current === 'recording' || recordStateRef.current === 'paused') {
+        handleStopEvent();
+      }
     });
   }, []);
 
@@ -1174,6 +1232,8 @@ export const FloatingToolbar = () => {
       : resolveSourceIdForTab(tab, selectedSource, sources, chosenScreenId ?? null);
     if (!sourceId) {
       discardWaylandPortalCapture();
+      setRecordState('idle');
+      setCountdown(3);
       window.forture.systemWarning(tab === 'window' ? t('chooseWindow') : t('noDisplaySource'));
       return;
     }
@@ -1264,6 +1324,7 @@ export const FloatingToolbar = () => {
     setElapsed(0);
     setRecordState('recording');
     localStorage.setItem('sf:recording-start', Date.now().toString());
+    localStorage.setItem(HINT_DONE_KEY, '1');
     // On Linux: hides the toolbar window so it doesn't appear in the recording.
     // Main process replaces it with a system tray icon + F9 shortcut to stop.
     window.forture.hideToolbar();
@@ -1500,8 +1561,21 @@ export const FloatingToolbar = () => {
     return captureBackendRef.current === 'wayland-portal' && isSavingRecording;
   }
 
-  async function handleRecordClick(quickStart = false) {
-    const recordTab: SourceTab = quickStart ? 'display' : tab;
+  /** Stops the countdown. Once it reaches 0 the capture is starting and can only be stopped. */
+  function cancelCountdown() {
+    if (countdown <= 0) {
+      return;
+    }
+    discardWaylandPortalCapture();
+    recordStateRef.current = 'idle';
+    setRecordState('idle');
+    setCountdown(3);
+    if (tab === 'area') {
+      handleTabChange('display');
+    }
+  }
+
+  async function handleRecordClick() {
     if (pickingShareRef.current || !captureBackendKnownRef.current || waylandStopPending()) {
       return;
     }
@@ -1521,12 +1595,12 @@ export const FloatingToolbar = () => {
       }
       if (
         captureBackendRef.current === 'wayland-portal' &&
-        !(await pickWaylandShare(recordTab === 'window' ? 'window' : 'screen'))
+        !(await pickWaylandShare(tab === 'window' ? 'window' : 'screen'))
       ) {
         return;
       }
       let pickedDisplayId: number | null = null;
-      if (recordTab === 'display' && !quickStart) {
+      if (tab === 'display') {
         const displayId = await pickDisplayToCapture('record');
         if (displayId === null) {
           return;
@@ -1543,13 +1617,10 @@ export const FloatingToolbar = () => {
         return;
       }
       recordDisplayIdRef.current = pickedDisplayId;
-      if (quickStart) {
-        setTab('display');
-      }
       // Now, not when the effect syncing it runs after the render: a preparation finishing in the
       // same tick must already see this countdown.
       recordStateRef.current = 'countdown';
-      setCountdown(quickStart ? 0 : 3);
+      setCountdown(3);
       setRecordState('countdown');
     } finally {
       setPreparingRecordings((n) => n - 1);
@@ -2187,6 +2258,40 @@ export const FloatingToolbar = () => {
     isDragging || windowMenuOpen || micMenuOpen || cameraMenuOpen || moreMenuOpen;
   const isPaused = recordState === 'paused';
 
+  // The menus go with the idle controls and cannot say they closed, which would leave the whole
+  // screen catching clicks.
+  useEffect(() => {
+    if (recordState !== 'idle') {
+      setWindowMenuOpen(false);
+      setMicMenuOpen(false);
+      setCameraMenuOpen(false);
+      setMoreMenuOpen(false);
+    }
+  }, [recordState]);
+
+  // The bar grows and shrinks to its new content in one move instead of jumping. Small steps are
+  // the content's own animation (a chip unfolding), which it just follows.
+  useEffect(() => {
+    const pill = toolbarRootRef.current;
+    const content = pill?.firstElementChild;
+    if (!pill || !content || reduceMotion) {
+      return;
+    }
+    let width = content.getBoundingClientRect().width;
+    const observer = new ResizeObserver(() => {
+      const next = content.getBoundingClientRect().width;
+      if (Math.abs(next - width) > 60) {
+        pill.animate([{ width: `${width}px` }, { width: `${next}px` }], {
+          duration: 260,
+          easing: 'cubic-bezier(0.1, 0.9, 0.2, 1)',
+        });
+      }
+      width = next;
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [layout, reduceMotion]);
+
   const setToolbarMouseInteractivity = useCallback((interactive: boolean) => {
     if (toolbarInteractiveRef.current === interactive) {
       return;
@@ -2342,8 +2447,9 @@ export const FloatingToolbar = () => {
               transition={{ duration: 0.25, ease: 'easeOut' }}
               className="fixed pointer-events-none"
               style={{
-                left: selectedArea.x,
-                top: selectedArea.y,
+                // The area is measured from its own monitor, this window may sit on another.
+                left: selectedArea.x + (selectedArea.display?.x ?? window.screenX) - window.screenX,
+                top: selectedArea.y + (selectedArea.display?.y ?? window.screenY) - window.screenY,
                 width: selectedArea.width,
                 height: selectedArea.height,
                 boxShadow: '0 0 0 9999px rgba(0,0,0,0.35)',
@@ -2398,12 +2504,19 @@ export const FloatingToolbar = () => {
             <div className="h-1 w-1 rounded-full bg-[#6b6b6b]" />
           </div>
         </div>
+        {showHint && !asWindow && recordState === 'idle' && (
+          <p className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0f121b]/95 px-3 py-1.5 text-xs text-sf-secondary">
+            {t('keyboardHint')}
+          </p>
+        )}
         <div
           ref={toolbarRootRef}
-          className="relative h-[60px] overflow-hidden rounded-full border border-sf-border-lt bg-[#0f121b]/90 shadow-2xl"
-          style={{ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}
+          role="toolbar"
+          aria-label={t('toolbarLabel')}
+          onKeyDown={handleArrowKeys}
+          className="toolbar-enter relative h-[66px] overflow-hidden rounded-[20px] border border-sf-border-lt bg-[#0f121b]/95 shadow-2xl"
         >
-          <div className="flex h-full w-max items-center px-4">
+          <div className="flex h-full w-max items-center px-2">
             <AnimatePresence mode="wait">
               {recordState === 'countdown' ? (
                 <motion.div
@@ -2414,19 +2527,33 @@ export const FloatingToolbar = () => {
                   transition={{ duration: 0.2 }}
                   className="flex items-center gap-2 px-2"
                 >
-                  <span className="text-md text-sf-secondary">{t('startingIn')}</span>
-                  <AnimatePresence mode="wait">
-                    <motion.span
-                      key={countdown}
-                      initial={{ opacity: 0, scale: 1.4 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.6 }}
-                      transition={{ duration: 0.25, ease: 'easeOut' }}
-                      className="min-w-[1ch] text-center font-mono text-2xl font-bold tabular-nums text-sf-primary"
-                    >
-                      {countdown}
-                    </motion.span>
-                  </AnimatePresence>
+                  <span role="status" className="text-md text-sf-secondary">
+                    {countdown > 0 ? t('startingIn') : t('startingNow')}
+                  </span>
+                  {countdown > 0 && (
+                    <>
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        <motion.span
+                          key={countdown}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          className="min-w-[2ch] text-center font-mono text-2xl font-bold tabular-nums text-sf-primary"
+                        >
+                          {countdown}
+                        </motion.span>
+                      </AnimatePresence>
+                      <Button
+                        variant="secondary"
+                        autoFocus
+                        onClick={cancelCountdown}
+                        className="h-10 rounded-[14px] px-4 text-sm"
+                      >
+                        {t('cancel')}
+                      </Button>
+                    </>
+                  )}
                 </motion.div>
               ) : recordState === 'idle' ? (
                 <motion.div
@@ -2437,48 +2564,30 @@ export const FloatingToolbar = () => {
                   transition={{ duration: 0.2 }}
                   className="flex items-center gap-0"
                 >
-                  {/* Minimize to dock */}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => window.forture.minimizeToDock()}
-                        aria-label={t('minimizeToDock')}
-                        className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary`}
-                      >
-                        <IconX size={15} />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                      {t('minimizeToDock')}
-                    </TooltipContent>
-                  </Tooltip>
+                  <Button
+                    variant="ghost"
+                    onClick={() => window.forture.minimizeToDock()}
+                    aria-label={t('minimizeToDock')}
+                    className={itemCls()}
+                  >
+                    <ItemLabel icon={<IconX size={16} />}>{t('minimizeToDock')}</ItemLabel>
+                  </Button>
 
-                  {/* Home */}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => {
-                          if (sceneOverlayOpen) {
-                            localStorage.setItem('sf:open-scene-modal', Date.now().toString());
-                          }
-                          window.forture.showMain();
-                        }}
-                        aria-label={t('home')}
-                        className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary`}
-                      >
-                        <IconHome size={15} />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                      {t('home')}
-                    </TooltipContent>
-                  </Tooltip>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      if (sceneOverlayOpen) {
+                        localStorage.setItem('sf:open-scene-modal', Date.now().toString());
+                      }
+                      window.forture.showMain();
+                    }}
+                    aria-label={t('home')}
+                    className={itemCls()}
+                  >
+                    <ItemLabel icon={<IconHome size={16} />}>{t('home')}</ItemLabel>
+                  </Button>
 
-                  <div className="mx-3">
+                  <div className="mx-2">
                     <Divider />
                   </div>
 
@@ -2486,40 +2595,41 @@ export const FloatingToolbar = () => {
                   <div
                     role="group"
                     aria-label={t('captureMode')}
-                    className="flex items-center gap-0.5 rounded-full bg-sf-bg p-1"
+                    className="flex items-center gap-0.5 rounded-[14px] bg-sf-bg p-1"
                   >
                     {(['video', 'photo'] as const).map((mode) => (
                       <Tooltip key={mode}>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
-                            size="icon-sm"
                             aria-pressed={captureMode === mode}
                             aria-label={
                               mode === 'video' ? t('captureModeVideo') : t('captureModeScreenshot')
                             }
                             onClick={() => setCaptureMode(mode)}
-                            className={`${toolbarButtonCls} relative flex cursor-pointer items-center justify-center rounded-full p-2 outline-none hover:bg-transparent ${
-                              captureMode === mode
-                                ? 'text-sf-primary'
-                                : 'text-sf-secondary hover:text-sf-primary'
-                            } transition-colors duration-300`}
+                            className={cn(itemCls(captureMode === mode), 'bg-transparent ring-0')}
                           >
-                            {/* One pill that slides between the two icons. */}
+                            {/* One pill that slides between the two. */}
                             {captureMode === mode && (
                               <motion.span
                                 layoutId="capture-mode-pill"
                                 transition={modeSpring}
-                                className="absolute inset-0 rounded-full bg-[#1a1f2e] shadow-sm"
+                                className="absolute inset-0 rounded-[10px] bg-secondary ring-1 ring-sf-border-lt"
                               />
                             )}
-                            <span className="relative z-10 flex">
-                              {mode === 'video' ? (
-                                <IconVideo size={16} />
-                              ) : (
-                                <IconCamera size={16} />
-                              )}
-                            </span>
+                            <ItemLabel
+                              icon={
+                                mode === 'video' ? (
+                                  <IconVideo size={18} />
+                                ) : (
+                                  <IconCamera size={18} />
+                                )
+                              }
+                            >
+                              {mode === 'video'
+                                ? t('captureModeVideo')
+                                : t('captureModeScreenshot')}
+                            </ItemLabel>
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent side={popSide} avoidCollisions={!asWindow}>
@@ -2536,28 +2646,25 @@ export const FloatingToolbar = () => {
                     ))}
                   </div>
 
-                  <div className="mx-3">
+                  <div className="mx-2">
                     <Divider />
                   </div>
 
                   {/* Source tabs */}
-                  <div className="flex items-center gap-0.5 rounded-full bg-sf-bg p-1">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t('display')}
-                          onClick={() => handleTabChange('display')}
-                          className={`${toolbarButtonCls} ${tabCls(tab === 'display')}`}
-                        >
-                          <IconDeviceDesktop size={16} />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                        {t('display')}
-                      </TooltipContent>
-                    </Tooltip>
+                  <div
+                    role="group"
+                    aria-label={t('sourceGroup')}
+                    className="flex items-center gap-0.5 rounded-[14px] bg-sf-bg p-1"
+                  >
+                    <Button
+                      variant="ghost"
+                      aria-label={t('display')}
+                      aria-pressed={tab === 'display'}
+                      onClick={() => handleTabChange('display')}
+                      className={itemCls(tab === 'display')}
+                    >
+                      <ItemLabel icon={<IconDeviceDesktop size={18} />}>{t('display')}</ItemLabel>
+                    </Button>
 
                     {portalCapture ? (
                       // Wayland: no list to show (apps cannot see other apps' windows there);
@@ -2566,12 +2673,12 @@ export const FloatingToolbar = () => {
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
-                            size="icon-sm"
                             aria-label={t('window')}
+                            aria-pressed={tab === 'window'}
                             onClick={() => setTab('window')}
-                            className={`${toolbarButtonCls} ${tabCls(tab === 'window')}`}
+                            className={itemCls(tab === 'window')}
                           >
-                            <IconAppWindow size={16} />
+                            <ItemLabel icon={<IconAppWindow size={18} />}>{t('window')}</ItemLabel>
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent
@@ -2603,12 +2710,13 @@ export const FloatingToolbar = () => {
                             <DropdownMenuTrigger asChild>
                               <Button
                                 variant="ghost"
-                                size="icon-sm"
                                 aria-label={t('window')}
                                 onClick={() => setTab('window')}
-                                className={`${toolbarButtonCls} ${tabCls(tab === 'window')}`}
+                                className={itemCls(tab === 'window')}
                               >
-                                <IconAppWindow size={16} />
+                                <ItemLabel icon={<IconAppWindow size={18} />}>
+                                  {t('window')}
+                                </ItemLabel>
                               </Button>
                             </DropdownMenuTrigger>
                           </TooltipTrigger>
@@ -2686,16 +2794,16 @@ export const FloatingToolbar = () => {
                       <TooltipTrigger asChild>
                         <Button
                           variant="ghost"
-                          size="icon-sm"
                           aria-label={t('area')}
+                          aria-pressed={tab === 'area'}
                           onClick={() =>
                             void (captureMode === 'photo'
                               ? handleAreaPhotoClick()
                               : handleAreaRecordClick())
                           }
-                          className={`${toolbarButtonCls} ${tabCls(tab === 'area')}`}
+                          className={itemCls(tab === 'area')}
                         >
-                          <IconCrop size={16} />
+                          <ItemLabel icon={<IconCrop size={18} />}>{t('area')}</ItemLabel>
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent side={popSide} avoidCollisions={!asWindow}>
@@ -2709,11 +2817,9 @@ export const FloatingToolbar = () => {
 
                   <motion.div
                     className="overflow-hidden"
-                    animate={{
-                      maxWidth: pillVisible ? 360 : 0,
-                      marginLeft: pillVisible ? 8 : 0,
-                    }}
-                    transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+                    initial={false}
+                    animate={{ width: pillVisible ? 'auto' : 0, marginLeft: pillVisible ? 8 : 0 }}
+                    transition={modeSpring}
                   >
                     <AnimatePresence mode="wait">
                       {activeWindowSource && (
@@ -2723,7 +2829,7 @@ export const FloatingToolbar = () => {
                           animate={{
                             opacity: 1,
                             scale: 1,
-                            transition: { duration: 0.2, delay: 0.32 },
+                            transition: { duration: 0.2, delay: reduceMotion ? 0 : 0.08 },
                           }}
                           exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
                           className="flex items-center gap-2 whitespace-nowrap rounded-full bg-[#25252c] px-3 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
@@ -2735,7 +2841,7 @@ export const FloatingToolbar = () => {
                               className="h-4 w-4 shrink-0 rounded-sm"
                             />
                           )}
-                          <span className="text-sm font-medium text-sf-primary">
+                          <span className="max-w-[180px] truncate text-sm font-medium text-sf-primary">
                             {getWindowSourcePrimaryLabel(activeWindowSource)}
                           </span>
                         </motion.div>
@@ -2776,7 +2882,7 @@ export const FloatingToolbar = () => {
                             transition: modeFade,
                           }}
                         >
-                          <div className="mx-3">
+                          <div className="mx-2">
                             <Divider />
                           </div>
 
@@ -2803,35 +2909,37 @@ export const FloatingToolbar = () => {
                             }}
                           />
 
-                          <div className="mx-3">
+                          <div className="mx-2">
                             <Divider />
                           </div>
 
                           {/* Camera */}
-                          <div className="flex items-center gap-1 rounded-full bg-sf-bg p-1">
+                          <div className="flex items-center gap-0.5 rounded-[14px] bg-sf-bg p-1">
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="ghost"
-                                  size="icon-sm"
                                   onClick={() => {
                                     void handleCameraToggle();
                                   }}
                                   disabled={cameraLocked || cameraLoading}
-                                  aria-label={cameraEnabled ? t('cameraOff') : t('cameraOn')}
-                                  className={`${toolbarButtonCls} cursor-pointer rounded-full transition-colors ${
-                                    cameraEnabled
-                                      ? 'bg-[#1a1f2e] text-sf-primary'
-                                      : 'text-sf-secondary hover:text-sf-primary'
-                                  }`}
+                                  aria-label={t('camera')}
+                                  aria-pressed={cameraEnabled}
+                                  className={itemCls(cameraEnabled)}
                                 >
-                                  {cameraLoading ? (
-                                    <Spinner className="size-4 text-sf-border fill-sf-primary" />
-                                  ) : cameraEnabled ? (
-                                    <IconVideo size={16} />
-                                  ) : (
-                                    <IconVideoOff size={16} />
-                                  )}
+                                  <ItemLabel
+                                    icon={
+                                      cameraLoading ? (
+                                        <Spinner className="size-4 text-sf-border fill-sf-primary" />
+                                      ) : cameraEnabled ? (
+                                        <IconVideo size={18} />
+                                      ) : (
+                                        <IconVideoOff size={18} />
+                                      )
+                                    }
+                                  >
+                                    {cameraEnabled ? t('cameraOn') : t('cameraOff')}
+                                  </ItemLabel>
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent side={popSide} avoidCollisions={!asWindow}>
@@ -2840,8 +2948,8 @@ export const FloatingToolbar = () => {
                                   : cameraLoading
                                     ? t('loadingCamera')
                                     : cameraEnabled
-                                      ? t('cameraOff')
-                                      : t('cameraOn')}
+                                      ? t('cameraTurnOff')
+                                      : t('cameraTurnOn')}
                               </TooltipContent>
                             </Tooltip>
 
@@ -2862,7 +2970,8 @@ export const FloatingToolbar = () => {
                                       disabled={
                                         cameraLocked || cameraLoading || cameraDevices.length === 0
                                       }
-                                      className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1a1f2e] hover:text-sf-primary`}
+                                      aria-label={t('cameraSource')}
+                                      className="h-[46px] w-6 rounded-[10px] text-sf-primary/80"
                                     >
                                       <ChevronDown className="size-3.5" strokeWidth={2.25} />
                                     </Button>
@@ -2926,11 +3035,12 @@ export const FloatingToolbar = () => {
                                 <DropdownMenuTrigger asChild>
                                   <Button
                                     variant="ghost"
-                                    size="icon-sm"
                                     aria-label={t('moreOptions')}
-                                    className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary ${moreMenuOpen ? 'bg-[#1a1f2e] text-sf-primary' : ''}`}
+                                    className={itemCls(moreMenuOpen)}
                                   >
-                                    <IconMoreVertical size={16} />
+                                    <ItemLabel icon={<IconMoreVertical size={18} />}>
+                                      {t('more')}
+                                    </ItemLabel>
                                   </Button>
                                 </DropdownMenuTrigger>
                               </TooltipTrigger>
@@ -3014,76 +3124,37 @@ export const FloatingToolbar = () => {
                   <div className="mx-2"></div>
 
                   {/* Record */}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => {
-                          void (captureMode === 'photo'
-                            ? handleShutterClick()
-                            : handleRecordClick());
-                        }}
-                        aria-label={captureMode === 'photo' ? t('takeScreenshot') : t('record')}
-                        disabled={
-                          (tab === 'window' && !selectedSource && !portalCapture) || tab === 'area'
-                        }
-                        className={`${toolbarButtonCls} relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-visible rounded-full bg-transparent p-0 transition-transform hover:bg-transparent active:scale-95 disabled:opacity-40`}
-                      >
-                        {/* The button's fill morphs red ↔ white on the same
-                            spring as the switch, then settles. */}
-                        <motion.span
-                          aria-hidden
-                          className="absolute inset-0 rounded-full"
-                          initial={false}
-                          animate={
-                            captureMode === 'photo'
-                              ? {
-                                  backgroundColor: '#f5f5f7',
-                                  boxShadow: '0 0 14px rgba(255,255,255,0.35)',
-                                }
-                              : {
-                                  backgroundColor: '#e54d4d',
-                                  boxShadow: '0 0 14px rgba(229,77,77,0.5)',
-                                }
-                          }
-                          transition={modeSpring}
-                        />
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          <motion.span
-                            key={captureMode}
-                            className={`relative z-10 flex ${
-                              captureMode === 'photo' ? 'text-[#0f121b]' : 'text-white'
-                            }`}
-                            initial={{ opacity: 0, scale: 0.5, rotate: -45, filter: 'blur(3px)' }}
-                            animate={{
-                              opacity: 1,
-                              scale: 1,
-                              rotate: 0,
-                              filter: 'blur(0px)',
-                              transition: modeSpring,
-                            }}
-                            exit={{
-                              opacity: 0,
-                              scale: 0.5,
-                              rotate: 45,
-                              filter: 'blur(3px)',
-                              transition: modeFade,
-                            }}
-                          >
-                            {captureMode === 'photo' ? (
-                              <IconCamera size={16} />
-                            ) : (
-                              <IconPlayerRecordFilled size={14} />
-                            )}
-                          </motion.span>
-                        </AnimatePresence>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side={popSide} avoidCollisions={!asWindow}>
+                  <Button
+                    variant="ghost"
+                    // Enter starts at once: the shortcut leaves the keyboard here.
+                    autoFocus
+                    onClick={() => {
+                      void (captureMode === 'photo' ? handleShutterClick() : handleRecordClick());
+                    }}
+                    aria-label={captureMode === 'photo' ? t('takeScreenshot') : t('record')}
+                    disabled={
+                      (tab === 'window' && !selectedSource && !portalCapture) ||
+                      (tab === 'area' && !selectedArea)
+                    }
+                    className="relative h-[50px] rounded-[14px] px-5 text-md font-semibold text-[#0f121b] hover:bg-transparent hover:text-[#0f121b]"
+                  >
+                    {/* The fill morphs red ↔ white on the same spring as the switch. */}
+                    <motion.span
+                      aria-hidden
+                      className="absolute inset-0 rounded-[14px]"
+                      initial={false}
+                      animate={{ backgroundColor: captureMode === 'photo' ? '#f5f5f7' : '#ff6a55' }}
+                      transition={modeSpring}
+                    />
+                    <span className="relative z-10 flex items-center gap-2">
+                      {captureMode === 'photo' ? (
+                        <IconCamera size={18} />
+                      ) : (
+                        <span aria-hidden className="size-3 rounded-full bg-[#0f121b]" />
+                      )}
                       {captureMode === 'photo' ? t('takeScreenshot') : t('record')}
-                    </TooltipContent>
-                  </Tooltip>
+                    </span>
+                  </Button>
                 </motion.div>
               ) : (
                 <motion.div
@@ -3094,37 +3165,32 @@ export const FloatingToolbar = () => {
                   transition={{ duration: 0.2 }}
                   className="flex items-center"
                 >
-                  <div className="relative flex h-7 w-7 items-center justify-center">
+                  <div className="relative ml-2 flex h-7 w-7 items-center justify-center">
                     {!isPaused && (
                       <div
                         className={`absolute h-5 w-5 animate-ping rounded-full opacity-25 ${
-                          isAppendMode ? 'bg-[var(--primary)]' : 'bg-[#e54d4d]'
+                          isAppendMode ? 'bg-primary' : 'bg-sf-red'
                         }`}
                       />
                     )}
                     <div
                       className={`h-3 w-3 rounded-full transition-colors ${
-                        isPaused
-                          ? 'bg-sf-primary/55'
-                          : isAppendMode
-                            ? 'bg-[var(--primary)]'
-                            : 'bg-[#e54d4d]'
+                        isPaused ? 'bg-sf-primary/55' : isAppendMode ? 'bg-primary' : 'bg-sf-red'
                       }`}
                     />
                   </div>
 
-                  <div className="mx-4 flex flex-col items-start">
-                    {isAppendMode && (
-                      <span className="text-[9px] font-medium uppercase tracking-widest text-[var(--primary)]/60">
-                        Continuing
-                      </span>
-                    )}
+                  <div className="mx-3 flex min-w-[76px] flex-col items-start">
                     <span
-                      className={`min-w-[42px] font-mono text-md tabular-nums transition-colors ${
+                      className={`font-mono text-lg leading-tight font-semibold tabular-nums transition-colors ${
                         isPaused ? 'text-sf-secondary' : 'text-sf-primary'
                       }`}
                     >
                       {formatTime(elapsed)}
+                    </span>
+                    <span className="flex items-center gap-1 text-2xs leading-none text-sf-secondary">
+                      {micEnabled ? <IconMicrophone size={11} /> : <IconMicrophoneOff size={11} />}
+                      {isPaused ? t('paused') : micEnabled ? t('micOn') : t('micOff')}
                     </span>
                   </div>
 
@@ -3143,39 +3209,25 @@ export const FloatingToolbar = () => {
                         <span className="whitespace-nowrap text-xs text-sf-secondary">
                           {t('discardConfirm')}
                         </span>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => {
-                                void handleDiscard();
-                              }}
-                              aria-label={t('ariaConfirmDiscard')}
-                              className={`${toolbarButtonCls} flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#e54d4d]/15 text-[#e54d4d] hover:bg-[#e54d4d]/25 active:scale-95`}
-                            >
-                              <IconCheck size={13} />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                            {t('ariaConfirmDiscard')}
-                          </TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => setDiscardConfirming(false)}
-                              className={`${toolbarButtonCls} flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-sf-secondary hover:text-sf-primary active:scale-95`}
-                            >
-                              <IconX size={13} />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                            {t('ariaCancelDiscard')}
-                          </TooltipContent>
-                        </Tooltip>
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            void handleDiscard();
+                          }}
+                          aria-label={t('ariaConfirmDiscard')}
+                          className="h-10 rounded-[10px] bg-sf-red/15 px-3 text-sm text-sf-red hover:bg-sf-red/25 hover:text-sf-red"
+                        >
+                          {t('discard')}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          autoFocus
+                          onClick={() => setDiscardConfirming(false)}
+                          aria-label={t('ariaCancelDiscard')}
+                          className="h-10 rounded-[10px] px-3 text-sm"
+                        >
+                          {t('cancel')}
+                        </Button>
                       </motion.div>
                     ) : (
                       <motion.div
@@ -3184,44 +3236,34 @@ export const FloatingToolbar = () => {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.15 }}
-                        className="mx-3 flex items-center gap-1"
+                        className="mx-2 flex items-center gap-0.5"
                       >
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => setDiscardConfirming(true)}
-                              aria-label={t('discardRecording')}
-                              className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-[#e54d4d]`}
-                            >
-                              <IconTrash size={14} />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                            {t('discardRecording')}
-                          </TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={handlePause}
-                              aria-label={isPaused ? t('resumeRecording') : t('pauseRecording')}
-                              className={`${toolbarButtonCls} cursor-pointer rounded-full text-sf-secondary hover:text-sf-primary`}
-                            >
-                              {isPaused ? (
-                                <IconPlayerPlayFilled size={15} />
+                        <Button
+                          variant="ghost"
+                          onClick={() => setDiscardConfirming(true)}
+                          aria-label={t('discardRecording')}
+                          className={itemCls()}
+                        >
+                          <ItemLabel icon={<IconTrash size={18} />}>{t('discard')}</ItemLabel>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          onClick={handlePause}
+                          aria-label={isPaused ? t('resumeRecording') : t('pauseRecording')}
+                          className={itemCls()}
+                        >
+                          <ItemLabel
+                            icon={
+                              isPaused ? (
+                                <IconPlayerPlayFilled size={18} />
                               ) : (
-                                <IconPlayerPauseFilled size={15} />
-                              )}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                            {isPaused ? t('resumeRecording') : t('pauseRecording')}
-                          </TooltipContent>
-                        </Tooltip>
+                                <IconPlayerPauseFilled size={18} />
+                              )
+                            }
+                          >
+                            {isPaused ? t('resume') : t('pause')}
+                          </ItemLabel>
+                        </Button>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -3230,16 +3272,17 @@ export const FloatingToolbar = () => {
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
-                        size="icon-sm"
                         onClick={handleStop}
                         aria-label={t('stopRecording')}
-                        className={`${toolbarButtonCls} flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#e54d4d] text-white shadow-[0_0_12px_rgba(229,77,77,0.4)] transition-all hover:bg-[#ef5f5f] active:scale-95`}
+                        className="h-[50px] rounded-[14px] bg-sf-red px-5 text-md font-semibold text-[#0f121b] hover:bg-sf-red/90 hover:text-[#0f121b]"
                       >
-                        <IconPlayerStopFilled size={14} />
+                        <span aria-hidden className="size-3 rounded-[3px] bg-[#0f121b]" />
+                        {t('stop')}
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent side={popSide} avoidCollisions={!asWindow}>
                       {t('stopRecording')}
+                      <ShortcutHint accelerator={captureShortcuts.record} />
                     </TooltipContent>
                   </Tooltip>
                 </motion.div>

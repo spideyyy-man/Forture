@@ -1,8 +1,15 @@
 import { dialog, ipcMain, type BrowserWindow } from 'electron';
 import { CH } from '../../channels';
 
-/** Asks the editor to save. A window that never answers must not trap the user. */
-function flushProject(window: BrowserWindow, timeoutMs: number): Promise<boolean> {
+/**
+ * Asks the editor to save. One that never answers counts as not saved. `forNewRecording` also
+ * saves a recording that has no title yet, as the next one is about to replace it.
+ */
+export function flushProject(
+  window: BrowserWindow,
+  timeoutMs: number,
+  forNewRecording = false,
+): Promise<boolean> {
   return new Promise((resolve) => {
     const done = (saved: boolean) => {
       clearTimeout(timer);
@@ -10,9 +17,9 @@ function flushProject(window: BrowserWindow, timeoutMs: number): Promise<boolean
       resolve(saved);
     };
     const onReply = (_event: unknown, saved: boolean) => done(saved);
-    const timer = setTimeout(() => done(true), timeoutMs);
+    const timer = setTimeout(() => done(false), timeoutMs);
     ipcMain.on(CH.app.FLUSHED, onReply);
-    window.webContents.send(CH.app.FLUSH_BEFORE_QUIT);
+    window.webContents.send(CH.app.FLUSH_BEFORE_QUIT, forNewRecording);
   });
 }
 

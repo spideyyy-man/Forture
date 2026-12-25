@@ -69,8 +69,15 @@ export function unregisterCaptureShortcuts(registry: ShortcutRegistry = globalSh
   registered = {};
 }
 
+/** Whether the Windows helper that owns Win+Shift+R is running. */
+let windowsRecordHotkey = false;
+
+export function setWindowsRecordHotkey(active: boolean): void {
+  windowsRecordHotkey = active;
+}
+
 export function getRegisteredCaptureShortcuts(): RegisteredCaptureShortcuts {
-  return { ...registered };
+  return { ...registered, ...(windowsRecordHotkey && { record: 'Super+Shift+R' }) };
 }
 
 /**

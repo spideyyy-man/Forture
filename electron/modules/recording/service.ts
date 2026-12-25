@@ -1196,7 +1196,18 @@ async function startNativeCapture(
   });
 
   const helper = captureProc;
-  await waitForNativeHelperReady(helper);
+  try {
+    await waitForNativeHelperReady(helper);
+  } catch (error) {
+    // Otherwise the app counts as recording for good, and the shortcut stays dead.
+    if (captureProc === helper) {
+      captureProc = null;
+      captureOutputPath = null;
+      emitRecordingActivityChanged();
+    }
+    helper.kill();
+    throw error;
+  }
   watchCaptureProcess(helper, () => captureProc === helper);
 }
 

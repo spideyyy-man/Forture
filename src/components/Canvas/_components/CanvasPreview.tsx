@@ -471,6 +471,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
             size="md"
             className="fw-rise-3 mt-3 gap-1 flex items-center"
             onClick={() => {
+              useStore.setState({ isAppendMode: false, appendStartTime: null });
               void window.forture
                 .clearAppendMode()
                 .catch(() => undefined)

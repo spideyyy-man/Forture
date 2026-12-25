@@ -295,9 +295,7 @@ async function clickRecord(): Promise<void> {
   await waitFor(
     () => {
       fireEvent.click(screen.getByRole('button', { name: 'Record' }));
-      expect(forture.getAppendMode.mock.calls.length).toBeGreaterThan(
-        appendModeCallsBeforeClick,
-      );
+      expect(forture.getAppendMode.mock.calls.length).toBeGreaterThan(appendModeCallsBeforeClick);
     },
     { timeout: ASYNC_UI_TIMEOUT_MS },
   );
@@ -500,10 +498,7 @@ describe('FloatingToolbar recording widget', () => {
         'recording_failed',
         expect.objectContaining({ error: message }),
       );
-      expect(forture.trackEvent).not.toHaveBeenCalledWith(
-        'recording_completed',
-        expect.anything(),
-      );
+      expect(forture.trackEvent).not.toHaveBeenCalledWith('recording_completed', expect.anything());
     });
 
     it('stops and explains why when the recorded display is disconnected', async () => {
@@ -1458,16 +1453,45 @@ describe('FloatingToolbar recording widget', () => {
       expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
     });
 
-    it('starts recording immediately when the record shortcut is pressed from Screenshot mode', async () => {
+    const pressRecordShortcut = () => {
+      const calls = forture.onVideoModeRequested.mock.calls as unknown as Array<[() => void]>;
+      act(() => calls[calls.length - 1][0]());
+    };
+
+    it('starts a video with the record shortcut, and stops it with the next press', async () => {
       await switchToScreenshot();
-      const onVideoMode = forture.onVideoModeRequested.mock.calls.at(-1)?.[0] as
-        | (() => void)
-        | undefined;
-      act(() => onVideoMode?.());
+      pressRecordShortcut();
+      await finishCountdown();
       await waitForRecordingState();
-      // Recording mode hides the mode selector once the capture controls take over.
-      expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
       expect(forture.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
+
+      pressRecordShortcut();
+      await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
+      expect(forture.startRecording).toHaveBeenCalledTimes(1);
+    });
+
+    it('Esc cancels the countdown, and closes the toolbar when nothing runs', async () => {
+      await clickRecord();
+      await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await screen.findByRole('button', { name: 'Record' });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(forture.startRecording).not.toHaveBeenCalled();
+      expect(forture.minimizeToDock).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(forture.minimizeToDock).toHaveBeenCalledTimes(1);
+    });
+
+    it('Esc never touches a running recording', async () => {
+      await clickRecordAndFinishCountdown();
+      await waitForRecordingState();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(forture.stopRecording).not.toHaveBeenCalled();
+      expect(forture.discardRecording).not.toHaveBeenCalled();
+      expect(forture.minimizeToDock).not.toHaveBeenCalled();
     });
 
     it('names the global shortcut in the Screenshot tooltip', async () => {
