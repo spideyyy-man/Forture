@@ -82,5 +82,7 @@
   "resume": "Weiter",
   "discard": "Verwerfen",
   "stop": "Stopp",
-  "untitledRecording": "Aufnahme"
+  "untitledRecording": "Aufnahme",
+  "scrollingShot": "Scrollen",
+  "scrollingShotHint": "Rahmen über eine Seite ziehen: Sie scrollt von selbst zu einem langen Bild. Esc stoppt."
 }

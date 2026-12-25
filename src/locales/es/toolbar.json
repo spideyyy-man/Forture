@@ -82,5 +82,7 @@
   "resume": "Reanudar",
   "discard": "Descartar",
   "stop": "Detener",
-  "untitledRecording": "Grabación"
+  "untitledRecording": "Grabación",
+  "scrollingShot": "Desplazamiento",
+  "scrollingShotHint": "Dibuja sobre una página: se desplaza sola y crea una imagen larga. Esc la detiene."
 }

@@ -23,5 +23,7 @@
   "padding": "Marge",
   "shadow": "Ombre",
   "blur": "Flou",
-  "opacity": "Opacité"
+  "opacity": "Opacité",
+  "blurBackground": "Flouter l'arrière-plan",
+  "blurBackgroundDesc": "Vous restez net, ce qui est derrière vous devient flou. Fonctionne sur cet ordinateur ; la première fois, un modèle de 0,5 Mo est téléchargé."
 }

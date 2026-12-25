@@ -171,6 +171,10 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
             ...recordingResult,
             filePath: mergedPath,
             cameraPath: mergedCameraPath,
+            // The untouched files cover the first recording only.
+            originalMicrophonePath: undefined,
+            originalAudioPath: undefined,
+            originalCameraPath: undefined,
             duration: actualMergedDuration,
             // The video join only carries embedded sound; separate tracks are joined here.
             ...(await appendAudioTracks(

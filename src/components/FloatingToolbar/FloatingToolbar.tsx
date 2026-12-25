@@ -25,6 +25,7 @@ import {
   IconMoreVertical,
   IconScript,
   IconCrop,
+  IconScrollDown,
   IconCamera,
   IconMicrophone,
   IconMicrophoneOff,
@@ -1472,7 +1473,7 @@ export const FloatingToolbar = () => {
     });
   }
 
-  async function handleAreaPhotoClick() {
+  async function handleAreaPhotoClick(scrolling = false) {
     // Wayland: the main process asks for the screen in the share dialog first, then the area is
     // drawn on a still of it (as the screenshot shortcut does there).
     if (captureBackendRef.current === 'wayland-portal') {
@@ -1497,6 +1498,7 @@ export const FloatingToolbar = () => {
       kind: 'area',
       sourceId: resolveSourceIdForTab('display', selectedSource, sources) ?? 'screen:0',
       area,
+      scrolling,
     });
   }
 
@@ -2813,6 +2815,27 @@ export const FloatingToolbar = () => {
                         )}
                       </TooltipContent>
                     </Tooltip>
+
+                    {/* The wheel is turned by a Windows helper. */}
+                    {captureMode === 'photo' && navigator.platform.startsWith('Win') && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            onClick={() => void handleAreaPhotoClick(true)}
+                            aria-label={t('scrollingShot')}
+                            className={itemCls(false)}
+                          >
+                            <ItemLabel icon={<IconScrollDown size={18} />}>
+                              {t('scrollingShot')}
+                            </ItemLabel>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side={popSide} avoidCollisions={!asWindow}>
+                          {t('scrollingShotHint')}
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
                   </div>
 
                   <motion.div

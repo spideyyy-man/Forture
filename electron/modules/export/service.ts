@@ -1141,6 +1141,9 @@ export function watchPrerenderPower(onChange: (allowed: boolean) => void): void 
   }, BATTERY_LEVEL_TTL_MS).unref?.();
 }
 
+/** Below this a pre-render would slow down everything else the user has open. */
+const PRERENDER_MIN_FREE_MEMORY = 2 * 1024 ** 3;
+
 let prerenderBlocked: () => boolean = () => false;
 
 /** Something else (a recording) that a pre-render must never compete with. */
@@ -1173,6 +1176,10 @@ export async function runExportPrerender(
   }
   if (!(await powerAllowsExportPrerender())) {
     return refuse('on battery below 30%');
+  }
+  // Windows only: elsewhere freemem() leaves out memory the system would hand over.
+  if (process.platform === 'win32' && os.freemem() < PRERENDER_MIN_FREE_MEMORY) {
+    return refuse('low on memory');
   }
   if (isStopped()) {
     return refuse('stopped while starting');

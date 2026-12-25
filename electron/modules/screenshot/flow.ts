@@ -9,6 +9,7 @@ import type {
 } from '../../../src/types/index';
 import { WAYLAND_PICKED_SCREEN_ID } from '../../../src/lib/recording/waylandPicker';
 import { closeCameraPreview } from '../camera-preview/service';
+import { captureScrolling } from './scroll-capture';
 import { ShareDialogClosedError, captureStill, cropPng } from './service';
 
 // Time for the compositor to drop the hidden toolbar / area selector from the
@@ -40,7 +41,10 @@ export async function captureAndOpenEditor(
 
   let capture;
   try {
-    capture = await captureStill(request);
+    capture =
+      request.scrolling && request.kind === 'area' && process.platform === 'win32'
+        ? await captureScrolling(request)
+        : await captureStill(request);
   } catch (error) {
     toolbar?.show();
     if (error instanceof ShareDialogClosedError) {

@@ -9,6 +9,7 @@ import { exportBridge } from './modules/export/bridge';
 import { updaterBridge } from './modules/updater/bridge';
 import { ffmpegBridge } from './modules/ffmpeg/bridge';
 import { captionsBridge } from './modules/captions/bridge';
+import { enhanceBridge } from './modules/enhance/bridge';
 import { teleprompterBridge } from './modules/teleprompter/bridge';
 import { sceneOverlayBridge } from './modules/scene-overlay/bridge';
 import { cameraPreviewBridge } from './modules/camera-preview/bridge';
@@ -35,6 +36,7 @@ contextBridge.exposeInMainWorld('forture', {
   ...updaterBridge,
   ...ffmpegBridge,
   ...captionsBridge,
+  ...enhanceBridge,
   ...teleprompterBridge,
   ...sceneOverlayBridge,
   ...cameraPreviewBridge,

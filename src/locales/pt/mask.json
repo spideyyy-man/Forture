@@ -11,5 +11,9 @@
   "solidFill": "Preenchimento sólido",
   "amount": "Intensidade",
   "pickColor": "Escolher cor",
-  "live": "LIVE"
+  "live": "LIVE",
+  "findPrivate": "Encontrar dados privados",
+  "findPrivateDesc": "Cobre e-mails, telefones, cartões, chaves e senhas que conseguir ler. Pode deixar passar algum: confira antes de compartilhar.",
+  "foundPrivate": "Dados privados cobertos. Máscaras adicionadas: {{n}}",
+  "noPrivate": "Nenhum dado privado encontrado. Confira o vídeo antes de compartilhar."
 }

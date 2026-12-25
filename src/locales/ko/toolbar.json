@@ -82,5 +82,7 @@
   "resume": "계속",
   "discard": "삭제",
   "stop": "중지",
-  "untitledRecording": "녹화"
+  "untitledRecording": "녹화",
+  "scrollingShot": "스크롤",
+  "scrollingShotHint": "페이지 위에 영역을 그리면 자동으로 스크롤해 긴 이미지로 만듭니다. Esc로 중지."
 }

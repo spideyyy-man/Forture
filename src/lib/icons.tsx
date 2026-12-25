@@ -12,6 +12,7 @@ import {
   CenterFocusIcon,
   Add01Icon,
   ArrowDown01Icon,
+  ArrowDownDoubleIcon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   ArrowDataTransferHorizontalIcon,
@@ -136,6 +137,7 @@ export const IconChevronRight = createIcon(ArrowRight01Icon, 'IconChevronRight')
 export const IconMotion = createIcon(EaseCurveControlPointsIcon, 'IconMotion');
 export const IconSwap = createIcon(ArrowDataTransferHorizontalIcon, 'IconSwap');
 export const IconCrop = createIcon(CropIcon, 'IconCrop');
+export const IconScrollDown = createIcon(ArrowDownDoubleIcon, 'IconScrollDown');
 export const IconDeviceDesktop = createIcon(ComputerVideoIcon, 'IconDeviceDesktop');
 export const IconDeviceFloppy = createIcon(SaveIcon, 'IconDeviceFloppy');
 export const IconEye = createIcon(ViewIcon, 'IconEye');

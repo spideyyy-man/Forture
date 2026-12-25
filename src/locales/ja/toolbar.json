@@ -82,5 +82,7 @@
   "resume": "再開",
   "discard": "破棄",
   "stop": "停止",
-  "untitledRecording": "録画"
+  "untitledRecording": "録画",
+  "scrollingShot": "スクロール",
+  "scrollingShotHint": "ページを囲むと、自動でスクロールして縦長の画像にします。Esc で停止。"
 }

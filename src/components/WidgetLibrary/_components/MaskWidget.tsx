@@ -13,6 +13,8 @@ import {
   WIDGET_SECTION_HEADING_CLASS,
 } from 'src/components/layout';
 import { cn, formatTime } from 'src/lib/utils';
+import { hidePrivateText, useEnhanceJob } from 'src/lib/enhance';
+import { EnhanceProgress } from './EnhanceControls';
 
 const ColorSwatch = ({
   color,
@@ -54,6 +56,7 @@ const LiveBadge = ({ label }: { label: string }) => (
 export const MaskWidget = () => {
   const { t } = useTranslation('mask');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const enhancing = useEnhanceJob((job) => job.kind !== null);
   const clipRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const {
@@ -150,6 +153,22 @@ export const MaskWidget = () => {
           <IconPlus size={14} />
           {t('addMask')}
         </Button>
+        {/* Uses the text recognition built into Windows. */}
+        {navigator.platform.startsWith('Win') && (
+          <>
+            <Button
+              size="md"
+              variant="secondary"
+              className="w-full"
+              disabled={enhancing}
+              onClick={() => void hidePrivateText()}
+            >
+              {t('findPrivate')}
+            </Button>
+            <EnhanceProgress kind="private" />
+            <p className="text-xs text-sf-secondary">{t('findPrivateDesc')}</p>
+          </>
+        )}
       </div>
 
       {/* Clip list */}

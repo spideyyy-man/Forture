@@ -12,5 +12,7 @@
   "file": "File",
   "errorUnsupportedType": "Unsupported file type. Use MP3, WAV, M4A, or AAC.",
   "errorReadPath": "Could not read file path",
-  "errorSaveFailed": "Failed to save music file"
+  "errorSaveFailed": "Failed to save music file",
+  "cleanVoice": "Stimme aufbereiten",
+  "cleanVoiceDesc": "Entfernt Hintergrundgeräusche und gleicht die Lautstärke an. Lässt sich wieder ausschalten."
 }

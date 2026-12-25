@@ -34,5 +34,7 @@
   "directorInfo": "Forture Director es nuestra app en la nube. Aloja tus enlaces para compartir y el kit de marca de tu espacio de trabajo, y puede grabar demos de producto por ti. Tus proyectos se quedan en este ordenador.",
   "directorInfoLabel": "¿Qué es Forture Director?",
   "errorTitle": "Algo salió mal.",
-  "reload": "Recargar"
+  "reload": "Recargar",
+  "enhanceChanged": "La grabación cambió mientras tanto. Inténtalo de nuevo.",
+  "enhanceFailed": "No ha funcionado. Tu grabación no ha cambiado."
 }

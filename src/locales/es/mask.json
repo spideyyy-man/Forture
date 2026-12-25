@@ -11,5 +11,9 @@
   "solidFill": "Relleno sólido",
   "amount": "Cantidad",
   "pickColor": "Elegir color",
-  "live": "LIVE"
+  "live": "LIVE",
+  "findPrivate": "Buscar datos privados",
+  "findPrivateDesc": "Tapa los correos, teléfonos, tarjetas, claves y contraseñas que consigue leer. Puede pasar alguno por alto: revisa antes de compartir.",
+  "foundPrivate": "Datos privados tapados. Máscaras añadidas: {{n}}",
+  "noPrivate": "No se encontraron datos privados. Revisa el vídeo antes de compartirlo."
 }

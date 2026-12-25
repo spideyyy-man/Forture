@@ -124,6 +124,14 @@ export const CH = {
     EXPORT_SRT: 'captions:export-srt',
     FIND_SUBJECT: 'captions:find-subject',
   },
+  enhance: {
+    CLEAN_VOICE: 'enhance:clean-voice',
+    BLUR_CAMERA: 'enhance:blur-camera',
+    FIND_PRIVATE_TEXT: 'enhance:find-private-text',
+    CANCEL: 'enhance:cancel',
+    // Main → renderer: how far the running job is, 0–1
+    PROGRESS: 'enhance:progress',
+  },
   teleprompter: {
     TOGGLE: 'teleprompter:toggle',
     CLOSE: 'teleprompter:close',

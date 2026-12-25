@@ -34,5 +34,7 @@
   "directorInfo": "Forture Director est notre app dans le cloud. Elle héberge vos liens de partage et le kit de marque de votre espace de travail, et peut enregistrer des démos produit pour vous. Vos projets restent sur cet ordinateur.",
   "directorInfoLabel": "Qu'est-ce que Forture Director ?",
   "errorTitle": "Une erreur est survenue.",
-  "reload": "Recharger"
+  "reload": "Recharger",
+  "enhanceChanged": "L'enregistrement a changé entre-temps. Réessayez.",
+  "enhanceFailed": "Cela n'a pas fonctionné. Votre enregistrement est inchangé."
 }

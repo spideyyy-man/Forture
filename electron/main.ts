@@ -58,6 +58,7 @@ import {
 } from './modules/updater/service';
 import { registerFFmpegSetupChannels } from './modules/ffmpeg/setup-channel';
 import { registerCaptionsChannels } from './modules/captions/channel';
+import { registerEnhanceChannels } from './modules/enhance/channel';
 import { registerTeleprompterChannels } from './modules/teleprompter/channel';
 import { registerSceneOverlayChannels } from './modules/scene-overlay/channel';
 import { registerCameraPreviewChannels } from './modules/camera-preview/channel';
@@ -620,6 +621,7 @@ app.on('ready', async () => {
   registerAppChannels();
   registerFFmpegSetupChannels();
   registerCaptionsChannels();
+  registerEnhanceChannels();
   registerTeleprompterChannels({
     preloadPath: PRELOAD_PATH,
     loadURL,

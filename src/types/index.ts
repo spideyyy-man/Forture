@@ -164,6 +164,8 @@ export interface ScreenshotCaptureRequest {
   sourceId: string;
   /** Area selection (from the area selector). */
   area?: SelectedArea | null;
+  /** Windows, areas only: scroll what is under the area and join it into one tall image. */
+  scrolling?: boolean;
 }
 
 /** A still as the main process sends it: PNG bytes, never base64. */
@@ -299,6 +301,19 @@ export interface RecordingCaptureSource {
   windowTitle?: string;
 }
 
+/** A stretch of time and a place (0–1 across the recording) where private details show. */
+export interface PrivateTextTrack {
+  start: number;
+  end: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** What a cancelled clean-up, blur or search fails with. */
+export const ENHANCE_CANCELLED = 'enhance-cancelled';
+
 export interface RecordingResult {
   filePath: string;
   mouseData: CursorEvent[];
@@ -325,6 +340,13 @@ export interface RecordingResult {
   /** Legacy audio path; older recordings may contain a pre-mixed microphone/system track. */
   audioPath?: string;
   cameraPath?: string;
+  /**
+   * Set while a processed copy is in use, so it can be turned off again: the file it replaced.
+   * An audioPath that replaced the sound inside the video itself has null.
+   */
+  originalMicrophonePath?: string;
+  originalAudioPath?: string | null;
+  originalCameraPath?: string;
   isImported?: boolean; // true for user-imported videos (no native cursor data)
   /** Absent on recordings made before it was kept, and on imports. */
   captureSource?: RecordingCaptureSource;
@@ -1142,6 +1164,12 @@ export interface FortureAPI {
     width: number,
     height: number,
   ) => Promise<number | null>;
+  /** Each works on one media file, one job at a time, and resolves with the new file. */
+  cleanVoice: (audioPath: string) => Promise<string>;
+  blurCamera: (cameraPath: string) => Promise<string>;
+  findPrivateText: (videoPath: string) => Promise<PrivateTextTrack[]>;
+  cancelEnhance: () => void;
+  onEnhanceProgress: (cb: (progress: number) => void) => () => void;
   saveMusic: (
     srcPath: string,
     projectId: string,

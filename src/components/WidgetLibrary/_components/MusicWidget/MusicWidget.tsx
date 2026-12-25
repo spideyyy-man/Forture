@@ -17,6 +17,8 @@ import {
   WIDGET_SECTION_HEADING_CLASS,
 } from 'src/components/layout';
 import { cn, formatTime } from 'src/lib/utils';
+import { findVoice, isVoiceCleaned, setVoiceCleaned } from 'src/lib/enhance';
+import { EnhanceToggle } from '../EnhanceControls';
 
 const ACCEPTED_EXTENSIONS = ['.mp3', '.wav', '.m4a', '.aac'];
 const ACCEPTED_MIME = 'audio/mpeg,audio/wav,audio/x-m4a,audio/aac';
@@ -236,6 +238,18 @@ export const MusicWidget = () => {
           {uploading ? t('saving') : t('addMusic')}
         </Button>
       </div>
+
+      {findVoice(recordingResult) && (
+        <div className="mx-3 mt-3 shrink-0 rounded-md border border-sf-border bg-sf-panel p-2.5">
+          <EnhanceToggle
+            kind="voice"
+            label={t('cleanVoice')}
+            description={t('cleanVoiceDesc')}
+            checked={isVoiceCleaned(recordingResult)}
+            onChange={(on) => void setVoiceCleaned(on)}
+          />
+        </div>
+      )}
 
       {/* Independent recording audio fades */}
       {(recordingResult.systemAudioPath || recordingResult.microphonePath) && (

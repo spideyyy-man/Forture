@@ -12,6 +12,8 @@ import {
   WIDGET_PANEL_HEADER_CLASS,
   WIDGET_SECTION_HEADING_CLASS,
 } from 'src/components/layout';
+import { setCameraBlurred } from 'src/lib/enhance';
+import { EnhanceToggle } from './EnhanceControls';
 import { WidgetEnabledGate } from './WidgetEnabledGate';
 import { findCameraClipAtTime } from 'src/lib/helpers/segments';
 import type { CameraLayoutPreset } from 'src/types';
@@ -342,6 +344,19 @@ export const CameraWidget = () => {
                   {t('on')}
                 </ToggleGroupItem>
               </ToggleGroup>
+            </div>
+
+            <div className="border-t border-[#131724] py-4">
+              <EnhanceToggle
+                kind="camera"
+                label={t('blurBackground')}
+                description={t('blurBackgroundDesc')}
+                checked={Boolean(recordingResult.originalCameraPath)}
+                onChange={(on) => {
+                  void setCameraBlurred(on);
+                  trackCamera('background_blurred', on);
+                }}
+              />
             </div>
 
             {/* Zoom — only shown for PiP */}

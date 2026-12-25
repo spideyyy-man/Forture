@@ -23,5 +23,7 @@
   "padding": "余白",
   "shadow": "シャドウ",
   "blur": "ブラー",
-  "opacity": "不透明度"
+  "opacity": "不透明度",
+  "blurBackground": "背景をぼかす",
+  "blurBackgroundDesc": "人物はくっきりのまま、背景だけをぼかします。処理はこのパソコン内で行われ、初回のみ 0.5 MB のモデルをダウンロードします。"
 }

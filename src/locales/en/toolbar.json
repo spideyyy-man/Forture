@@ -82,5 +82,7 @@
   "resume": "Resume",
   "discard": "Discard",
   "stop": "Stop",
-  "untitledRecording": "Recording"
+  "untitledRecording": "Recording",
+  "scrollingShot": "Scrolling",
+  "scrollingShotHint": "Draw over a page: it scrolls by itself into one tall image. Esc stops."
 }

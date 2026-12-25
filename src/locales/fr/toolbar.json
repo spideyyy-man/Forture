@@ -82,5 +82,7 @@
   "resume": "Reprendre",
   "discard": "Supprimer",
   "stop": "Arrêter",
-  "untitledRecording": "Enregistrement"
+  "untitledRecording": "Enregistrement",
+  "scrollingShot": "Défilement",
+  "scrollingShotHint": "Dessinez sur une page : elle défile toute seule en une longue image. Échap arrête."
 }

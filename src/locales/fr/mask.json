@@ -11,5 +11,9 @@
   "solidFill": "Remplissage uni",
   "amount": "Intensité",
   "pickColor": "Choisir une couleur",
-  "live": "LIVE"
+  "live": "LIVE",
+  "findPrivate": "Trouver les infos privées",
+  "findPrivateDesc": "Masque les e-mails, numéros de téléphone et de carte, clés et mots de passe lisibles. Certains peuvent échapper : vérifiez avant de partager.",
+  "foundPrivate": "Infos privées masquées. Masques ajoutés : {{n}}",
+  "noPrivate": "Aucune info privée trouvée. Vérifiez la vidéo vous-même avant de la partager."
 }

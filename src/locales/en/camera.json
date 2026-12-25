@@ -23,5 +23,7 @@
   "padding": "Padding",
   "shadow": "Shadow",
   "blur": "Blur",
-  "opacity": "Opacity"
+  "opacity": "Opacity",
+  "blurBackground": "Blur background",
+  "blurBackgroundDesc": "Keeps you sharp and blurs what is behind you. Runs on this computer; the first use downloads a 0.5 MB model."
 }

@@ -128,6 +128,20 @@ export async function saveProject(project: SavedProject): Promise<SavedProject> 
 
   await initializeLibrary();
 
+  // The untouched files behind a cleaned voice or a blurred camera, first and under the names
+  // they had before: the processed copies have another extension.
+  const { originalMicrophonePath, originalAudioPath, originalCameraPath } = normalized.result;
+  const originals = {
+    originalMicrophonePath: await persistProjectAsset(
+      normalized.id,
+      'microphone',
+      originalMicrophonePath,
+    ),
+    originalAudioPath:
+      originalAudioPath && (await persistProjectAsset(normalized.id, 'audio', originalAudioPath)),
+    originalCameraPath: await persistProjectAsset(normalized.id, 'camera', originalCameraPath),
+  };
+
   const [
     filePathPersisted,
     audioPathPersisted,
@@ -151,6 +165,7 @@ export async function saveProject(project: SavedProject): Promise<SavedProject> 
       systemAudioPath: systemAudioPathPersisted,
       microphonePath: microphonePathPersisted,
       cameraPath: cameraPathPersisted,
+      ...originals,
     },
   });
 

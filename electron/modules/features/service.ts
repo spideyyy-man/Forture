@@ -11,13 +11,16 @@ let store: FeatureFlagStore | null = null;
 
 const cacheFile = () => path.join(app.getPath('userData'), 'feature-flags.json');
 
+/** A build without a PostHog key can never be told to use the faster exports, so it always does. */
+const FASTER_EXPORTS = process.env.POSTHOG_API_KEY ? undefined : '1';
+
 function flags(): FeatureFlagStore {
   store ??= createFeatureFlags({
     isPackaged: app.isPackaged,
     overrides: {
       directorSharing: process.env.FORTURE_FEATURE_DIRECTOR_SHARING?.trim(),
-      chunkedExport: process.env.FORTURE_FEATURE_CHUNKED_EXPORT?.trim(),
-      fastExportEdges: process.env.FORTURE_FEATURE_FAST_EXPORT_EDGES?.trim(),
+      chunkedExport: process.env.FORTURE_FEATURE_CHUNKED_EXPORT?.trim() || FASTER_EXPORTS,
+      fastExportEdges: process.env.FORTURE_FEATURE_FAST_EXPORT_EDGES?.trim() || FASTER_EXPORTS,
       betaUpdates: process.env.FORTURE_FEATURE_BETA_UPDATES?.trim(),
     },
     evaluate: evaluateFeatureFlag,

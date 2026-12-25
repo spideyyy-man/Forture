@@ -34,5 +34,7 @@
   "directorInfo": "Forture Director は私たちのクラウドアプリです。共有リンクとワークスペースのブランドキットをホストし、製品デモを代わりに録画することもできます。プロジェクトはこのコンピュータに残ります。",
   "directorInfoLabel": "Forture Director とは？",
   "errorTitle": "問題が発生しました。",
-  "reload": "再読み込み"
+  "reload": "再読み込み",
+  "enhanceChanged": "処理中に録画が変更されました。もう一度お試しください。",
+  "enhanceFailed": "処理できませんでした。録画は変更されていません。"
 }
