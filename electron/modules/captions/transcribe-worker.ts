@@ -216,7 +216,7 @@ async function blurCamera(input: BlurInput): Promise<void> {
   const frameBytes = MASK_SIZE * MASK_SIZE * 3;
   const pixels = new Float32Array(frameBytes);
   const smooth = new Float32Array(MASK_SIZE * MASK_SIZE);
-  let pending = Buffer.alloc(0);
+  let pending: Buffer = Buffer.alloc(0);
   let frames = 0;
   for await (const chunk of decoder.stdout as AsyncIterable<Buffer>) {
     pending = pending.length ? Buffer.concat([pending, chunk]) : chunk;

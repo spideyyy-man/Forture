@@ -48,14 +48,14 @@ export function openWindowsOcr() {
     stderr += chunk.toString();
   });
   // Writing to a recogniser that died is reported by its missing answer.
-  child.stdin.on('error', () => undefined);
+  child.stdin.on('error', (): void => undefined);
   const failed = new Promise<never>((_resolve, reject) => {
     child.on('error', reject);
     child.on('close', () =>
       reject(new Error(stderr.trim().slice(0, 300) || 'Text recognition stopped')),
     );
   });
-  failed.catch(() => undefined);
+  failed.catch((): void => undefined);
   const answers = readline.createInterface({ input: child.stdout })[Symbol.asyncIterator]();
 
   return {

@@ -1498,7 +1498,7 @@ export const FloatingToolbar = () => {
       kind: 'area',
       sourceId: resolveSourceIdForTab('display', selectedSource, sources) ?? 'screen:0',
       area,
-      scrolling,
+      ...(scrolling && { scrolling }),
     });
   }
 

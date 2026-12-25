@@ -36,7 +36,7 @@ function openWheel(at: { x: number; y: number }) {
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', WHEEL_SCRIPT],
     { windowsHide: true },
   );
-  child.stdin.on('error', () => undefined);
+  child.stdin.on('error', (): void => undefined);
   return {
     turn: (notches: number) =>
       new Promise<void>((resolve, reject) => {
