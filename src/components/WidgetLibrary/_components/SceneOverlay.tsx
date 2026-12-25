@@ -248,7 +248,7 @@ export const SceneOverlayWindow = () => {
             <button
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? t('scenes_expand') : t('scenes_collapse')}
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-sf-muted/50 transition-colors duration-150 hover:bg-white/[0.06] hover:text-sf-muted active:scale-95"
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-sf-muted transition-colors duration-150 hover:bg-white/[0.06] hover:text-sf-muted active:scale-95"
               style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
             >
               <ChevronDown
@@ -285,13 +285,13 @@ export const SceneOverlayWindow = () => {
                           {scene.context}
                         </p>
                       ) : (
-                        <p className="text-[12px] italic text-sf-muted/40">
+                        <p className="text-[12px] italic text-sf-muted">
                           {t('scenes_noDescription')}
                         </p>
                       )}
 
                       {scene?.notes && (
-                        <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-sf-muted/60 italic">
+                        <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-sf-muted italic">
                           {scene.notes}
                         </p>
                       )}

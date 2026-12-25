@@ -319,6 +319,8 @@ export function splitMusicClipsAtTime(
       ...clip,
       id: `${clip.id}-a-${splitKey}`,
       timelineEnd: time,
+      // Only the last piece may still run to the end of the video, or both would play at once.
+      fitToVideo: false,
     });
     result.push({
       ...clip,
@@ -684,7 +686,7 @@ export function rippleTimeline(
       .filter(([from, to]) => to - from >= MIN_ZOOM_CLIP_DURATION)
       .map(([from, to], i, parts) => ({
         ...clip,
-        id: i === 0 ? clip.id : `${clip.id}-cut-${i}`,
+        id: i === 0 ? clip.id : `${clip.id}-cut-${crypto.randomUUID()}`,
         timelineStart: close(from),
         timelineEnd: close(to),
         ...(i > 0 && { fadeInDuration: 0 }),
@@ -716,9 +718,8 @@ export function rippleTimeline(
       .map((stroke) => ({
         ...stroke,
         end: close(stroke.end),
-        points: stroke.points
-          .filter((p) => !ranges.some((r) => p.t > r.start && p.t < r.end))
-          .map((p) => ({ ...p, t: close(p.t) })),
+        // Points drawn inside a cut land on it, so a scribble that outlives the cut stays.
+        points: stroke.points.map((p) => ({ ...p, t: close(p.t) })),
       }))
       .filter((stroke) => stroke.points.length > 0 && stroke.end > stroke.points[0].t),
     cameraMediaSegments: cutMediaSegments(state.cameraMediaSegments, ranges),
@@ -769,7 +770,7 @@ export function cutMediaSegments(
       const sourceStart = seg.sourceStart + (from - seg.timelineStart) * speed;
       return {
         ...seg,
-        id: i === 0 ? seg.id : `${seg.id}-cut-${i}`,
+        id: i === 0 ? seg.id : `${seg.id}-cut-${crypto.randomUUID()}`,
         timelineStart: closeGaps(from, ranges),
         timelineEnd: closeGaps(to, ranges),
         sourceStart,

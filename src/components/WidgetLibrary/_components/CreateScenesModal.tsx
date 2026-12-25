@@ -235,7 +235,7 @@ const DraftsView = ({
             className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors duration-150 hover:bg-white/[0.018]"
           >
             {/* Icon tile */}
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-sf-border/70 bg-sf-panel text-sf-muted/60">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-sf-border/70 bg-sf-panel text-sf-muted">
               <IconFilm size={14} />
             </div>
 
@@ -260,7 +260,7 @@ const DraftsView = ({
                 size="icon-xs"
                 onClick={() => onLoad(draft)}
                 aria-label={t('scenes_loadDraft_aria')}
-                className="text-sf-muted/60 transition-all duration-150 hover:text-sf-primary"
+                className="text-sf-muted transition-all duration-150 hover:text-sf-primary"
               >
                 <IconFolderOpen size={14} />
               </Button>
@@ -492,7 +492,7 @@ const SceneAddModal = ({
                       const val = parseInt(e.target.value);
                       setDurationMin(isNaN(val) || val < 0 ? 0 : val);
                     }}
-                    className="placeholder:text-sf-muted/50 h-9 w-14 rounded-md border border-sf-border bg-sf-panel px-2 text-center text-sm text-sf-primary outline-none transition-[border-color] focus:border-sf-border-lt [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="placeholder:text-sf-muted h-9 w-14 rounded-md border border-sf-border bg-sf-panel px-2 text-center text-sm text-sf-primary outline-none transition-[border-color] focus:border-sf-border-lt [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   <Button
                     variant="outline"
@@ -524,7 +524,7 @@ const SceneAddModal = ({
                       const val = parseInt(e.target.value);
                       setDurationSec(isNaN(val) || val < 0 ? 0 : Math.min(59, val));
                     }}
-                    className="placeholder:text-sf-muted/50 h-9 w-14 rounded-md border border-sf-border bg-sf-panel px-2 text-center text-sm text-sf-primary outline-none transition-[border-color] focus:border-sf-border-lt [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="placeholder:text-sf-muted h-9 w-14 rounded-md border border-sf-border bg-sf-panel px-2 text-center text-sm text-sf-primary outline-none transition-[border-color] focus:border-sf-border-lt [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   <Button
                     variant="outline"
@@ -552,7 +552,7 @@ const SceneAddModal = ({
                 rows={3}
                 className={textareaClass}
               />
-              <p className="mt-1.5 font-mono text-[11px] text-sf-muted/50">
+              <p className="mt-1.5 font-mono text-[11px] text-sf-muted">
                 {t('scenes_wordCount', { count: wordCount })} · {estimatedLabel}{' '}
                 {t('scenes_normalPace')}
               </p>
@@ -1018,7 +1018,7 @@ export const CreateScenesModal = ({ open, onClose, onStartRecording }: Props) =>
                     [navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl', '⌥', ']'],
                   ].map((keys, gi) => (
                     <span key={gi} className="flex items-center gap-0.5">
-                      {gi > 0 && <span className="px-0.5 text-[10px] text-sf-muted/40">/</span>}
+                      {gi > 0 && <span className="px-0.5 text-[10px] text-sf-muted">/</span>}
                       {keys.map((k, i) => (
                         <kbd
                           key={i}

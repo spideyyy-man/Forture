@@ -438,4 +438,11 @@ i18n.use(initReactI18next).init({
   },
 });
 
+// Screen readers and Japanese or Korean glyph shapes go by the page's language.
+const setPageLanguage = (language: string) => {
+  document.documentElement.lang = language;
+};
+setPageLanguage(i18n.language);
+i18n.on('languageChanged', setPageLanguage);
+
 export default i18n;

@@ -101,13 +101,7 @@ export const SelectionBar = () => {
           return null;
         });
       setFraming(false);
-      const now = useStore.getState();
-      if (
-        now.mediaSegments !== before.mediaSegments ||
-        now.captions !== before.captions ||
-        now.zoomClips !== before.zoomClips ||
-        now.frame !== before.frame
-      ) {
+      if (useStore.getState().editVersion !== before.editVersion) {
         // Edited while looking: the patch was built on the old timeline.
         window.forture.systemWarning(t('aiStale'));
         return;

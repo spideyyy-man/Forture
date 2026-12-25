@@ -68,10 +68,6 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
       appendRecordingSession: s.appendRecordingSession,
       setProcessingSegment: s.setProcessingSegment,
       recordingResult: s.recordingResult,
-      mediaSegments: s.mediaSegments,
-      cameraMediaSegments: s.cameraMediaSegments,
-      cameraClips: s.cameraClips,
-      camera: s.camera,
       screenshotCapture: s.screenshotCapture,
       openScreenshotEditor: s.openScreenshotEditor,
       closeScreenshotEditor: s.closeScreenshotEditor,
@@ -154,6 +150,14 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
               ? window.forture.probeExportSource(mergedCameraPath).catch(() => null)
               : Promise.resolve(null),
           ]);
+          // Joining takes a while: build on the project as it is now, not as it was.
+          const now = useStore.getState();
+          if (now.recordingResult?.filePath !== recordingResult.filePath) {
+            throw new Error(
+              `Another project was opened while the recording was being added. The new recording is here: ${result.filePath}`,
+            );
+          }
+          const { mediaSegments, cameraClips, cameraMediaSegments, camera } = now;
           const actualMergedDuration = mergedProbe?.duration ?? existingDuration + result.duration;
           const newSegmentSourceStart = actualMergedDuration - result.duration;
 
@@ -297,6 +301,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
         window.forture.writeDiagnosticLog('app.recording-load.failed', { message });
         setProcessingSegment(null);
         setIsProcessing(false);
+        useStore.setState({ isAppendMode: false, appendStartTime: null });
         window.forture.systemWarning(
           `Failed to load the recording. Please check the Forture log file.\n${message}`,
         );
@@ -306,15 +311,9 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
     appendRecordingSession,
     appendStartTime,
     beginNewRecording,
-    camera.size,
-    camera.x,
-    camera.y,
-    cameraClips,
-    cameraMediaSegments,
     incrementRecordingCount,
     isAppendMode,
     loadRecordingSession,
-    mediaSegments,
     recordingResult,
     setActiveWidget,
     setIsProcessing,

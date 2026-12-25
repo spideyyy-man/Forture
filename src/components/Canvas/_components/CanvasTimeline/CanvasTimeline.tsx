@@ -766,7 +766,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             x: 0.3,
             y: 0.4,
             width: 0.4,
-            fontFamily: 'Instrument Sans',
+            fontFamily: 'system-ui',
             fontSize: 48,
             bold: false,
             italic: false,

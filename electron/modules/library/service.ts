@@ -39,16 +39,14 @@ function getFallbackExtension(kind: ManagedAssetKind): string {
 async function removeManagedAssetVariants(
   projectId: string,
   kind: ManagedAssetKind,
-  keepPath?: string,
 ): Promise<void> {
   const dir = projectAssetsDir();
   const stem = getManagedAssetStem(projectId, kind);
-  const keepName = keepPath ? path.basename(keepPath) : null;
   const files = await fs.readdir(dir).catch(() => []);
 
   await Promise.all(
     files
-      .filter((name) => name.startsWith(`${stem}.`) && name !== keepName)
+      .filter((name) => name.startsWith(`${stem}.`))
       .map((name) => fs.unlink(path.join(dir, name)).catch(() => undefined)),
   );
 }
@@ -72,7 +70,6 @@ async function persistProjectAsset(
   );
 
   if (path.resolve(sourcePath) === path.resolve(destinationPath)) {
-    await removeManagedAssetVariants(projectId, kind, destinationPath);
     return destinationPath;
   }
 
@@ -91,7 +88,7 @@ async function persistProjectAsset(
       await fs.rm(partial, { force: true }).catch((): void => undefined);
     }
   }
-  await removeManagedAssetVariants(projectId, kind, destinationPath);
+  // Older copies with another extension stay: undo can bring them back. deleteProject reclaims them.
   return destinationPath;
 }
 

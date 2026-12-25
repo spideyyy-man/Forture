@@ -479,7 +479,13 @@ export const cursorPixiEffect: PixiEffect<CursorData> = {
 
       // Detect seek/scrub — snap spring state instead of interpolating.
       const prevT = lastT;
-      const isSeek = prevT >= 0 && Math.abs(t - prevT) > Math.max(0.1, dt * 3);
+      // A sped-up clip covers more of the recording per frame: that is not a seek.
+      const speed = Math.max(1, activeSegment?.speed ?? 1);
+      const isSeek = prevT >= 0 && Math.abs(t - prevT) > Math.max(0.1, dt * 3 * speed);
+      // The smoothing constants are per frame at 60 fps; this keeps them the same at any rate.
+      const perFrame = (alpha: number) => 1 - Math.pow(1 - alpha, dt * 60);
+      const smoothAlpha = perFrame(SMOOTH_ALPHA);
+      const dispVelAlpha = perFrame(DISP_VEL_ALPHA);
       lastT = t;
 
       const cw = scene.app.renderer.width;
@@ -643,8 +649,8 @@ export const cursorPixiEffect: PixiEffect<CursorData> = {
 
       if (dt > 0) {
         // Pre-filter: 80% toward raw each frame ≈ 4 ms effective lag at 60 fps.
-        smoothTargetNx = smoothTargetNx * (1 - SMOOTH_ALPHA) + pos.nx * SMOOTH_ALPHA;
-        smoothTargetNy = smoothTargetNy * (1 - SMOOTH_ALPHA) + pos.ny * SMOOTH_ALPHA;
+        smoothTargetNx = smoothTargetNx * (1 - smoothAlpha) + pos.nx * smoothAlpha;
+        smoothTargetNy = smoothTargetNy * (1 - smoothAlpha) + pos.ny * smoothAlpha;
 
         // Anti-overshoot velocity clamps (critical-velocity + already-crossed).
         const ySpring = 0.6931471805599453 / cursorHalflife;
@@ -675,8 +681,8 @@ export const cursorPixiEffect: PixiEffect<CursorData> = {
         drawnCursorPath.record(t, posNx, posNy);
 
         // EMA-smooth display velocity to prevent motion blur / tilt snap.
-        dispVelNx = dispVelNx * (1 - DISP_VEL_ALPHA) + velNx * DISP_VEL_ALPHA;
-        dispVelNy = dispVelNy * (1 - DISP_VEL_ALPHA) + velNy * DISP_VEL_ALPHA;
+        dispVelNx = dispVelNx * (1 - dispVelAlpha) + velNx * dispVelAlpha;
+        dispVelNy = dispVelNy * (1 - dispVelAlpha) + velNy * dispVelAlpha;
 
         // Click-scale spring — subtle shrink on press/click then spring back.
         const scaleTarget = pressed ? (cursorClickShrink ? SHRINK_PRESS_SCALE : PRESS_SCALE) : 1.0;

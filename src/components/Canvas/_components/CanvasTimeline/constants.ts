@@ -2,7 +2,7 @@ import type { TimelineAction } from '@xzdarcy/timeline-engine';
 
 export const DEFAULT_DUR = 60;
 export const SCALE = 5;
-export const GUTTER_W = 140;
+export const GUTTER_W = 216;
 export const LANE_H = 44;
 export const TOOLBAR_H = 38;
 export const RULER_H = 42;

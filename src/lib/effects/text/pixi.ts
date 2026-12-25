@@ -7,8 +7,9 @@ import type { TextClip } from '../../../types';
 
 const REFERENCE_HEIGHT = 1080;
 
+/** White for a colour that is still being typed: Pixi throws on one it cannot read. */
 function hexToNumber(hex: string): number {
-  return parseInt(hex.replace('#', ''), 16);
+  return /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0xffffff;
 }
 
 function computeAlpha(clip: TextClip, t: number): number {
@@ -25,17 +26,24 @@ function computeAlpha(clip: TextClip, t: number): number {
   return Math.min(alphaIn, alphaOut);
 }
 
-function computeSlideOffset(clip: TextClip, alpha: number, scale: number): number {
-  const isSlide =
-    clip.animationIn === 'slide-up' ||
-    clip.animationIn === 'slide-down' ||
-    clip.animationOut === 'slide-up' ||
-    clip.animationOut === 'slide-down';
-  if (!isSlide) {
-    return 0;
+/** Slides in to its place and out of it, each in the direction its name says. */
+export function computeSlideOffset(clip: TextClip, t: number, scale: number): number {
+  const left = (since: number, duration: number) =>
+    1 - Math.min(1, Math.max(0, since / Math.max(duration, 0.001)));
+  const entering = left(t - clip.start, clip.animationInDuration) ** 3;
+  const leaving = left(clip.end - t, clip.animationOutDuration) ** 3;
+  let offset = 0;
+  if (clip.animationIn === 'slide-up') {
+    offset += entering;
+  } else if (clip.animationIn === 'slide-down') {
+    offset -= entering;
   }
-  const direction = clip.animationIn === 'slide-up' || clip.animationOut === 'slide-up' ? 1 : -1;
-  return direction * (1 - alpha) * 20 * scale;
+  if (clip.animationOut === 'slide-up') {
+    offset -= leaving;
+  } else if (clip.animationOut === 'slide-down') {
+    offset += leaving;
+  }
+  return offset * 20 * scale;
 }
 
 let _sharedCtx: CanvasRenderingContext2D | null = null;
@@ -119,7 +127,7 @@ export const textPixiEffect: PixiEffect<null> = {
         }
 
         const alpha = computeAlpha(clip, t);
-        const slideOffset = computeSlideOffset(clip, alpha, scale);
+        const slideOffset = computeSlideOffset(clip, t, scale);
         const fontSize = Math.round(clip.fontSize * scale);
 
         let node = nodes.get(clip.id);
@@ -148,12 +156,13 @@ export const textPixiEffect: PixiEffect<null> = {
 
         // Update text style
         label.style.fontSize = fontSize;
-        label.style.fontFamily = `"${clip.fontFamily}", sans-serif`;
+        label.style.fontFamily = `${clip.fontFamily}, sans-serif`;
         label.style.fontWeight = clip.bold ? 'bold' : 'normal';
         label.style.fontStyle = clip.italic ? 'italic' : 'normal';
         label.style.fill = { color: hexToNumber(clip.color), alpha: clip.colorOpacity / 100 };
         label.style.align = clip.align;
         label.style.wordWrap = true;
+        label.style.breakWords = true;
         label.style.wordWrapWidth = clip.width * canvasWidth;
         label.style.lineHeight = Math.round(fontSize * 1.35);
         label.text = clip.content;
@@ -202,7 +211,7 @@ export const textPixiEffect: PixiEffect<null> = {
               clip.italic ? 'italic' : '',
               clip.bold ? 'bold' : '',
               `${fontSize}px`,
-              `"${clip.fontFamily}", sans-serif`,
+              `${clip.fontFamily}, sans-serif`,
             ]
               .filter(Boolean)
               .join(' ');

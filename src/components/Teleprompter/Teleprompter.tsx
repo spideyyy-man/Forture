@@ -124,7 +124,7 @@ const EditMode = ({ script, onScriptChange, onStart }: EditModeProps) => {
 
       {/* Footer */}
       <div className="flex h-11 shrink-0 items-center justify-between px-3">
-        <span className="text-2xs text-sf-muted/80">{t('tp_hint')}</span>
+        <span className="text-2xs text-sf-muted">{t('tp_hint')}</span>
         <Button
           type="button"
           size="sm"

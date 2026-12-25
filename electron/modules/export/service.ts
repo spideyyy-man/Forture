@@ -349,8 +349,12 @@ export async function runCaptureInWindow(
       }
       // The worker only listens for an abort once it has its params, so a
       // stop sent while it was loading never reached it.
-      if (kind === 'prerender' && isStopped()) {
-        reject(new Error('Prerender stopped before it started'));
+      if (abortedWindows.has(win) || (kind === 'prerender' && isStopped())) {
+        reject(
+          new Error(
+            kind === 'prerender' ? 'Prerender stopped before it started' : EXPORT_CANCELLED_MESSAGE,
+          ),
+        );
         cleanup();
         return;
       }
@@ -420,12 +424,16 @@ export async function runCaptureInWindow(
   });
 }
 
+/** Windows told to stop, for one still loading that cannot hear it yet. */
+const abortedWindows = new WeakSet<BrowserWindow>();
+
 /**
  * Abort the in-flight hidden window capture (called when the user cancels
  * during the 'rendering' phase).
  */
 export function abortCaptureWindow(): void {
   if (captureWindow && !captureWindow.isDestroyed()) {
+    abortedWindows.add(captureWindow);
     captureWindow.webContents.send(CH.export.CAPTURE_ABORT);
   }
 }

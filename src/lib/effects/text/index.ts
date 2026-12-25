@@ -93,7 +93,7 @@ function createTextLayer(): CanvasLayer {
           clip.italic ? 'italic' : '',
           clip.bold ? 'bold' : '',
           `${fontSize}px`,
-          `"${clip.fontFamily}", sans-serif`,
+          `${clip.fontFamily}, sans-serif`,
         ]
           .filter(Boolean)
           .join(' ');
