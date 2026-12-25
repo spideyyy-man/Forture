@@ -985,6 +985,7 @@ export interface FortureAPI {
   activateAppendMode: () => void;
   getAppendMode: () => Promise<boolean>;
   clearAppendMode: () => Promise<void>;
+  discardRecording: () => Promise<void>;
   concatAudioTracks: (parts: AudioTrackPart[]) => Promise<string>;
   concatRecordings: (
     firstPath: string,

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
+import i18n from 'src/i18n';
 import { captureProjectThumbnail } from 'src/lib/utils';
 import { capturePreviewThumbnailCanvas } from 'src/lib/pixi/previewThumbnail';
 import { getStrictContext } from 'src/lib/get-strict-context';
@@ -268,7 +269,8 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
           setRecordingName(`${i18n.t('toolbar:untitledRecording')} ${when}`);
           return queueSave();
         };
-        void save()
+        void Promise.resolve()
+          .then(save)
           .catch(() => false)
           .then((saved) => window.forture.reportFlushed(saved));
       }),
