@@ -2504,7 +2504,7 @@ export const FloatingToolbar = () => {
             <div className="h-1 w-1 rounded-full bg-[#6b6b6b]" />
           </div>
         </div>
-        {showHint && !asWindow && recordState === 'idle' && (
+        {showHint && !asWindow && recordState === 'idle' && captureMode === 'video' && (
           <p className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0f121b]/95 px-3 py-1.5 text-xs text-sf-secondary">
             {t('keyboardHint')}
           </p>
@@ -2544,9 +2544,9 @@ export const FloatingToolbar = () => {
                           {countdown}
                         </motion.span>
                       </AnimatePresence>
+                      {/* Not focused: a held Enter that started the countdown would cancel it. */}
                       <Button
                         variant="secondary"
-                        autoFocus
                         onClick={cancelCountdown}
                         className="h-10 rounded-[14px] px-4 text-sm"
                       >

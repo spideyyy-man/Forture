@@ -425,7 +425,7 @@ describe('FloatingToolbar recording widget', () => {
       // Mount-time data can replace the button between finding and clicking it (see clickRecord).
       await waitFor(
         () => {
-          const off = screen.queryByRole('button', { name: 'Camera On' });
+          const off = screen.queryByRole('button', { name: 'Camera' });
           if (off) {
             fireEvent.click(off);
           }

@@ -89,7 +89,9 @@ export const FloatingToolbarMic = ({
                 </div>
               </div>
             ) : (
-              <IconMicrophoneOff size={18} stroke={1.75} />
+              <span className="flex h-[18px] items-center">
+                <IconMicrophoneOff size={18} stroke={1.75} />
+              </span>
             )}
             <span className="text-2xs leading-none font-medium">
               {micEnabled ? t('micOn') : t('micOff')}
