@@ -242,7 +242,8 @@ export const CameraWidget = () => {
             trackCamera('enabled', checked);
           }}
         >
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6">
+          {/* shrink-0: sections that hide their overflow would collapse instead of scrolling. */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 *:shrink-0">
             {/* Layout */}
             <div className="flex flex-col gap-2.5 py-4">
               <span className={WIDGET_SECTION_HEADING_CLASS}>{t('layout')}</span>
