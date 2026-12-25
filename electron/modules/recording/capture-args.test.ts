@@ -252,15 +252,8 @@ describe('buildH264EncodeArgs', () => {
     ]);
   });
 
-  it('falls back to libx264 on Windows', () => {
-    expect(buildH264EncodeArgs('20000k', 'win32')).toEqual([
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-b:v',
-      '20000k',
-    ]);
+  it('uses the encoder built into Windows (LGPL bundle has no x264)', () => {
+    expect(buildH264EncodeArgs('20000k', 'win32')).toEqual(['-c:v', 'h264_mf', '-b:v', '20000k']);
   });
 });
 
