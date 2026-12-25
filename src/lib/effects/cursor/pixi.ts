@@ -480,8 +480,8 @@ export const cursorPixiEffect: PixiEffect<CursorData> = {
       // Detect seek/scrub — snap spring state instead of interpolating.
       const prevT = lastT;
       // A sped-up clip covers more of the recording per frame: that is not a seek.
-      const speed = Math.max(1, activeSegment?.speed ?? 1);
-      const isSeek = prevT >= 0 && Math.abs(t - prevT) > Math.max(0.1, dt * 3 * speed);
+      const playbackRate = Math.max(1, activeSegment?.speed ?? 1);
+      const isSeek = prevT >= 0 && Math.abs(t - prevT) > Math.max(0.1, dt * 3 * playbackRate);
       // The smoothing constants are per frame at 60 fps; this keeps them the same at any rate.
       const perFrame = (alpha: number) => 1 - Math.pow(1 - alpha, dt * 60);
       const smoothAlpha = perFrame(SMOOTH_ALPHA);
