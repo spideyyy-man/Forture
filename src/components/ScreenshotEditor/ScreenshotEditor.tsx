@@ -189,15 +189,23 @@ const editorReducer = (
   action: AnnotationsAction<ScreenshotStyle>,
 ) => annotationsReducer(state, action);
 
+/** The studio can't show anything narrower for its height than this; it would squash it. */
+const MIN_STUDIO_ASPECT = 0.4;
+/** As tall as a scrolling screenshot gets, so its text is never shrunk. */
+const MAX_TALL_DIMENSION = 16_000;
+const isTallCapture = ({ width, height }: ScreenshotCapture) => width / height < MIN_STUDIO_ASPECT;
+
 const initialStyle = (capture: ScreenshotCapture): ScreenshotStyle => {
+  // A long page from a scrolling screenshot starts as it is, to be read.
+  const isTall = isTallCapture(capture);
   const { recordingResult, frame } = useStore.getState();
   return {
     // A preview frame already carries the project's frame; don't wrap it twice.
-    frameEnabled: capture.kind !== 'frame',
-    // Every screenshot starts in the studio, through the macro lens, on its dark studio wall.
-    studio: { ...FLAT_STUDIO, lookId: 'macro', studioWall: true },
+    frameEnabled: capture.kind !== 'frame' && !isTall,
+    // Every other screenshot starts in the studio, through the macro lens, on its dark studio wall.
+    studio: isTall ? FLAT_STUDIO : { ...FLAT_STUDIO, lookId: 'macro', studioWall: true },
     // 16:9 to start: ready for a slide, a post or a page header.
-    aspectRatioId: '16:9',
+    aspectRatioId: isTall ? 'original' : '16:9',
     // The recorder's padding and wallpaper (for when the studio can't start), with square corners.
     background: {
       ...(recordingResult ? frame.background : DEFAULT_BACKGROUND),
@@ -272,9 +280,13 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
   );
   const geometry = useMemo(
     () =>
-      getScreenshotGeometry(capture.width, capture.height, style, undefined, {
-        scaleFactor: capture.scaleFactor ?? 1,
-      }),
+      getScreenshotGeometry(
+        capture.width,
+        capture.height,
+        style,
+        isTallCapture(capture) && !style.frameEnabled ? MAX_TALL_DIMENSION : undefined,
+        { scaleFactor: capture.scaleFactor ?? 1 },
+      ),
     [capture, style],
   );
   // The studio's screen: the screenshot at full size, no frame. Independent of the style, so
