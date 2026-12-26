@@ -233,6 +233,18 @@ describe('ScreenshotEditor', () => {
       expect(screen.getByText('Light')).toBeInTheDocument();
     });
 
+    it('opens a long page flat and at full size, which the studio would squash', async () => {
+      render(
+        <ScreenshotEditor capture={{ ...capture, width: 700, height: 16_000 }} onClose={vi.fn()} />,
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(studio.instances).toHaveLength(0);
+      const canvas = document.querySelector('canvas');
+      expect([canvas?.width, canvas?.height]).toEqual([700, 16_000]);
+    });
+
     it('opens on the dark studio wall, and paints a chosen background behind the screenshot', async () => {
       const user = userEvent.setup();
       const renderer = await opened();
