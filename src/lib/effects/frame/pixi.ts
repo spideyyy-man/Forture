@@ -39,6 +39,7 @@ import {
 } from '../../pixi/textureQuality';
 import type { RenderContext } from '../types';
 import { needsVideoUpload, videoUploadKey } from './videoUpload';
+import { createVideoFilter } from './videoFilter';
 import { RoundedClipFilter } from '../../pixi/edgeSmoothing';
 import { useStore } from '../../../store';
 import {
@@ -533,6 +534,8 @@ export const framePixiEffect: PixiEffect<null> = {
     // snap at fade end where camera fixedPadding ≠ frame.background.padding.
     let lastPanelGeom: FrameGeometry | null = null;
     let screenRectFadeElapsed = 0;
+
+    let appliedLook: string | undefined;
 
     // ── Updater ──────────────────────────────────────────────────────────────
     return (t, dt, renderContext: RenderContext) => {
@@ -1149,6 +1152,10 @@ export const framePixiEffect: PixiEffect<null> = {
       // ── Video sprite: crop + scale to mediaRect ──────────────────────────
       const videoHidden = hiddenLayers.video;
       videoSprite.visible = !videoHidden;
+      if (frame.videoFilter !== appliedLook) {
+        appliedLook = frame.videoFilter;
+        videoSprite.filters = frame.videoFilter ? [createVideoFilter(frame.videoFilter)] : null;
+      }
       if (currentVideoTexture && !videoHidden && videoTextureIsCrop) {
         // The texture is already the crop: fill the media rect with it.
         videoSprite.x = mediaRect.x;

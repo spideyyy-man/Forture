@@ -23,5 +23,7 @@
   "padding": "Relleno",
   "shadow": "Sombra",
   "blur": "Desenfoque",
-  "opacity": "Opacidad"
+  "opacity": "Opacidad",
+  "blurBackground": "Desenfocar el fondo",
+  "blurBackgroundDesc": "Te mantiene nítido y desenfoca lo que hay detrás. Funciona en este ordenador; la primera vez descarga un modelo de 0,5 MB."
 }

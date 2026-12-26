@@ -65,6 +65,7 @@ import {
   type StudioPoint,
 } from 'src/lib/screenshot/studio';
 import { canvasToPng } from 'src/lib/screenshot/png';
+import { resizeCanvas, SCREENSHOT_FILTERS } from 'src/lib/screenshot/enhance';
 import type { WindowBarPage } from 'src/lib/window-bar';
 import {
   WINDOW_BAR_PLACEHOLDER_TEXT,
@@ -243,6 +244,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [wallpapersReady, setWallpapersReady] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [exportScale, setExportScale] = useState(1);
   const [studioFailed, setStudioFailed] = useState(false);
   const [studioReady, setStudioReady] = useState(0);
   // The size of the screen the renderer has (null until it has one): points on it can be placed
@@ -283,8 +285,9 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
       aspectRatioId: 'original',
       background: DEFAULT_BACKGROUND,
       windowBar: style.windowBar,
+      filter: style.filter,
     }),
-    [style.windowBar],
+    [style.windowBar, style.filter],
   );
   const flatGeometry = useMemo(
     () =>
@@ -1096,7 +1099,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
       paintStudioScreen(shapes, null);
       const still = renderer.renderStill(studioSize.width, studioSize.height);
       paintStudioScreen(visibleShapes, selectedId);
-      return canvasToPng(still);
+      return canvasToPng(resizeCanvas(still, exportScale));
     }
     if (style.frameEnabled && style.background.type === 'wallpaper') {
       await Promise.all([preloadWallpapersAsync(), preloadCustomWallpaperAsync()]);
@@ -1117,7 +1120,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
       shapes,
       windowBarPage: capturePage(capture),
     });
-    return canvasToPng(canvas);
+    return canvasToPng(resizeCanvas(canvas, exportScale));
   };
 
   const exportProps = () => ({
@@ -1384,7 +1387,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-sf-bg font-sans text-sf-primary">
-      <header className="flex flex-none items-center gap-3 border-b border-sf-border px-3 py-2">
+      <header className="flex flex-none flex-wrap items-center gap-3 border-b border-sf-border px-3 py-2">
         <Button
           variant="ghost"
           size="icon"
@@ -1478,6 +1481,29 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
             </TopBarButton>
           </TopBarGroup>
         </div>
+
+        <select
+          aria-label={t('filter')}
+          className="h-7 rounded-md border border-sf-border bg-sf-panel px-1 text-xs text-sf-primary"
+          value={style.filter ?? 'none'}
+          onChange={(e) => setStyle({ ...style, filter: e.target.value })}
+        >
+          {SCREENSHOT_FILTERS.map(([label, value]) => (
+            <option key={label} value={value}>
+              {t(label)}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t('exportSize')}
+          className="h-7 rounded-md border border-sf-border bg-sf-panel px-1 text-xs text-sf-primary"
+          value={exportScale}
+          onChange={(e) => setExportScale(Number(e.target.value))}
+        >
+          <option value={1}>1×</option>
+          <option value={2}>{t('upscale', { factor: 2 })}</option>
+          <option value={4}>{t('upscale', { factor: 4 })}</option>
+        </select>
 
         <Button variant="secondary" size="sm" disabled={!canExport} onClick={handleCopy}>
           <IconCopy size={14} />

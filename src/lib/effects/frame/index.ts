@@ -55,7 +55,12 @@ export interface FrameSettings {
    * so it lives with the project, not in style presets.
    */
   recordedBar?: RecordedBarSettings;
+  /** Colour look applied to the recording itself. Absent means none. */
+  videoFilter?: VideoFilter;
 }
+
+export const VIDEO_FILTERS = ['grayscale', 'sepia', 'vivid', 'bright', 'contrast'] as const;
+export type VideoFilter = (typeof VIDEO_FILTERS)[number];
 
 export interface RecordedBarSettings extends RecordedBarCrop {
   /**

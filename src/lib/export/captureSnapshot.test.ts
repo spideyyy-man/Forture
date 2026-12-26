@@ -62,6 +62,7 @@ describe('createCaptureStoreSnapshot', () => {
       cursorColor: '#16A34A',
       cursorLabel: 'Sam',
       maskClips: [],
+      drawStrokes: [],
       motionClips: [] as MotionClip[],
     };
 

@@ -34,5 +34,7 @@
   "directorInfo": "Forture Director ist unsere Cloud-App. Sie hostet deine Freigabelinks und das Brand-Kit deines Workspace und kann Produktdemos für dich aufnehmen. Deine Projekte bleiben auf diesem Computer.",
   "directorInfoLabel": "Was ist Forture Director?",
   "errorTitle": "Etwas ist schiefgelaufen.",
-  "reload": "Neu laden"
+  "reload": "Neu laden",
+  "enhanceChanged": "Die Aufnahme wurde währenddessen geändert. Versuche es noch einmal.",
+  "enhanceFailed": "Das hat nicht geklappt. Deine Aufnahme ist unverändert."
 }

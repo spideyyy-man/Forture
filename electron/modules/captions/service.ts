@@ -125,3 +125,47 @@ export async function transcribeAudio(
     });
   });
 }
+
+const SUBJECT_TIMEOUT_MS = 90_000;
+
+/**
+ * Horizontal centre (0–1) of the main person at the given source times, or null when nobody is
+ * found. Runs on this computer; the first use downloads a 7 MB model.
+ */
+export async function findSubject(
+  videoPath: string,
+  times: number[],
+  width: number,
+  height: number,
+): Promise<number | null> {
+  const ffmpegPath = await getFFmpegPath();
+  return new Promise<number | null>((resolve, reject) => {
+    const worker = utilityProcess.fork(path.join(__dirname, 'transcribe-worker.js'), [], {
+      stdio: 'inherit',
+      env: { ...process.env, OMP_NUM_THREADS: '1' },
+    });
+    const timer = setTimeout(() => {
+      reject(new Error('Finding the speaker took too long'));
+      worker.kill();
+    }, SUBJECT_TIMEOUT_MS);
+    worker.on('message', (data: { type: string; center?: number | null; message?: string }) => {
+      if (data.type === 'subject') {
+        resolve(data.center ?? null);
+      } else if (data.type === 'error') {
+        reject(new Error(data.message ?? 'Could not look for the speaker'));
+      }
+    });
+    worker.on('exit', () => {
+      clearTimeout(timer);
+      reject(new Error('The speaker search stopped early'));
+    });
+    worker.postMessage({
+      videoPath,
+      times: times.filter((time) => Number.isFinite(time) && time >= 0).slice(0, 8),
+      width,
+      height,
+      modelCacheDir: getModelCacheDir(),
+      ffmpegPath,
+    });
+  });
+}

@@ -85,7 +85,7 @@ describe('area selector', () => {
       y: 20,
       width: 300,
       height: 200,
-      display: { id: external.id, width: 1920, height: 1080 },
+      display: { id: external.id, ...external.bounds },
     });
   });
 

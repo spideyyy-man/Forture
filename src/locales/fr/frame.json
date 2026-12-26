@@ -58,5 +58,12 @@
     "failed": "Impossible de lire l'enregistrement pour y chercher une barre. Ajustez le recadrage pour la retirer à la main.",
     "manual": "Recadrage des {{rows}} premières lignes.",
     "off": "La barre enregistrée est conservée."
-  }
+  },
+  "videoFilter": "Filtre vidéo",
+  "filterNone": "Aucun",
+  "filter_grayscale": "Noir et blanc",
+  "filter_sepia": "Sépia",
+  "filter_vivid": "Éclatant",
+  "filter_bright": "Plus lumineux",
+  "filter_contrast": "Contraste élevé"
 }

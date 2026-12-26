@@ -58,5 +58,12 @@
     "failed": "Die Aufnahme konnte nicht nach einer Leiste durchsucht werden. Passe den Zuschnitt an, um sie von Hand abzuschneiden.",
     "manual": "Die oberen {{rows}} Zeilen werden abgeschnitten.",
     "off": "Die aufgenommene Leiste bleibt erhalten."
-  }
+  },
+  "videoFilter": "Videofilter",
+  "filterNone": "Keiner",
+  "filter_grayscale": "Schwarzweiß",
+  "filter_sepia": "Sepia",
+  "filter_vivid": "Lebhaft",
+  "filter_bright": "Heller",
+  "filter_contrast": "Hoher Kontrast"
 }

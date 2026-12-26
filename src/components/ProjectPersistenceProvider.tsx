@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
+import i18n from 'src/i18n';
 import { captureProjectThumbnail } from 'src/lib/utils';
 import { capturePreviewThumbnailCanvas } from 'src/lib/pixi/previewThumbnail';
 import { getStrictContext } from 'src/lib/get-strict-context';
@@ -72,6 +73,7 @@ function buildProjectFromState(
     textClips: snapshot.textClips,
     musicClips: snapshot.musicClips,
     maskClips: snapshot.maskClips,
+    drawStrokes: snapshot.drawStrokes,
     motionClips: snapshot.motionClips,
     motionVersion: MOTION_VERSION,
     savedAt: new Date().toISOString(),
@@ -114,6 +116,8 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
   const saveTimerRef = React.useRef<number | null>(null);
   const saveStatusTimerRef = React.useRef<number | null>(null);
   const inFlightSaveRef = React.useRef<Promise<boolean> | null>(null);
+  /** The editVersion the save in flight covers. */
+  const savingEditVersionRef = React.useRef(0);
   const sessionRef = React.useRef(0);
 
   // O(1) unsaved-change detection via editVersion counter — avoids the previous
@@ -153,6 +157,7 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
     // the user makes more edits while the async save is in flight, those will
     // have a higher version and hasUnsavedChanges will correctly stay true.
     const editVersionAtSave = useStore.getState().editVersion;
+    savingEditVersionRef.current = editVersionAtSave;
 
     const sessionAtStart = sessionRef.current;
     clearSaveStatusTimer();
@@ -230,7 +235,11 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
     }
 
     if (inFlightSaveRef.current) {
-      return inFlightSaveRef.current;
+      const saved = await inFlightSaveRef.current;
+      // Edits made while it was saving are not in that save.
+      return saved && useStore.getState().editVersion !== savingEditVersionRef.current
+        ? queueSave()
+        : saved;
     }
 
     if (!hasUnsavedChanges) {
@@ -239,6 +248,34 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
 
     return queueSave();
   }, [clearPendingTimer, hasUnsavedChanges, isTitleRequired, queueSave]);
+
+  React.useEffect(
+    () =>
+      window.forture.onFlushBeforeQuit?.((forNewRecording) => {
+        const save = () => {
+          if (!forNewRecording) {
+            return flushPendingSave();
+          }
+          // A "record more" the user backed out of must not join the next recording to this one.
+          useStore.getState().setIsAppendMode(false);
+          useStore.getState().setAppendStartTime(null);
+          if (!isTitleRequired) {
+            return flushPendingSave();
+          }
+          const when = new Date().toLocaleString(i18n.language, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          });
+          setRecordingName(`${i18n.t('toolbar:untitledRecording')} ${when}`);
+          return queueSave();
+        };
+        void Promise.resolve()
+          .then(save)
+          .catch(() => false)
+          .then((saved) => window.forture.reportFlushed(saved));
+      }),
+    [flushPendingSave, isTitleRequired, queueSave, setRecordingName],
+  );
 
   const discardPendingSave = React.useCallback(() => {
     sessionRef.current += 1;

@@ -53,6 +53,7 @@ import {
   WIDGET_PANEL_HEADER_CLASS,
   WIDGET_SECTION_HEADING_CLASS,
 } from 'src/components/layout';
+import { overlayFonts } from 'src/lib/overlayFonts';
 import { cn, formatTime } from 'src/lib/utils';
 import { WidgetEnabledGate } from '../WidgetEnabledGate';
 import type { CaptionPosition, CaptionSegment, CaptionWord, WhisperModel } from 'src/types/index';
@@ -63,21 +64,6 @@ const WHISPER_MODELS: { value: WhisperModel; label: string; sizeMb: number; qual
   { value: 'small', label: 'Small', sizeMb: 244, quality: 'Accurate' },
   { value: 'medium', label: 'Medium', sizeMb: 769, quality: 'Precise' },
 ];
-
-const CURATED_FONTS = [
-  'system-ui',
-  'Helvetica Neue',
-  'Instrument Sans',
-  'Inter',
-  'Geist',
-  'Georgia',
-  'Playfair Display',
-  'JetBrains Mono',
-  'Impact',
-  'Arial Black',
-  'Trebuchet MS',
-  'Courier New',
-] as const;
 
 const DEFAULT_CAPTION_APPEARANCE = {
   fontFamily: 'system-ui',
@@ -373,32 +359,24 @@ const CaptionSegmentCard = ({
 
 export const CaptionWidget = () => {
   const { t } = useTranslation('captions');
-  const {
-    recordingResult,
-    captions,
-    setCaptions,
-    commitEdit,
-    activeSegmentId,
-    requestSeekTo,
-    currentProjectId,
-  } = useStore(
-    useShallow((state) => ({
-      recordingResult: state.recordingResult,
-      captions: state.captions,
-      setCaptions: state.setCaptions,
-      commitEdit: state.commitEdit,
-      // Only the segment under the playhead, not the time itself: playback
-      // updates currentTime every frame, the list only changes with this.
-      activeSegmentId:
-        state.captions.segments.find((s) => {
-          const time =
-            mapTimelineTimeToSource(state.mediaSegments, state.currentTime) ?? state.currentTime;
-          return time >= s.start && time <= s.end;
-        })?.id ?? null,
-      requestSeekTo: state.requestSeekTo,
-      currentProjectId: state.currentProjectId,
-    })),
-  );
+  const { recordingResult, captions, setCaptions, commitEdit, activeSegmentId, requestSeekTo } =
+    useStore(
+      useShallow((state) => ({
+        recordingResult: state.recordingResult,
+        captions: state.captions,
+        setCaptions: state.setCaptions,
+        commitEdit: state.commitEdit,
+        // Only the segment under the playhead, not the time itself: playback
+        // updates currentTime every frame, the list only changes with this.
+        activeSegmentId:
+          state.captions.segments.find((s) => {
+            const time =
+              mapTimelineTimeToSource(state.mediaSegments, state.currentTime) ?? state.currentTime;
+            return time >= s.start && time <= s.end;
+          })?.id ?? null,
+        requestSeekTo: state.requestSeekTo,
+      })),
+    );
 
   // Always read segments from the live store so that appearance-only updates
   // (font, color, etc.) never overwrite caption edits committed via commitEdit
@@ -454,7 +432,7 @@ export const CaptionWidget = () => {
     setIsTranscribing(false);
     setTranscribeStage(null);
     setCanShowDownload(false);
-  }, [currentProjectId]);
+  }, [recordingResult?.filePath]);
 
   useEffect(() => {
     const unsub = window.forture.onTranscribeProgress(({ stage, progress }) => {
@@ -491,9 +469,16 @@ export const CaptionWidget = () => {
         start: item.start + voice.offsetSeconds,
         end: item.end + voice.offsetSeconds,
       });
+      // Another project was opened meanwhile: these words are not its own.
+      if (useStore.getState().recordingResult?.filePath !== recordingResult.filePath) {
+        return;
+      }
       const segments = heard.map((s) => ({ ...shift(s), words: s.words.map(shift) }));
       const speech = segments.flatMap((s) => s.words.map(({ start, end }) => ({ start, end })));
-      setCaptions({ ...liveCaption(), segments, speech, model: selectedModel });
+      // One undo step, so hand edits to an earlier transcript can be brought back.
+      commitEdit('Transcribe', () => ({
+        captions: { ...liveCaption(), segments, speech, model: selectedModel },
+      }));
       trackEvent('captions_transcribed', {
         model: selectedModel,
         segment_count: segments.length,
@@ -714,7 +699,7 @@ export const CaptionWidget = () => {
               <button
                 type="button"
                 onClick={handleCancel}
-                className="text-xs text-sf-muted/40 transition-colors hover:text-sf-muted"
+                className="text-xs text-sf-muted transition-colors hover:text-sf-muted"
               >
                 {t('cancel')}
               </button>
@@ -816,7 +801,7 @@ export const CaptionWidget = () => {
                             <span className="text-sm text-sf-primary">{captions.fontFamily}</span>
                           </SelectTrigger>
                           <SelectContent>
-                            {CURATED_FONTS.map((f) => (
+                            {overlayFonts(captions.fontFamily).map((f) => (
                               <SelectItem key={f} value={f}>
                                 {f}
                               </SelectItem>
@@ -859,6 +844,16 @@ export const CaptionWidget = () => {
                             <IconTextItalic size={14} />
                           </ToggleGroupItem>
                         </ToggleGroup>
+                        <label className="flex items-center gap-2 text-xs text-sf-primary">
+                          <input
+                            type="checkbox"
+                            checked={captions.kinetic ?? false}
+                            onChange={(e) =>
+                              setCaptions({ ...liveCaption(), kinetic: e.target.checked })
+                            }
+                          />
+                          {t('kinetic')}
+                        </label>
                       </div>
 
                       {/* Text color */}
@@ -1011,7 +1006,7 @@ export const CaptionWidget = () => {
                                   onClick={() =>
                                     setCaptions({ ...liveCaption(), ...DEFAULT_CAPTION_APPEARANCE })
                                   }
-                                  className="cursor-pointer text-xs text-sf-muted transition-colors hover:text-sf-primary disabled:cursor-default disabled:text-sf-muted/30 disabled:hover:text-sf-muted/30"
+                                  className="cursor-pointer text-xs text-sf-muted transition-colors hover:text-sf-primary disabled:cursor-default disabled:text-sf-muted disabled:hover:text-sf-muted"
                                 >
                                   {t('reset')}
                                 </button>

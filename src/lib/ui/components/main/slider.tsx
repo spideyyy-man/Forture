@@ -153,7 +153,7 @@ const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, S
               ? 'h-6 w-1.5 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.4)]'
               : isHovered
                 ? 'h-[22px] w-[2px] bg-white/65'
-                : 'h-2 w-[2px] opacity-0',
+                : 'h-2 w-[2px] opacity-0 focus-visible:h-[22px] focus-visible:w-1 focus-visible:bg-white focus-visible:opacity-100',
           )}
         />
       </SliderPrimitive.Root>

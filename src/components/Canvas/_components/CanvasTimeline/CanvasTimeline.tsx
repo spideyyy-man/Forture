@@ -129,6 +129,7 @@ const AUDIO_ACTION_SUFFIX = '-audio';
 const SYSTEM_AUDIO_ACTION_SUFFIX = '-system-audio';
 const MICROPHONE_ACTION_SUFFIX = '-microphone-audio';
 const PREVIEW_MIN_H = 220;
+const SELECTION_BAR_H = 44;
 const TIMELINE_START_LEFT = 20;
 const PLAYHEAD_SCROLL_PADDING_MIN_PX = 72;
 const PLAYHEAD_SCROLL_PADDING_MAX_PX = 160;
@@ -351,7 +352,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       return TL_H_DEFAULT;
     }
 
-    const byAvailableSpace = availableHeight - PREVIEW_MIN_H;
+    const byAvailableSpace = availableHeight - PREVIEW_MIN_H - SELECTION_BAR_H;
     return Math.min(TL_H_MAX, Math.max(TL_H_MIN, byAvailableSpace));
   }, [availableHeight]);
   const { height: tlHeight, onMouseDown: handleResizeMouseDown } = useResizable({
@@ -765,7 +766,7 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
             x: 0.3,
             y: 0.4,
             width: 0.4,
-            fontFamily: 'Instrument Sans',
+            fontFamily: 'system-ui',
             fontSize: 48,
             bold: false,
             italic: false,

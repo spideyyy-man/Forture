@@ -54,5 +54,14 @@
   "softerShadows": "Sombras mais suaves",
   "crisperShadows": "Sombras mais nítidas",
   "readoutBlur": "Desfoque {{value}}%",
-  "readoutSoftness": "Luz suave {{value}}%"
+  "readoutSoftness": "Luz suave {{value}}%",
+  "filter": "Filtro",
+  "exportSize": "Tamanho da exportação",
+  "upscale": "Ampliar {{factor}}×",
+  "filterNone": "Sem filtro",
+  "filterGrayscale": "Preto e branco",
+  "filterSepia": "Sépia",
+  "filterVivid": "Vívido",
+  "filterBright": "Mais claro",
+  "filterContrast": "Alto contraste"
 }

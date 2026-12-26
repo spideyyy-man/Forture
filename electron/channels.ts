@@ -122,6 +122,15 @@ export const CH = {
     CANCEL: 'captions:cancel',
     MODEL_STATUS: 'captions:model-status',
     EXPORT_SRT: 'captions:export-srt',
+    FIND_SUBJECT: 'captions:find-subject',
+  },
+  enhance: {
+    CLEAN_VOICE: 'enhance:clean-voice',
+    BLUR_CAMERA: 'enhance:blur-camera',
+    FIND_PRIVATE_TEXT: 'enhance:find-private-text',
+    CANCEL: 'enhance:cancel',
+    // Main → renderer: how far the running job is, 0–1
+    PROGRESS: 'enhance:progress',
   },
   teleprompter: {
     TOGGLE: 'teleprompter:toggle',
@@ -189,9 +198,17 @@ export const CH = {
     PICK_FILE: 'music:pick-file',
     SAVE: 'music:save',
   },
+  agent: {
+    STATUS: 'agent:status',
+    SET_KEY: 'agent:set-key',
+    ANALYZE: 'agent:analyze',
+  },
   import: {
     PICK: 'import:pick',
     PICK_FOR_INSERT: 'import:pick-for-insert',
+    YOUTUBE: 'import:youtube',
+    YOUTUBE_PROGRESS: 'import:youtube-progress',
+    YOUTUBE_CANCEL: 'import:youtube-cancel',
     TRIGGER: 'import:trigger',
   },
   cameraPreview: {
@@ -237,6 +254,8 @@ export const CH = {
   app: {
     SAVE_SCREENSHOT: 'app:save-screenshot',
     QUIT: 'app:quit',
+    FLUSH_BEFORE_QUIT: 'app:flush-before-quit',
+    FLUSHED: 'app:flushed',
     MINIMIZE_TO_DOCK: 'app:minimize-to-dock',
     SHOW_MAIN: 'app:show-main',
     SHOW_TOOLBAR: 'app:show-toolbar',

@@ -257,6 +257,19 @@ export function onRecordingSourceLost(listener: RecordingSourceLostListener): ()
   };
 }
 
+/** A capture process that exits while still in use would otherwise go unnoticed until Stop. */
+function watchCaptureProcess(proc: ChildProcess, isStillInUse: () => boolean): void {
+  proc.once('close', (code, signal) => {
+    if (!isStillInUse()) {
+      return;
+    }
+    log.error('[recording] capture stopped by itself', { code, signal });
+    for (const listener of recordingSourceLostListeners) {
+      listener({ reason: 'capture-stopped' });
+    }
+  });
+}
+
 /**
  * Watches display changes for the length of a recording. `capturedDisplayId`
  * is null for window recordings: the OS moves a window off a removed display,
@@ -522,14 +535,7 @@ function buildCaptureArgs(
       `${width}x${height}`,
       '-i',
       'desktop',
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-tune',
-      'zerolatency',
-      '-crf',
-      '14',
+      ...buildH264EncodeArgs(formatFFmpegBitrate(computeFallbackCaptureBitrate(display, 60))),
       '-y',
       outPath,
     ];
@@ -1182,7 +1188,20 @@ async function startNativeCapture(
     }
   });
 
-  await waitForNativeHelperReady(captureProc);
+  const helper = captureProc;
+  try {
+    await waitForNativeHelperReady(helper);
+  } catch (error) {
+    // Otherwise the app counts as recording for good, and the shortcut stays dead.
+    if (captureProc === helper) {
+      captureProc = null;
+      captureOutputPath = null;
+      emitRecordingActivityChanged();
+    }
+    helper.kill();
+    throw error;
+  }
+  watchCaptureProcess(helper, () => captureProc === helper);
 }
 
 function waitForNativeHelperReady(proc: ChildProcess): Promise<void> {
@@ -1651,7 +1670,10 @@ export async function concatRecordings(
   const firstWidth = firstInfo.width ?? 1280;
   const firstHeight = firstInfo.height ?? 800;
   const fit = fitH264FrameSize(firstWidth, firstHeight);
-  const { width: w, height: h } = fit;
+  // yuv420p needs even sides; an imported 853x480 file passes the size limits but not this.
+  const w = fit.width - (fit.width % 2);
+  const h = fit.height - (fit.height % 2);
+  const needsScale = fit.scaled || w !== firstWidth || h !== firstHeight;
   const scaleFilter = buildAppendClipFilter({ width: w, height: h });
   // The target is in the first clip's pixels; follow it when the join is scaled.
   const requestedTarget = toPixelBounds(options.target);
@@ -1688,7 +1710,7 @@ export async function concatRecordings(
   };
 
   const filterParts = [
-    fit.scaled ? `[0:v]${scaleFilter}[v0]` : `[0:v]format=yuv420p,setsar=1[v0]`,
+    needsScale ? `[0:v]${scaleFilter}[v0]` : `[0:v]format=yuv420p,setsar=1[v0]`,
     `[1:v]${secondFilter}[v1]`,
   ];
 
@@ -2829,6 +2851,7 @@ async function startFFmpegSegment(outPath: string): Promise<void> {
     emitRecordingActivityChanged();
     throw error;
   }
+  watchCaptureProcess(proc, () => ffmpegProc === proc);
   ffmpegSegmentStartedAt = Date.now();
 }
 

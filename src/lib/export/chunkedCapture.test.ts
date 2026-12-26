@@ -43,6 +43,7 @@ function params(overrides: {
       cursorIdleHideSeconds: 3,
       cameraClips: overrides.cameraClips ?? [],
       maskClips: [],
+      drawStrokes: [],
       motionClips: overrides.motionClips ?? [],
     } as unknown as CaptureWindowParams['storeSnapshot'],
     duration: DURATION,

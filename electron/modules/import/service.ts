@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { RecordingResult } from '../../../src/types/index';
-import { probeExportSource } from '../export/service';
+import { isTruncatedMedia, probeExportSource } from '../export/service';
 
 const IMPORTS_DIR = () => path.join(app.getPath('userData'), 'imports');
 
@@ -41,8 +41,13 @@ export async function importVideoFromPath(sourcePath: string): Promise<Recording
     throw new Error('Could not determine video duration from file');
   }
 
-  const width = info.width ?? 1920;
-  const height = info.height ?? 1080;
+  if (!info.width || !info.height) {
+    throw new Error('This file has no video in it');
+  }
+  if (await isTruncatedMedia(sourcePath)) {
+    throw new Error('This video is damaged or was not fully downloaded');
+  }
+  const { width, height } = info;
 
   const importsDir = await ensureImportsDir();
   const ext = path.extname(sourcePath).toLowerCase() || '.mp4';
@@ -56,7 +61,7 @@ export async function importVideoFromPath(sourcePath: string): Promise<Recording
     duration: info.duration,
     startTime: Date.now(),
     recordingArea: { x: 0, y: 0, width, height },
-    hasEmbeddedAudio: true,
+    hasEmbeddedAudio: info.hasAudio !== false,
     isImported: true,
   };
 }

@@ -252,15 +252,8 @@ describe('buildH264EncodeArgs', () => {
     ]);
   });
 
-  it('falls back to libx264 on Windows', () => {
-    expect(buildH264EncodeArgs('20000k', 'win32')).toEqual([
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-b:v',
-      '20000k',
-    ]);
+  it('uses the encoder built into Windows (LGPL bundle has no x264)', () => {
+    expect(buildH264EncodeArgs('20000k', 'win32')).toEqual(['-c:v', 'h264_mf', '-b:v', '20000k']);
   });
 });
 
@@ -627,6 +620,60 @@ describe('buildNativeCaptureArgs', () => {
       'Forture Toolbar',
     ]);
     expect(dipToScreenRect).not.toHaveBeenCalled();
+  });
+
+  it('converts display-local exclusion regions to absolute physical pixels on Windows', () => {
+    const convert = vi.fn((rect: { x: number; y: number; width: number; height: number }) => ({
+      x: rect.x * 1.5,
+      y: rect.y * 1.5,
+      width: rect.width * 1.5,
+      height: rect.height * 1.5,
+    }));
+    const args = buildNativeCaptureArgs({
+      platform: 'win32',
+      outPath: 'out.mp4',
+      display: main,
+      displayIndex: 0,
+      displayId: 1,
+      windowId: null,
+      excludeRegions: [{ x: 100, y: 80, width: 200, height: 120 }],
+      dipToScreenRect: convert,
+    });
+    expect(args.slice(-2)).toEqual(['--exclude-region', '150,120,300,180']);
+    expect(convert).toHaveBeenCalledWith({ x: 100, y: 80, width: 200, height: 120 });
+  });
+
+  it('rejects invalid exclusion regions rather than silently dropping privacy masks', () => {
+    expect(() =>
+      buildNativeCaptureArgs({
+        platform: 'win32',
+        outPath: 'out.mp4',
+        display: main,
+        displayIndex: 0,
+        displayId: 1,
+        windowId: null,
+        excludeRegions: [{ x: 0, y: 0, width: 0, height: 50 }],
+        dipToScreenRect,
+      }),
+    ).toThrow(/excludeRegions/);
+  });
+
+  it.each([
+    ['win32' as const, 42],
+    ['darwin' as const, null],
+  ])('refuses exclusion regions it cannot mask (%s, window %s)', (platform, windowId) => {
+    expect(() =>
+      buildNativeCaptureArgs({
+        platform,
+        outPath: 'out.mp4',
+        display: main,
+        displayIndex: 0,
+        displayId: 1,
+        windowId,
+        excludeRegions: [{ x: 0, y: 0, width: 50, height: 50 }],
+        dipToScreenRect,
+      }),
+    ).toThrow(/excludeRegions/);
   });
 
   it('passes multiple distinct exclusion titles for display capture', () => {

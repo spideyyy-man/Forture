@@ -145,17 +145,14 @@ export function buildSegmentConcatArgs(listPath: string, outPath: string): strin
 
 /**
  * H.264 encoder args for post-processing (crop/concat/reencode/transcode).
- * macOS uses VideoToolbox; Linux uses libopenh264 (the bundled FFmpeg is an
- * LGPL build without x264); elsewhere fall back to libx264.
+ * macOS uses VideoToolbox, Windows its own Media Foundation encoder and Linux
+ * libopenh264: the bundled FFmpegs are LGPL builds without x264.
  */
 export function buildH264EncodeArgs(bitrate: string, platform = process.platform): string[] {
   if (platform === 'darwin') {
     return ['-c:v', 'h264_videotoolbox', '-b:v', bitrate];
   }
-  if (platform === 'linux') {
-    return ['-c:v', 'libopenh264', '-b:v', bitrate];
-  }
-  return ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', bitrate];
+  return ['-c:v', platform === 'win32' ? 'h264_mf' : 'libopenh264', '-b:v', bitrate];
 }
 
 // H.264 level 5.2: 36,864 macroblocks a frame (4096x2304), and VideoToolbox
@@ -363,11 +360,17 @@ export function buildNativeCaptureArgs(options: {
   windowId: number | null;
   excludeWindowTitle?: string | null;
   excludeWindowTitles?: string[];
+  /** Display-local logical-pixel rectangles to black out before persistence (Windows native path). */
+  excludeRegions?: CaptureBounds[];
   /** Electron's screen.dipToScreenRect, needed on Windows. */
   dipToScreenRect?: (rect: CaptureBounds) => CaptureBounds;
 }): string[] {
   const { platform, outPath, display, displayIndex, displayId, windowId } = options;
   const args = ['--output', outPath, '--fps', '60'];
+
+  if (options.excludeRegions?.length && (platform !== 'win32' || windowId !== null)) {
+    throw new Error('excludeRegions is only supported for Windows display capture');
+  }
 
   if (windowId !== null) {
     args.push('--window-id', String(windowId));
@@ -383,6 +386,38 @@ export function buildNativeCaptureArgs(options: {
       const physical = options.dipToScreenRect(display.bounds);
       const parts = [physical.x, physical.y, physical.width, physical.height].map(Math.round);
       args.push('--display-bounds', parts.join(','));
+      for (const region of options.excludeRegions ?? []) {
+        if (
+          ![region.x, region.y, region.width, region.height].every(Number.isFinite) ||
+          region.x < 0 ||
+          region.y < 0 ||
+          region.width <= 0 ||
+          region.height <= 0 ||
+          region.x + region.width > display.bounds.width ||
+          region.y + region.height > display.bounds.height
+        ) {
+          throw new Error(
+            'excludeRegions must be finite, positive rectangles inside the selected display',
+          );
+        }
+        const absoluteDip = {
+          x: display.bounds.x + region.x,
+          y: display.bounds.y + region.y,
+          width: region.width,
+          height: region.height,
+        };
+        const physicalRegion = options.dipToScreenRect(absoluteDip);
+        const regionParts = [
+          physicalRegion.x,
+          physicalRegion.y,
+          physicalRegion.width,
+          physicalRegion.height,
+        ].map(Math.round);
+        if (regionParts[2] <= 0 || regionParts[3] <= 0) {
+          throw new Error('excludeRegions must convert to positive physical rectangles');
+        }
+        args.push('--exclude-region', regionParts.join(','));
+      }
     }
   }
 

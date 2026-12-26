@@ -5,6 +5,7 @@ import { app } from 'electron';
 import type { OnboardingRecord } from '../../../src/lib/onboarding/decision';
 import { setTelemetryEnabled } from '../../lib/telemetry';
 import { refreshFeatureFlags } from '../features/service';
+import { writeFileAtomic } from '../../lib/write-atomic';
 
 export interface AppSettings {
   profile: { name: string; email: string };
@@ -140,7 +141,7 @@ async function writeSettings(patch: Partial<AppSettings>): Promise<AppSettings> 
       earlyUpdates: isBoolean(patch.earlyUpdates) ? patch.earlyUpdates : current.earlyUpdates,
     },
   );
-  await fs.writeFile(settingsPath(), JSON.stringify(next), 'utf8');
+  await writeFileAtomic(settingsPath(), JSON.stringify(next));
   if (isBoolean(patch.telemetryEnabled)) {
     setTelemetryEnabled(next.telemetryEnabled);
     refreshFeatureFlags();

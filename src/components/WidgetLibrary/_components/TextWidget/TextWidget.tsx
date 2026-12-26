@@ -37,22 +37,8 @@ import {
   WIDGET_PANEL_HEADER_CLASS,
   WIDGET_SECTION_HEADING_CLASS,
 } from 'src/components/layout';
+import { overlayFonts } from 'src/lib/overlayFonts';
 import { cn, formatTime } from 'src/lib/utils';
-
-const CURATED_FONTS = [
-  'SF Pro Display',
-  'Helvetica Neue',
-  'Instrument Sans',
-  'Inter',
-  'Geist',
-  'Georgia',
-  'Playfair Display',
-  'JetBrains Mono',
-  'Impact',
-  'Arial Black',
-  'Trebuchet MS',
-  'Courier New',
-] as const;
 
 const ANIMATION_OPTIONS = [
   { value: 'none', label: 'None' },
@@ -71,7 +57,7 @@ function defaultTextClip(id: string, start: number): TextClip {
     y: 0.4,
     width: 0.4,
     height: 0.1,
-    fontFamily: 'Instrument Sans',
+    fontFamily: 'system-ui',
     fontSize: 48,
     bold: false,
     italic: false,
@@ -237,7 +223,7 @@ const TextClipCard = ({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CURATED_FONTS.map((f) => (
+                    {overlayFonts(clip.fontFamily).map((f) => (
                       <SelectItem key={f} value={f}>
                         {f}
                       </SelectItem>

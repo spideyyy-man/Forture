@@ -7,6 +7,7 @@ import { keyboardPixiEffect } from '../effects/keyboard/pixi';
 import { captionsPixiEffect } from '../effects/captions/pixi';
 import { textPixiEffect } from '../effects/text/pixi';
 import { maskPixiEffect } from '../effects/mask/pixi';
+import { drawPixiEffect } from '../effects/draw/pixi';
 import { motionPixiEffect } from '../effects/motion/pixi';
 
 /**
@@ -29,5 +30,6 @@ export const pixiEffectRegistry: PixiEffect<unknown>[] = [
   keyboardPixiEffect as PixiEffect<unknown>,
   captionsPixiEffect as PixiEffect<unknown>,
   textPixiEffect as PixiEffect<unknown>,
+  drawPixiEffect as PixiEffect<unknown>,
   motionPixiEffect as PixiEffect<unknown>,
 ];

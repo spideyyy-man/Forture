@@ -39,16 +39,14 @@ function getFallbackExtension(kind: ManagedAssetKind): string {
 async function removeManagedAssetVariants(
   projectId: string,
   kind: ManagedAssetKind,
-  keepPath?: string,
 ): Promise<void> {
   const dir = projectAssetsDir();
   const stem = getManagedAssetStem(projectId, kind);
-  const keepName = keepPath ? path.basename(keepPath) : null;
   const files = await fs.readdir(dir).catch(() => []);
 
   await Promise.all(
     files
-      .filter((name) => name.startsWith(`${stem}.`) && name !== keepName)
+      .filter((name) => name.startsWith(`${stem}.`))
       .map((name) => fs.unlink(path.join(dir, name)).catch(() => undefined)),
   );
 }
@@ -72,12 +70,25 @@ async function persistProjectAsset(
   );
 
   if (path.resolve(sourcePath) === path.resolve(destinationPath)) {
-    await removeManagedAssetVariants(projectId, kind, destinationPath);
     return destinationPath;
   }
 
-  await removeManagedAssetVariants(projectId, kind, destinationPath);
-  await fs.copyFile(sourcePath, destinationPath);
+  // Autosave runs this often: skip an unchanged file, and never write over the good copy in
+  // place, so a full disk or a quit mid-copy leaves the previous one intact.
+  const [source, saved] = await Promise.all([
+    fs.stat(sourcePath).catch((): null => null),
+    fs.stat(destinationPath).catch((): null => null),
+  ]);
+  if (!source || !saved || source.size !== saved.size || source.mtimeMs > saved.mtimeMs) {
+    const partial = `${destinationPath}.tmp`;
+    try {
+      await fs.copyFile(sourcePath, partial);
+      await fs.rename(partial, destinationPath);
+    } finally {
+      await fs.rm(partial, { force: true }).catch((): void => undefined);
+    }
+  }
+  // Older copies with another extension stay: undo can bring them back. deleteProject reclaims them.
   return destinationPath;
 }
 
@@ -117,6 +128,20 @@ export async function saveProject(project: SavedProject): Promise<SavedProject> 
 
   await initializeLibrary();
 
+  // The untouched files behind a cleaned voice or a blurred camera, first and under the names
+  // they had before: the processed copies have another extension.
+  const { originalMicrophonePath, originalAudioPath, originalCameraPath } = normalized.result;
+  const originals = {
+    originalMicrophonePath: await persistProjectAsset(
+      normalized.id,
+      'microphone',
+      originalMicrophonePath,
+    ),
+    originalAudioPath:
+      originalAudioPath && (await persistProjectAsset(normalized.id, 'audio', originalAudioPath)),
+    originalCameraPath: await persistProjectAsset(normalized.id, 'camera', originalCameraPath),
+  };
+
   const [
     filePathPersisted,
     audioPathPersisted,
@@ -140,6 +165,7 @@ export async function saveProject(project: SavedProject): Promise<SavedProject> 
       systemAudioPath: systemAudioPathPersisted,
       microphonePath: microphonePathPersisted,
       cameraPath: cameraPathPersisted,
+      ...originals,
     },
   });
 

@@ -95,7 +95,7 @@ export type SystemAudioSupport =
   | { supported: false; reason: SystemAudioUnsupportedReason };
 
 /** Why a recording had to stop on its own (sent to the toolbar). */
-export type RecordingSourceLostReason = 'display-removed';
+export type RecordingSourceLostReason = 'display-removed' | 'capture-stopped';
 
 export interface DesktopSource {
   id: string;
@@ -149,8 +149,8 @@ export interface SelectedArea {
   y: number;
   width: number;
   height: number;
-  /** The display the selector covered, as it was then (DIP size). */
-  display?: { id: number; width: number; height: number };
+  /** The display the selector covered, as it was then (DIP size and position). */
+  display?: { id: number; width: number; height: number; x?: number; y?: number };
   /**
    * Wayland: the area was drawn on a still of the screen picked in the share dialog, in the
    * still's own pixels; this is the still's size, so the area can be found in the recorded video.
@@ -164,6 +164,8 @@ export interface ScreenshotCaptureRequest {
   sourceId: string;
   /** Area selection (from the area selector). */
   area?: SelectedArea | null;
+  /** Windows, areas only: scroll what is under the area and join it into one tall image. */
+  scrolling?: boolean;
 }
 
 /** A still as the main process sends it: PNG bytes, never base64. */
@@ -299,6 +301,19 @@ export interface RecordingCaptureSource {
   windowTitle?: string;
 }
 
+/** A stretch of time and a place (0–1 across the recording) where private details show. */
+export interface PrivateTextTrack {
+  start: number;
+  end: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** What a cancelled clean-up, blur or search fails with. */
+export const ENHANCE_CANCELLED = 'enhance-cancelled';
+
 export interface RecordingResult {
   filePath: string;
   mouseData: CursorEvent[];
@@ -325,6 +340,13 @@ export interface RecordingResult {
   /** Legacy audio path; older recordings may contain a pre-mixed microphone/system track. */
   audioPath?: string;
   cameraPath?: string;
+  /**
+   * Set while a processed copy is in use, so it can be turned off again: the file it replaced.
+   * An audioPath that replaced the sound inside the video itself has null.
+   */
+  originalMicrophonePath?: string;
+  originalAudioPath?: string | null;
+  originalCameraPath?: string;
   isImported?: boolean; // true for user-imported videos (no native cursor data)
   /** Absent on recordings made before it was kept, and on imports. */
   captureSource?: RecordingCaptureSource;
@@ -408,6 +430,7 @@ export interface SavedProject {
   textClips?: TextClip[];
   musicClips?: import('../lib/timeline').MusicClip[];
   maskClips?: import('./timeline').MaskClip[];
+  drawStrokes?: import('./timeline').DrawStroke[];
   motionClips?: import('../lib/animation/motionClips').MotionClip[];
   /** Set once clip transitions have been converted to Motion (see migrateTransitions). */
   motionVersion?: number;
@@ -462,6 +485,7 @@ export interface CaptureStoreSnapshot {
   captions?: CaptionSettings;
   cameraClips: unknown[];
   maskClips: unknown[];
+  drawStrokes?: unknown[];
   motionClips?: unknown[]; // MotionClip[]
 }
 
@@ -630,6 +654,7 @@ export interface ExportSourceInfo {
   width: number | null;
   height: number | null;
   duration: number | null;
+  hasAudio?: boolean;
 }
 
 export interface ExportRuntimeStats {
@@ -705,6 +730,8 @@ export interface CaptionSettings {
   model: WhisperModel;
   language: string;
   captionsEnabled: boolean;
+  /** Three big words at a time, the spoken one popping. */
+  kinetic?: boolean;
   // Appearance
   fontFamily: string;
   fontScale: number; // 0.5–2.0 multiplier on the auto-computed size
@@ -980,6 +1007,7 @@ export interface FortureAPI {
   activateAppendMode: () => void;
   getAppendMode: () => Promise<boolean>;
   clearAppendMode: () => Promise<void>;
+  discardRecording: () => Promise<void>;
   concatAudioTracks: (parts: AudioTrackPart[]) => Promise<string>;
   concatRecordings: (
     firstPath: string,
@@ -990,6 +1018,14 @@ export interface FortureAPI {
   saveProject: (project: SavedProject) => Promise<SavedProject>;
   getProjects: () => Promise<SavedProject[]>;
   importVideo: () => Promise<RecordingResult | null>;
+  onFlushBeforeQuit: (cb: (forNewRecording: boolean) => void) => () => void;
+  reportFlushed: (saved: boolean) => void;
+  getAgentStatus: () => Promise<Record<AgentProvider, boolean>>;
+  setAgentKey: (provider: AgentProvider, key: string) => Promise<void>;
+  analyzeTranscript: (provider: AgentProvider, lines: TranscriptLine[]) => Promise<AgentAnalysis>;
+  importFromYouTube: (url: string) => Promise<import('./index').RecordingResult | null>;
+  cancelYouTubeImport: () => void;
+  onYouTubeProgress: (cb: (percent: number) => void) => () => void;
   importVideoForInsert: () => Promise<RecordingResult | null>;
   onImportTriggeredFromTray: (cb: (result: RecordingResult) => void) => () => void;
   deleteProject: (id: string) => Promise<void>;
@@ -1122,6 +1158,18 @@ export interface FortureAPI {
   cancelTranscription: () => void;
   getWhisperModelStatus: (model: WhisperModel) => Promise<{ cached: boolean }>;
   exportSrtFile: (content: string, defaultName: string) => Promise<string | null>;
+  findSubject: (
+    videoPath: string,
+    times: number[],
+    width: number,
+    height: number,
+  ) => Promise<number | null>;
+  /** Each works on one media file, one job at a time, and resolves with the new file. */
+  cleanVoice: (audioPath: string) => Promise<string>;
+  blurCamera: (cameraPath: string) => Promise<string>;
+  findPrivateText: (videoPath: string) => Promise<PrivateTextTrack[]>;
+  cancelEnhance: () => void;
+  onEnhanceProgress: (cb: (progress: number) => void) => () => void;
   saveMusic: (
     srcPath: string,
     projectId: string,
@@ -1206,4 +1254,18 @@ declare global {
   interface Window {
     forture: FortureAPI;
   }
+}
+
+export type AgentProvider = 'claude' | 'gemini';
+
+export interface TranscriptLine {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface AgentAnalysis {
+  title: string;
+  caption: string;
+  moments: { start: number; end: number; title: string }[];
 }

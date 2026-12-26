@@ -51,11 +51,15 @@ jobs:
       - name: Download FFmpeg for export tests
         run: pnpm download:ffmpeg:linux
 
+      # The export tests start the real app, which needs a screen to open.
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb zsh
+
       - name: Run export integration tests
         env:
           # Linux runners are GPU-less; use SwiftShader and the longer export-test timeout.
           FORTURE_SOFTWARE_GL: '1'
-        run: pnpm exec vitest run --config vitest.export.config.ts --exclude test/export/chunked.integration.test.ts --reporter=verbose
+        run: xvfb-run -a pnpm exec vitest run --config vitest.export.config.ts --exclude test/export/chunked.integration.test.ts --reporter=verbose
 
   native-windows-build:
     name: Compile native Windows capture engine

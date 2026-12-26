@@ -11,5 +11,9 @@
   "solidFill": "Solid fill",
   "amount": "Amount",
   "pickColor": "Pick color",
-  "live": "LIVE"
+  "live": "LIVE",
+  "findPrivate": "Find private details",
+  "findPrivateDesc": "Covers emails, phone and card numbers, keys and passwords it can read. It can miss some, so check before you share.",
+  "foundPrivate": "Private details covered. Masks added: {{n}}",
+  "noPrivate": "No private details found. Check the video yourself before you share it."
 }

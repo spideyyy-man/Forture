@@ -69,6 +69,7 @@ const EXPORT_STATE_FIELDS: ReadonlyArray<keyof AppStore> = [
   'cursorLabel',
   'cameraClips',
   'maskClips',
+  'drawStrokes',
   'motionClips',
   'hiddenLayers',
 ];

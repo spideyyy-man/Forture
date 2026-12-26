@@ -58,5 +58,12 @@
     "failed": "Couldn't read this recording to find a toolbar. Adjust the crop to cut it off by hand.",
     "manual": "Cropping the top {{rows}} rows.",
     "off": "The recorded toolbar is kept."
-  }
+  },
+  "videoFilter": "Video filter",
+  "filterNone": "None",
+  "filter_grayscale": "Black & white",
+  "filter_sepia": "Sepia",
+  "filter_vivid": "Vivid",
+  "filter_bright": "Brighter",
+  "filter_contrast": "High contrast"
 }

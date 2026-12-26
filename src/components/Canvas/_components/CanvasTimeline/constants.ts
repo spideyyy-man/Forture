@@ -2,7 +2,7 @@ import type { TimelineAction } from '@xzdarcy/timeline-engine';
 
 export const DEFAULT_DUR = 60;
 export const SCALE = 5;
-export const GUTTER_W = 140;
+export const GUTTER_W = 216;
 export const LANE_H = 44;
 export const TOOLBAR_H = 38;
 export const RULER_H = 42;
@@ -14,7 +14,8 @@ export const SCALE_MIN = 40;
 export const SCALE_MAX = 200;
 
 export const TL_H_DEFAULT = TOOLBAR_H + RULER_H + LANE_H * 8 + 120;
-export const TL_H_MIN = TOOLBAR_H + RULER_H + LANE_H * 8;
+// Four lanes: the rest scroll, so short screens don't push the timeline off the window.
+export const TL_H_MIN = TOOLBAR_H + RULER_H + LANE_H * 4;
 export const TL_H_MAX = 560;
 
 export const EFFECTS = {

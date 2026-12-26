@@ -56,7 +56,7 @@ function Input({
           className={cn(
             'placeholder:text-sf-muted file:text-foreground selection:bg-primary selection:text-primary-foreground h-9 w-full min-w-0 rounded-md border border-sf-border py-1 text-md font-medium tracking-[-0.01em] text-sf-primary outline-none transition-[border-color,box-shadow] file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
             filled ? 'bg-sf-panel' : 'bg-sf-bg',
-            'focus:border-sf-border-lt',
+            'focus:border-sf-border-lt focus-visible:border-ring',
             prefixIcon && suffixIcon
               ? 'pl-10 pr-10'
               : prefixIcon

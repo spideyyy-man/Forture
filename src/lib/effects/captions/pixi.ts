@@ -4,29 +4,80 @@ import type { PixiEffect, PixiEffectUpdater } from '../../pixi/types';
 import { createLocalMsaaFilter } from '../../pixi/edgeSmoothing';
 import type { CaptionSegment, CaptionSettings } from '../../../types';
 
-function findActiveSegment(segments: CaptionSegment[], t: number): CaptionSegment | null {
+/** The line to show. It stays up a little after its last word, so a quick "Yes." can be read. */
+export function findActiveSegment(segments: CaptionSegment[], t: number): CaptionSegment | null {
   let lo = 0;
-  let hi = segments.length - 1;
-  while (lo <= hi) {
+  let hi = segments.length;
+  while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    const seg = segments[mid];
-    if (t < seg.start) {
-      hi = mid - 1;
-    } else if (t > seg.end) {
+    if (segments[mid].start <= t) {
       lo = mid + 1;
     } else {
-      return seg;
+      hi = mid;
     }
   }
-  return null;
+  const seg = segments[lo - 1];
+  return seg && t <= Math.max(seg.end + 0.3, seg.start + 0.8) ? seg : null;
 }
 
+/** Grows as a word is spoken, settles a little larger, and lets go when the next one starts. */
+export function popScale(sinceStart: number, sinceNext: number): number {
+  if (sinceStart < 0) {
+    return 1;
+  }
+  const up = Math.min(1, sinceStart / 0.08);
+  const settle = Math.min(1, Math.max(0, (sinceStart - 0.08) / 0.12));
+  const held = Math.min(1, Math.max(0, 1 - sinceNext / 0.1));
+  return 1 + (0.2 * up - 0.1 * settle) * held;
+}
+
+/** Without the words whose footage has been cut out of the video. */
+export function keptWords(
+  segment: CaptionSegment,
+  media: readonly { sourceStart: number; sourceEnd: number }[],
+): CaptionSegment | null {
+  const words = segment.words.filter((w) => {
+    const middle = (w.start + w.end) / 2;
+    return (
+      media.length === 0 || media.some((m) => middle >= m.sourceStart && middle <= m.sourceEnd)
+    );
+  });
+  if (words.length === segment.words.length) {
+    return segment;
+  }
+  return words.length === 0
+    ? null
+    : { ...segment, words, text: words.map((w) => w.word.trim()).join(' ') };
+}
+
+/** The few words around the one being spoken. */
+export function kineticPage(
+  segment: CaptionSegment,
+  t: number,
+  size = 3,
+  upperCase = true,
+): CaptionSegment {
+  let last = 0;
+  segment.words.forEach((w, i) => {
+    if (w.start <= t) {
+      last = i;
+    }
+  });
+  const from = last - (last % size);
+  const words = segment.words.slice(from, from + size).map((w) => {
+    const word = w.word.trim();
+    return { ...w, word: upperCase ? word.toLocaleUpperCase() : word };
+  });
+  return { ...segment, words, text: words.map((w) => w.word).join(' ') };
+}
+
+/** White for a colour that is still being typed: Pixi throws on one it cannot read. */
 function hexToNumber(hex: string): number {
-  return parseInt(hex.replace('#', ''), 16);
+  return /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0xffffff;
 }
 
 function styleKey(s: CaptionSettings): string {
-  return `${s.fontFamily}|${s.fontScale}|${s.bold}|${s.italic}|${s.textColor}|${s.highlightColor}|${s.textOpacity}|${s.backgroundEnabled}|${s.backgroundColor}|${s.backgroundOpacity}|${s.backgroundRadius}|${s.position}`;
+  return `${s.fontFamily}|${s.fontScale}|${s.bold}|${s.italic}|${s.textColor}|${s.highlightColor}|${s.textOpacity}|${s.backgroundEnabled}|${s.backgroundColor}|${s.backgroundOpacity}|${s.backgroundRadius}|${s.position}|${s.kinetic}`;
 }
 
 export const captionsPixiEffect: PixiEffect<null> = {
@@ -73,17 +124,28 @@ export const captionsPixiEffect: PixiEffect<null> = {
         return;
       }
 
-      const segment = findActiveSegment(captions.segments, t);
-      if (!segment) {
+      const found = findActiveSegment(captions.segments, t);
+      const active = found && keptWords(found, useStore.getState().mediaSegments);
+      if (!active) {
         container.visible = false;
         lastActiveWordIdx = -2;
         return;
       }
-
       const canvasWidth = scene.app.renderer.width - 2 * scene.app.stage.x;
       const canvasHeight = scene.app.renderer.height - 2 * scene.app.stage.y;
+      const vertical = canvasHeight > canvasWidth;
+      // A whole line does not fit across a vertical video, so it goes by a few words at a time.
+      const segment = captions.kinetic
+        ? kineticPage(active, t)
+        : vertical
+          ? kineticPage(active, t, 5, false)
+          : active;
+
       const fontSize = Math.round(
-        Math.max(22, Math.min(canvasHeight * 0.045, 64)) * captions.fontScale,
+        // Relative to the picture only, so the preview and every export size look the same.
+        Math.min(canvasHeight * 0.045, canvasWidth * 0.06) *
+          captions.fontScale *
+          (captions.kinetic ? 1.4 : 1),
       );
       const text = segment.text;
       const currentStyleKey = styleKey(captions);
@@ -97,7 +159,8 @@ export const captionsPixiEffect: PixiEffect<null> = {
       if (layoutDirty) {
         const padX = Math.round(fontSize * 0.8);
         const padY = Math.round(fontSize * 0.45);
-        const bottomMargin = Math.round(canvasHeight * 0.07);
+        // Short-video apps cover the bottom of a vertical video with their own buttons.
+        const bottomMargin = Math.round(canvasHeight * (vertical ? 0.2 : 0.07));
 
         // Sync word Text pool size
         while (wordContainer.children.length > segment.words.length) {
@@ -120,10 +183,18 @@ export const captionsPixiEffect: PixiEffect<null> = {
           wt.style.fontFamily = `${captions.fontFamily}, system-ui, ui-sans-serif, sans-serif`;
           wt.style.fontWeight = captions.bold ? '600' : '400';
           wt.style.fontStyle = captions.italic ? 'italic' : 'normal';
+          wt.style.stroke = captions.kinetic
+            ? { color: 0x000000, width: fontSize * 0.18, join: 'round' }
+            : { width: 0 };
+          wt.anchor.set(captions.kinetic ? 0.5 : 0, 0.5);
+          wt.scale.set(1);
           // Trailing space on all but last word keeps inter-word spacing natural
-          wt.text = i < segment.words.length - 1 ? `${word.word} ` : word.word;
-          wordWidths.push(wt.width);
-          totalWidth += wt.width;
+          const last = i === segment.words.length - 1;
+          wt.text = last || captions.kinetic ? word.word : `${word.word} `;
+          // Kinetic words grow as they are spoken, so they sit further apart
+          const gap = captions.kinetic && !last ? fontSize * 0.5 : 0;
+          wordWidths.push(wt.width + gap);
+          totalWidth += wt.width + gap;
         });
 
         const bgW = totalWidth + padX * 2;
@@ -153,7 +224,10 @@ export const captionsPixiEffect: PixiEffect<null> = {
         // Draw background pill
         background.clear();
         if (captions.backgroundEnabled) {
-          const radius = Math.min(captions.backgroundRadius, bgH / 2);
+          const radius = Math.min(
+            (captions.backgroundRadius * Math.min(canvasWidth, canvasHeight)) / 1080,
+            bgH / 2,
+          );
           background.roundRect(bgX, bgY, bgW, bgH, radius);
           background.fill({
             color: hexToNumber(captions.backgroundColor),
@@ -161,10 +235,15 @@ export const captionsPixiEffect: PixiEffect<null> = {
           });
         }
 
+        // A line wider than the picture (vertical video) shrinks around its centre
+        const fit = Math.min(1, (canvasWidth * 0.92) / bgW);
+        container.scale.set(fit);
+        container.position.set((canvasWidth / 2) * (1 - fit), (bgY + bgH / 2) * (1 - fit));
+
         // Set word positions
         segment.words.forEach((_, i) => {
           const wt = wordContainer.children[i] as Text;
-          wt.x = cachedWordXOffsets[i];
+          wt.x = cachedWordXOffsets[i] + (captions.kinetic ? wt.width / 2 : 0);
           wt.y = cachedBgY + cachedBgH / 2;
         });
 
@@ -176,7 +255,8 @@ export const captionsPixiEffect: PixiEffect<null> = {
       }
 
       // Update word colors — only when the active word index changes
-      const activeWordIdx = segment.words.findIndex((w) => t >= w.start && t <= w.end);
+      // The last word begun, so a breath between words doesn't make the line flicker.
+      const activeWordIdx = segment.words.findLastIndex((w) => w.start <= t);
 
       if (activeWordIdx !== lastActiveWordIdx) {
         const baseAlpha = captions.textOpacity / 100;
@@ -206,6 +286,15 @@ export const captionsPixiEffect: PixiEffect<null> = {
         });
 
         lastActiveWordIdx = activeWordIdx;
+      }
+
+      if (captions.kinetic) {
+        segment.words.forEach((word, i) => {
+          const next = segment.words[i + 1];
+          (wordContainer.children[i] as Text).scale.set(
+            popScale(t - word.start, next ? t - next.start : 0),
+          );
+        });
       }
 
       container.visible = true;

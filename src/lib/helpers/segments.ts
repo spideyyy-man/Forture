@@ -1,5 +1,6 @@
 import type { TimelineAction } from '@xzdarcy/timeline-engine';
 import type {
+  DrawStroke,
   CameraClip,
   MaskClip,
   ZoomClip,
@@ -318,6 +319,8 @@ export function splitMusicClipsAtTime(
       ...clip,
       id: `${clip.id}-a-${splitKey}`,
       timelineEnd: time,
+      // Only the last piece may still run to the end of the video, or both would play at once.
+      fitToVideo: false,
     });
     result.push({
       ...clip,
@@ -350,9 +353,10 @@ export function trimMediaSegmentEdge(
     idx < ordered.length - 1 ? ordered[idx + 1].timelineStart : Number.POSITIVE_INFINITY;
 
   let updated = seg;
+  const speed = seg.speed ?? 1;
 
   if (edge === 'start') {
-    const minFromSource = seg.timelineStart - seg.sourceStart;
+    const minFromSource = seg.timelineStart - seg.sourceStart / speed;
     const minStart = Math.max(prevEnd, minFromSource);
     const maxStart = seg.timelineEnd - minDuration;
     const timelineStart = clamp(nextTimelineValue, minStart, maxStart);
@@ -361,10 +365,10 @@ export function trimMediaSegmentEdge(
     updated = {
       ...seg,
       timelineStart,
-      sourceStart: seg.sourceStart + delta,
+      sourceStart: seg.sourceStart + delta * speed,
     };
   } else {
-    const maxFromSource = seg.timelineEnd + (sourceDuration - seg.sourceEnd);
+    const maxFromSource = seg.timelineEnd + (sourceDuration - seg.sourceEnd) / speed;
     const minEnd = seg.timelineStart + minDuration;
     const maxEnd = Math.min(nextStart, maxFromSource);
     const timelineEnd = clamp(nextTimelineValue, minEnd, maxEnd);
@@ -373,7 +377,7 @@ export function trimMediaSegmentEdge(
     updated = {
       ...seg,
       timelineEnd,
-      sourceEnd: seg.sourceEnd + delta,
+      sourceEnd: seg.sourceEnd + delta * speed,
     };
   }
 
@@ -644,6 +648,7 @@ export interface RippleState {
   maskClips: MaskClip[];
   motionClips: MotionClip[];
   musicClips: MusicClip[];
+  drawStrokes: DrawStroke[];
   recordingResult: RecordingResult | null;
 }
 
@@ -681,7 +686,7 @@ export function rippleTimeline(
       .filter(([from, to]) => to - from >= MIN_ZOOM_CLIP_DURATION)
       .map(([from, to], i, parts) => ({
         ...clip,
-        id: i === 0 ? clip.id : `${clip.id}-cut-${i}`,
+        id: i === 0 ? clip.id : `${clip.id}-cut-${crypto.randomUUID()}`,
         timelineStart: close(from),
         timelineEnd: close(to),
         ...(i > 0 && { fadeInDuration: 0 }),
@@ -709,6 +714,14 @@ export function rippleTimeline(
         fitToVideo: clip.fitToVideo && close(to) >= close(videoEnd) - 0.0001,
       }));
     }),
+    drawStrokes: state.drawStrokes
+      .map((stroke) => ({
+        ...stroke,
+        end: close(stroke.end),
+        // Points drawn inside a cut land on it, so a scribble that outlives the cut stays.
+        points: stroke.points.map((p) => ({ ...p, t: close(p.t) })),
+      }))
+      .filter((stroke) => stroke.points.length > 0 && stroke.end > stroke.points[0].t),
     cameraMediaSegments: cutMediaSegments(state.cameraMediaSegments, ranges),
     // Recorded audio that was never edited is derived from mediaSegments, so only
     // materialised clips need cutting.
@@ -757,7 +770,7 @@ export function cutMediaSegments(
       const sourceStart = seg.sourceStart + (from - seg.timelineStart) * speed;
       return {
         ...seg,
-        id: i === 0 ? seg.id : `${seg.id}-cut-${i}`,
+        id: i === 0 ? seg.id : `${seg.id}-cut-${crypto.randomUUID()}`,
         timelineStart: closeGaps(from, ranges),
         timelineEnd: closeGaps(to, ranges),
         sourceStart,

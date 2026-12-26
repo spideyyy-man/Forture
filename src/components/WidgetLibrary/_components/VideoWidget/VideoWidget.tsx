@@ -170,6 +170,11 @@ export const VideoWidget = () => {
           start: remapTime(clip.start),
           end: remapTime(clip.end),
         })),
+        drawStrokes: state.drawStrokes.map((stroke) => ({
+          ...stroke,
+          end: remapTime(stroke.end),
+          points: stroke.points.map((p) => ({ ...p, t: remapTime(p.t) })),
+        })),
         // Recorded audio that was edited has its own clips, which must follow the video.
         ...(state.recordingResult?.audioTimelineClips && {
           recordingResult: {

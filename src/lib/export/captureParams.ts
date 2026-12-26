@@ -68,6 +68,7 @@ export async function prepareExportCapture(
     musicClips,
     cameraClips,
     maskClips,
+    drawStrokes,
     motionClips,
     hiddenLayers,
   } = useStore.getState();
@@ -165,6 +166,7 @@ export async function prepareExportCapture(
       cursorLabel,
       cameraClips,
       maskClips,
+      drawStrokes,
       // A hidden Motion lane exports without motion, matching the preview.
       motionClips: hiddenLayers.motion ? [] : motionClips,
     },

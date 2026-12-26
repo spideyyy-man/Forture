@@ -16,7 +16,7 @@ const overlays = new Map<number, Overlay>();
 let pendingResolve: ((displayId: number | null) => void) | null = null;
 let pickPurpose: DisplayPickerPurpose = 'record';
 
-function isOpen(): boolean {
+export function isDisplayPickerOpen(): boolean {
   return pendingResolve !== null;
 }
 
@@ -69,7 +69,7 @@ export function openDisplayPicker(
   loadURL: (win: BrowserWindow, hash: string) => void,
   purpose: DisplayPickerPurpose,
 ): Promise<number | null> {
-  if (isOpen()) {
+  if (isDisplayPickerOpen()) {
     return Promise.resolve(null);
   }
   const displays = getDisplays();
@@ -194,7 +194,7 @@ export function confirmDisplayPick(webContentsId: number, number?: number): void
 }
 
 export function cancelDisplayPick(): void {
-  if (!isOpen()) {
+  if (!isDisplayPickerOpen()) {
     return;
   }
   log.info('[display-picker] cancelled');

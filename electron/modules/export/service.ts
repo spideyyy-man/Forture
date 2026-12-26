@@ -349,8 +349,12 @@ export async function runCaptureInWindow(
       }
       // The worker only listens for an abort once it has its params, so a
       // stop sent while it was loading never reached it.
-      if (kind === 'prerender' && isStopped()) {
-        reject(new Error('Prerender stopped before it started'));
+      if (abortedWindows.has(win) || (kind === 'prerender' && isStopped())) {
+        reject(
+          new Error(
+            kind === 'prerender' ? 'Prerender stopped before it started' : EXPORT_CANCELLED_MESSAGE,
+          ),
+        );
         cleanup();
         return;
       }
@@ -407,6 +411,12 @@ export async function runCaptureInWindow(
       reject(new Error('Export capture window was closed unexpectedly'));
     });
 
+    // A crashed renderer leaves the window open and would never settle this promise.
+    win.webContents.on('render-process-gone', (_event, details) => {
+      reject(new Error(`Export stopped: the renderer ${details.reason}`));
+      cleanup();
+    });
+
     void loadCaptureWorkerURL(win).catch((error) => {
       reject(error instanceof Error ? error : new Error(String(error)));
       cleanup();
@@ -414,12 +424,16 @@ export async function runCaptureInWindow(
   });
 }
 
+/** Windows told to stop, for one still loading that cannot hear it yet. */
+const abortedWindows = new WeakSet<BrowserWindow>();
+
 /**
  * Abort the in-flight hidden window capture (called when the user cancels
  * during the 'rendering' phase).
  */
 export function abortCaptureWindow(): void {
   if (captureWindow && !captureWindow.isDestroyed()) {
+    abortedWindows.add(captureWindow);
     captureWindow.webContents.send(CH.export.CAPTURE_ABORT);
   }
 }
@@ -618,6 +632,10 @@ export async function startExport(
     `[export:service] startExport jobId=${jobId} format=${request.settings.format} resolution=${request.settings.resolution} quality=${request.settings.quality}`,
   );
 
+  // Written beside the chosen name and renamed when complete, so quitting or a full disk
+  // never leaves a broken file (or destroys the one being replaced).
+  const partialPath = `${request.outputPath}.part${path.extname(request.outputPath)}`;
+
   try {
     // Finalize the muxer (or join the cached chunks) to get the encoded video path.
     const t0 = performance.now();
@@ -634,7 +652,7 @@ export async function startExport(
     if (request.settings.format !== 'gif' && !hasAudioToMux) {
       active.phase = 'writing';
       const t1 = performance.now();
-      await moveExportVideoToOutput(tempVideoPath, request.outputPath, active, (percent) => {
+      await moveExportVideoToOutput(tempVideoPath, partialPath, active, (percent) => {
         onProgress?.({
           jobId,
           phase: 'encoding',
@@ -646,6 +664,7 @@ export async function startExport(
         `[export:service] fileCopy/move durationMs=${Math.round(performance.now() - t1)} totalExportMs=${Math.round(performance.now() - exportPhaseStart)}`,
       );
       assertExportNotCancelled(active);
+      await fs.rename(partialPath, request.outputPath);
       onProgress?.({ jobId, phase: 'encoding', time: 0, percent: 0.98 });
       return { jobId, outputPath: request.outputPath };
     }
@@ -667,7 +686,7 @@ export async function startExport(
       const gifWidth = sourceInfo.width ?? 960;
       job = startGifExportJob({
         videoPath: tempVideoPath,
-        outputPath: request.outputPath,
+        outputPath: partialPath,
         fps: request.effectiveFps,
         width: gifWidth,
         onProgress: progressCallback,
@@ -676,7 +695,7 @@ export async function startExport(
       job = startExportJob({
         videoPath: tempVideoPath,
         audioPath: hasAudioToMux ? workspace.audioPath : undefined,
-        outputPath: request.outputPath,
+        outputPath: partialPath,
         settings: request.settings,
         onProgress: progressCallback,
       });
@@ -689,12 +708,13 @@ export async function startExport(
     log.info(
       `[export:service] ffmpeg job started format=${request.settings.format} hasAudio=${hasAudioToMux}`,
     );
-    const outputPath = await job.promise;
+    await job.promise;
     log.info(
       `[export:service] ffmpeg job done durationMs=${Math.round(performance.now() - t2)} totalExportMs=${Math.round(performance.now() - exportPhaseStart)}`,
     );
     assertExportNotCancelled(active);
-    return { jobId, outputPath };
+    await fs.rename(partialPath, request.outputPath);
+    return { jobId, outputPath: request.outputPath };
   } catch (error) {
     if (
       active.cancelled ||
@@ -705,6 +725,7 @@ export async function startExport(
     }
     throw error;
   } finally {
+    await fs.rm(partialPath, { force: true }).catch(() => undefined);
     await cleanupExportWorkspace(request.workspaceId);
     if (activeExport?.jobId === jobId) {
       activeExport = null;
@@ -737,8 +758,26 @@ async function sweepStaleWorkspaces(): Promise<void> {
   }
 }
 
+/** Folders left by a quit or crash. A day old, so another running copy of the app is safe. */
+async function removeAbandonedWorkspaces(): Promise<void> {
+  try {
+    const temp = app.getPath('temp');
+    for (const name of await fs.readdir(temp)) {
+      if (name.startsWith('export-ws-') && !workspaces.has(name)) {
+        const dir = path.join(temp, name);
+        if (Date.now() - (await fs.stat(dir)).mtimeMs > 24 * 60 * 60_000) {
+          await fs.rm(dir, { recursive: true, force: true });
+        }
+      }
+    }
+  } catch (error) {
+    log.warn('[export] could not remove old workspaces:', error);
+  }
+}
+
 export async function createExportWorkspace(jobId: string): Promise<ExportWorkspace> {
   await sweepStaleWorkspaces();
+  await removeAbandonedWorkspaces();
 
   const workspaceId = `export-ws-${randomUUID()}`;
   const rootPath = path.join(app.getPath('temp'), workspaceId);
@@ -1102,6 +1141,9 @@ export function watchPrerenderPower(onChange: (allowed: boolean) => void): void 
   }, BATTERY_LEVEL_TTL_MS).unref?.();
 }
 
+/** Below this a pre-render would slow down everything else the user has open. */
+const PRERENDER_MIN_FREE_MEMORY = 2 * 1024 ** 3;
+
 let prerenderBlocked: () => boolean = () => false;
 
 /** Something else (a recording) that a pre-render must never compete with. */
@@ -1134,6 +1176,10 @@ export async function runExportPrerender(
   }
   if (!(await powerAllowsExportPrerender())) {
     return refuse('on battery below 30%');
+  }
+  // Windows only: elsewhere freemem() leaves out memory the system would hand over.
+  if (process.platform === 'win32' && os.freemem() < PRERENDER_MIN_FREE_MEMORY) {
+    return refuse('low on memory');
   }
   if (isStopped()) {
     return refuse('stopped while starting');
@@ -1209,7 +1255,30 @@ function parseProbe(stderr: string): ExportSourceInfo {
     }
   }
 
-  return { fps, width, height, duration };
+  const hasAudio = /Stream #.*Audio:/.test(stderr);
+
+  return { fps, width, height, duration, hasAudio };
+}
+
+/**
+ * True when the file is cut short: its header promises more than it holds. Reads every packet
+ * without decoding, so it takes seconds even for long files.
+ */
+export async function isTruncatedMedia(filePath: string): Promise<boolean> {
+  const bin = await getFFmpegPath();
+  return new Promise<boolean>((resolve) => {
+    const proc = spawn(
+      bin,
+      ['-v', 'error', '-nostdin', '-i', filePath, '-map', '0', '-c', 'copy', '-f', 'null', '-'],
+      { stdio: ['ignore', 'ignore', 'pipe'] },
+    );
+    let truncated = false;
+    proc.stderr?.on('data', (chunk: Buffer) => {
+      truncated ||= /partial file|File ended prematurely/i.test(chunk.toString());
+    });
+    proc.once('error', () => resolve(false));
+    proc.once('close', () => resolve(truncated));
+  });
 }
 
 export async function probeExportSource(filePath: string): Promise<ExportSourceInfo> {

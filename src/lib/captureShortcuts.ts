@@ -10,7 +10,7 @@
 export const CAPTURE_SHORTCUTS = {
   /** Opens the area selector and takes a screenshot of the selection. */
   screenshot: 'Alt+Shift+S',
-  /** Opens the toolbar, ready to record video. */
+  /** Opens the toolbar; again starts recording, and again stops it. */
   record: 'Alt+Shift+R',
 } as const;
 
@@ -32,6 +32,7 @@ const PC_KEYS: Record<string, string> = {
   CommandOrControl: 'Ctrl',
   CmdOrCtrl: 'Ctrl',
   Control: 'Ctrl',
+  Super: 'Win',
 };
 
 /** Splits an accelerator into the keys a user presses, written for their platform. */

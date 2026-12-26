@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
+import { writeFileAtomic } from '../../lib/write-atomic';
 import type { StylePreset } from '../../../src/types/index';
 
 const presetsPath = () => path.join(app.getPath('userData'), 'presets.json');
@@ -26,11 +27,11 @@ export async function savePreset(preset: StylePreset): Promise<StylePreset> {
   } else {
     all.push(preset);
   }
-  await fs.writeFile(presetsPath(), JSON.stringify(all), 'utf8');
+  await writeFileAtomic(presetsPath(), JSON.stringify(all));
   return preset;
 }
 
 export async function deletePreset(id: string): Promise<void> {
   const all = await getPresets();
-  await fs.writeFile(presetsPath(), JSON.stringify(all.filter((p) => p.id !== id)), 'utf8');
+  await writeFileAtomic(presetsPath(), JSON.stringify(all.filter((p) => p.id !== id)));
 }

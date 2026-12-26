@@ -23,5 +23,7 @@
   "padding": "Abstand",
   "shadow": "Schatten",
   "blur": "Unschärfe",
-  "opacity": "Deckkraft"
+  "opacity": "Deckkraft",
+  "blurBackground": "Hintergrund weichzeichnen",
+  "blurBackgroundDesc": "Du bleibst scharf, alles hinter dir wird unscharf. Läuft auf diesem Computer; beim ersten Mal wird ein Modell (0,5 MB) geladen."
 }

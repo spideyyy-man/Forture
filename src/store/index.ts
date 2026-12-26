@@ -79,6 +79,7 @@ function cloneSnapshot(snapshot: HistorySnapshot): HistorySnapshot {
     musicClips: snapshot.musicClips.map((clip) => ({ ...clip })),
     cameraClips: snapshot.cameraClips.map((c) => ({ ...c })),
     maskClips: snapshot.maskClips.map((c) => ({ ...c })),
+    drawStrokes: snapshot.drawStrokes.map((c) => ({ ...c })),
     motionClips: cloneMotionClips(snapshot.motionClips),
   };
 }
@@ -113,6 +114,7 @@ function createSnapshot(state: AppStore): HistorySnapshot {
     musicClips: state.musicClips,
     cameraClips: state.cameraClips,
     maskClips: state.maskClips,
+    drawStrokes: state.drawStrokes,
     motionClips: state.motionClips,
   });
 }
@@ -153,6 +155,7 @@ function snapshotToPatch(snapshot: HistorySnapshot): EditableStorePatch {
     musicClips: snapshot.musicClips.map((clip) => ({ ...clip })),
     cameraClips: snapshot.cameraClips.map((c) => ({ ...c })),
     maskClips: snapshot.maskClips.map((c) => ({ ...c })),
+    drawStrokes: snapshot.drawStrokes.map((c) => ({ ...c })),
     motionClips: cloneMotionClips(snapshot.motionClips),
   };
 }
@@ -261,6 +264,9 @@ function snapshotsEqual(a: HistorySnapshot, b: HistorySnapshot): boolean {
     return false;
   }
   if (JSON.stringify(a.maskClips) !== JSON.stringify(b.maskClips)) {
+    return false;
+  }
+  if (JSON.stringify(a.drawStrokes) !== JSON.stringify(b.drawStrokes)) {
     return false;
   }
   if (JSON.stringify(a.motionClips) !== JSON.stringify(b.motionClips)) {
@@ -496,6 +502,18 @@ export const useStore = create<AppStore>((set, get) => {
       set({
         recordingResult: mergedResult,
         mediaSegments: nextSegments,
+        // New footage has no transcript yet: count it as speech so pause removal keeps it.
+        ...(state.captions.segments.length > 0 && {
+          captions: {
+            ...state.captions,
+            speech: [
+              ...(state.captions.speech ?? state.captions.segments.flatMap((s) => s.words)),
+              ...nextSegments
+                .filter((s) => !knownIds.has(s.id))
+                .map((s) => ({ start: s.sourceStart, end: s.sourceEnd })),
+            ],
+          },
+        }),
         motionClips: [...state.motionClips, ...newClipIntros],
         ...(nextCameraMediaSegments !== undefined
           ? { cameraMediaSegments: nextCameraMediaSegments }

@@ -321,6 +321,19 @@ describe('recording service: X11 pause/resume', () => {
     expect(isRecordingBusy()).toBe(false);
   });
 
+  it('reports a capture process that dies on its own', async () => {
+    const { startRecording, onRecordingSourceLost, discardRecording } = await loadService();
+    const lost = vi.fn();
+    onRecordingSourceLost(lost);
+    await startRecording('screen:0', null);
+
+    captureProcs[0].exitCode = 1;
+    captureProcs[0].emit('close', 1, null);
+
+    expect(lost).toHaveBeenCalledWith({ reason: 'capture-stopped' });
+    await discardRecording();
+  });
+
   it('gives up on a hung stop, and does nothing when idle', async () => {
     const { startRecording, finalizeRecordingForQuit, discardRecording } = await loadService();
 

@@ -23,5 +23,7 @@
   "padding": "여백",
   "shadow": "그림자",
   "blur": "블러",
-  "opacity": "불투명도"
+  "opacity": "불투명도",
+  "blurBackground": "배경 흐리게",
+  "blurBackgroundDesc": "인물은 선명하게 두고 뒤쪽만 흐리게 합니다. 이 컴퓨터에서 처리되며, 처음 한 번 0.5MB 모델을 내려받습니다."
 }

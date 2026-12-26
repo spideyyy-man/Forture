@@ -3,6 +3,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../../store';
 import { useProjectPersistence } from '../../ProjectPersistenceProvider';
 
+/** A "record more" the user backed out of must not join the next recording to the open project. */
+const clearAppendMode = async () => {
+  useStore.setState({ isAppendMode: false, appendStartTime: null });
+  await window.forture.clearAppendMode().catch(() => undefined);
+};
+
 export const useNewRecordingFlow = () => {
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const { discardPendingSave, hasUnsavedChanges, isSaving, isTitleRequired } =
@@ -28,7 +34,7 @@ export const useNewRecordingFlow = () => {
       return;
     }
 
-    await window.forture.clearAppendMode().catch(() => undefined);
+    await clearAppendMode();
     window.forture.showToolbar();
   };
 
@@ -36,7 +42,7 @@ export const useNewRecordingFlow = () => {
     discardPendingSave();
     resetEditorSession();
     setShowUnsavedWarning(false);
-    await window.forture.clearAppendMode().catch(() => undefined);
+    await clearAppendMode();
     window.forture.showToolbar();
   };
 

@@ -136,6 +136,17 @@ export interface CameraClip {
 
 export type MaskType = 'blur' | 'solid';
 
+export interface DrawStroke {
+  id: string;
+  color: string;
+  /** Line width in pixels at a 1080p-high canvas. */
+  width: number;
+  /** Timeline time (seconds) at which the stroke disappears. */
+  end: number;
+  /** x/y normalized to the canvas; t is the timeline time each point appears. */
+  points: { x: number; y: number; t: number }[];
+}
+
 export interface MaskClip {
   id: string;
   start: number; // video timeline time (seconds)

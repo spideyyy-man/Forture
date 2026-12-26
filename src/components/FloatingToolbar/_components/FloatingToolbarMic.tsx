@@ -14,6 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '../../../lib/ui';
+import { itemCls } from './itemCls';
 import { FloatingToolbarMenuEmptyState } from './FloatingToolbarMenuEmptyState';
 
 type RecordState = 'idle' | 'countdown' | 'recording' | 'paused';
@@ -55,46 +56,46 @@ export const FloatingToolbarMic = ({
   const { t } = useTranslation('toolbar');
   const isIdle = recordState === 'idle';
   const micLocked = !isIdle || micLoading;
-  const toolbarButtonCls =
-    'focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-transparent';
   const tooltipLabel = !isIdle
     ? t('micLocked')
     : micLoading
       ? t('loadingMicrophone')
       : micEnabled
-        ? t('micOff')
-        : t('micOn');
+        ? t('micTurnOff')
+        : t('micTurnOn');
 
   return (
-    <div className="flex items-center gap-1 rounded-full bg-sf-bg p-1">
+    <div className="flex items-center gap-0.5 rounded-[14px] bg-sf-bg p-1">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
-            size="icon-sm"
             onClick={isIdle ? onToggle : undefined}
             disabled={micLocked}
-            className={`${toolbarButtonCls} cursor-pointer rounded-full transition-colors ${
-              micEnabled
-                ? 'bg-[#1a1f2e] text-sf-primary'
-                : 'text-sf-secondary hover:text-sf-primary'
-            }`}
+            aria-label={t('microphone')}
+            aria-pressed={micEnabled}
+            className={itemCls(micEnabled)}
           >
             {micLoading ? (
               <Spinner className="size-4 text-sf-border fill-sf-primary" />
             ) : micEnabled ? (
-              <div className="relative">
-                <IconMicrophone size={16} stroke={1.75} className="text-sf-secondary" />
+              <div className="relative h-[18px]">
+                <IconMicrophone size={18} stroke={1.75} className="!text-sf-secondary" />
                 <div
                   className="pointer-events-none absolute inset-0 overflow-hidden"
                   style={{ clipPath: `inset(${(1 - micLevel) * 100}% 0 0 0)` }}
                 >
-                  <IconMicrophone size={16} stroke={1.75} className="text-sf-primary" />
+                  <IconMicrophone size={18} stroke={1.75} />
                 </div>
               </div>
             ) : (
-              <IconMicrophoneOff size={16} stroke={1.75} />
+              <span className="flex h-[18px] items-center">
+                <IconMicrophoneOff size={18} stroke={1.75} />
+              </span>
             )}
+            <span className="text-2xs leading-none font-medium">
+              {micEnabled ? t('micOn') : t('micOff')}
+            </span>
           </Button>
         </TooltipTrigger>
         <TooltipContent side={popSide} avoidCollisions={avoidCollisions}>
@@ -122,7 +123,8 @@ export const FloatingToolbarMic = ({
                 variant="ghost"
                 size="icon-sm"
                 disabled={micLocked || micDevices.length === 0}
-                className={`${toolbarButtonCls} px-1.5 text-sf-primary/80 hover:bg-[#1a1f2e] hover:text-sf-primary`}
+                aria-label={t('micSource')}
+                className="h-[46px] w-6 rounded-[10px] text-sf-primary/80"
               >
                 <ChevronDown className="size-3.5" strokeWidth={2.25} />
               </Button>

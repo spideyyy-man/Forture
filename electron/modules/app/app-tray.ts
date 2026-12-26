@@ -170,7 +170,7 @@ function createFallbackIcon(): Electron.NativeImage {
 function refreshTrayIcon(): void {
   idleIcon = loadIcon();
   recordingIcon = null;
-  if (process.platform === 'linux' && recordingTimer) {
+  if (process.platform !== 'darwin' && recordingTimer) {
     recordingIcon = withRecordingDot(idleIcon);
   }
   appTray?.setImage(recordingIcon ?? idleIcon);
@@ -245,7 +245,7 @@ export function setAppTrayRecordingState(
       appTray?.setToolTip(`Forture — Recording ${elapsed}`);
     };
 
-    if (process.platform === 'linux' && idleIcon) {
+    if (process.platform !== 'darwin' && idleIcon) {
       recordingIcon ??= withRecordingDot(idleIcon);
       appTray.setImage(recordingIcon);
     }
@@ -253,7 +253,7 @@ export function setAppTrayRecordingState(
     tick();
     recordingTimer = setInterval(tick, 1000);
   } else {
-    if (process.platform === 'linux' && idleIcon) {
+    if (process.platform !== 'darwin' && idleIcon) {
       appTray?.setImage(idleIcon);
     }
     appTray?.setTitle('');

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { VIDEO_FILTERS, type VideoFilter } from '../../../lib/effects/frame';
 import { trackEvent } from 'src/lib/analytics';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -340,6 +341,30 @@ const FrameWidgetBody = () => {
             })}
           </ToggleGroup>
         </section> */}
+
+        <section className="flex items-center justify-between gap-2">
+          <div className={WIDGET_SECTION_HEADING_CLASS}>{t('videoFilter')}</div>
+          <select
+            aria-label={t('videoFilter')}
+            className="h-7 rounded-md border border-sf-border bg-sf-panel px-1 text-xs text-sf-primary"
+            value={frame.videoFilter ?? ''}
+            onChange={(e) =>
+              commitEdit('Change video filter', (state) => ({
+                frame: {
+                  ...state.frame,
+                  videoFilter: (e.target.value || undefined) as VideoFilter | undefined,
+                },
+              }))
+            }
+          >
+            <option value="">{t('filterNone')}</option>
+            {VIDEO_FILTERS.map((look) => (
+              <option key={look} value={look}>
+                {t(`filter_${look}`)}
+              </option>
+            ))}
+          </select>
+        </section>
 
         <section className="flex flex-col gap-4">
           <div>

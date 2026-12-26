@@ -59,6 +59,7 @@ export function cloneEditorSession(session: EditorSessionState): EditorSessionSt
     musicClips: session.musicClips.map((clip) => ({ ...clip })),
     cameraClips: session.cameraClips.map((clip) => ({ ...clip })),
     maskClips: session.maskClips.map((clip) => ({ ...clip })),
+    drawStrokes: session.drawStrokes.map((clip) => ({ ...clip })),
     motionClips: cloneMotionClips(session.motionClips),
   };
 }
@@ -120,6 +121,7 @@ export function createEmptyEditorSession(): EditorSessionState {
     musicClips: [],
     cameraClips: [],
     maskClips: [],
+    drawStrokes: [],
     motionClips: [],
     isCropEditing: false,
     cropEditTarget: 'frame',
@@ -244,6 +246,7 @@ export function createProjectSession(project: SavedProject): EditorSessionState 
       timelineEnd: clip.timelineEnd ?? clip.duration ?? 60,
     })),
     maskClips: (project.maskClips ?? []).map((c) => ({ ...c })),
+    drawStrokes: (project.drawStrokes ?? []).map((c) => ({ ...c })),
     motionClips,
     cameraClips: (() => {
       const saved = (project as SavedProject & { cameraClips?: unknown }).cameraClips;

@@ -9,12 +9,14 @@ import { exportBridge } from './modules/export/bridge';
 import { updaterBridge } from './modules/updater/bridge';
 import { ffmpegBridge } from './modules/ffmpeg/bridge';
 import { captionsBridge } from './modules/captions/bridge';
+import { enhanceBridge } from './modules/enhance/bridge';
 import { teleprompterBridge } from './modules/teleprompter/bridge';
 import { sceneOverlayBridge } from './modules/scene-overlay/bridge';
 import { cameraPreviewBridge } from './modules/camera-preview/bridge';
 import { areaSelectorBridge } from './modules/area-selector/bridge';
 import { displayPickerBridge } from './modules/display-picker/bridge';
 import { importBridge } from './modules/import/bridge';
+import { agentBridge } from './modules/agent/bridge';
 import { directorBridge } from './modules/director/bridge';
 import { featuresBridge } from './modules/features/bridge';
 import { shareBridge } from './modules/share/bridge';
@@ -34,12 +36,14 @@ contextBridge.exposeInMainWorld('forture', {
   ...updaterBridge,
   ...ffmpegBridge,
   ...captionsBridge,
+  ...enhanceBridge,
   ...teleprompterBridge,
   ...sceneOverlayBridge,
   ...cameraPreviewBridge,
   ...areaSelectorBridge,
   ...displayPickerBridge,
   ...importBridge,
+  ...agentBridge,
   ...directorBridge,
   ...featuresBridge,
   ...shareBridge,
