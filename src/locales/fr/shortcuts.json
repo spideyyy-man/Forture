@@ -10,7 +10,7 @@
   "trimEnd": "Rogner la fin depuis la tête de lecture",
   "deleteSelected": "Supprimer la sélection",
   "view": "Affichage",
-  "toggleFocusMode": "Basculer le mode focus",
+  "toggleFocusMode": "Afficher ou masquer la barre latérale",
   "recording": "Pendant l'enregistrement",
   "nextScene": "Scène suivante",
   "prevScene": "Scène précédente",

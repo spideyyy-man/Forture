@@ -10,7 +10,7 @@
   "trimEnd": "Cortar o fim a partir da posição",
   "deleteSelected": "Excluir selecionado",
   "view": "Visualizar",
-  "toggleFocusMode": "Alternar modo foco",
+  "toggleFocusMode": "Mostrar ou ocultar a barra lateral",
   "recording": "Durante a gravação",
   "nextScene": "Próxima cena",
   "prevScene": "Cena anterior",

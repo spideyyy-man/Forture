@@ -10,7 +10,7 @@
   "trimEnd": "재생 헤드부터 뒷부분 자르기",
   "deleteSelected": "선택 항목 삭제",
   "view": "보기",
-  "toggleFocusMode": "집중 모드 전환",
+  "toggleFocusMode": "사이드바 표시 전환",
   "recording": "녹화 중",
   "nextScene": "다음 장면",
   "prevScene": "이전 장면",

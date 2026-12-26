@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { AnimatePresence, motion } from 'motion/react';
 import { WidgetLibrary } from './components/WidgetLibrary/WidgetLibrary';
 import { Canvas } from './components/Canvas/Canvas';
 import { TopNav } from './components/TopNav';
+import { Sidebar } from './components/Sidebar';
 import {
   ProjectPersistenceProvider,
   useProjectPersistence,
@@ -371,21 +371,10 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
     <>
       <main className="flex flex-col h-screen overflow-hidden bg-sf-bg font-sans text-sf-primary">
         <TopNav onOpenFFmpegSetup={() => setFfmpegMissing(true)} />
-        <div className="flex w-full flex-1 min-h-0 overflow-hidden">
-          <AnimatePresence initial={false}>
-            {!focusMode && (
-              <motion.div
-                key="sidebar"
-                initial={{ width: 0 }}
-                animate={{ width: 346 }}
-                exit={{ width: 0 }}
-                transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
-                className="flex overflow-hidden shrink-0 h-full"
-              >
-                <WidgetLibrary />
-              </motion.div>
-            )}
-          </AnimatePresence>
+        <div className="relative flex w-full flex-1 min-h-0 overflow-hidden">
+          <Sidebar closed={focusMode}>
+            <WidgetLibrary />
+          </Sidebar>
           <Canvas videoRef={videoRef} canvasRef={previewCanvasRef} />
         </div>
       </main>
