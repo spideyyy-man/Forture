@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
@@ -38,18 +38,16 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from '../../lib/ui';
 import { useImportVideo } from '../../hooks/useImportVideo';
 import type { WidgetTab } from '../../store';
 import { useStore } from '../../store';
 import ConfirmModal from '../ConfirmModal';
-import { WIDGET_LIBRARY_WIDTH_CLASS, WIDGET_NAV_WIDTH_CLASS } from '../layout';
+import { WIDGET_LIBRARY_WIDTH_CLASS } from '../layout';
 import { CursorWidget } from './_components/CursorWidget';
 import { CameraWidget } from './_components/CameraWidget';
 import { MaskWidget } from './_components/MaskWidget';
+import { NavRail, RAIL_TEXT_CLASS, RailButton } from './_components/NavRail';
 import { FrameWidget } from './_components/FrameWidget';
 import { KeyboardWidget } from './_components/KeyboardWidget';
 import { RecordingWidget } from './_components/RecordingWidget';
@@ -67,9 +65,19 @@ import { OVERLAY_SCENES_KEY } from './_components/SceneOverlay';
 import { SettingsModal } from './_components/SettingsModal';
 import { WhatsNewButton } from '../WhatsNew/WhatsNewButton';
 
-const COMING_SOON_NAV_ITEMS: { icon: React.ReactNode; label: string }[] = [
-  // { icon: <IconPencil className="size-5" />, label: 'Text' },
-  // { icon: <IconAiMagic className="size-5" />, label: 'AI' },
+const NAV_ITEMS: { id: WidgetTab; icon: React.ReactNode }[] = [
+  { id: 'recordings', icon: <IconFolder className="size-5" /> },
+  { id: 'frame', icon: <IconPhoto className="size-5" /> },
+  { id: 'video', icon: <IconFilm className="size-5" /> },
+  { id: 'zoom', icon: <IconZoom className="size-5" /> },
+  { id: 'motion', icon: <IconMotion className="size-5" /> },
+  { id: 'cursor', icon: <IconPointer className="size-5" /> },
+  { id: 'keyboard', icon: <IconKeyboard className="size-5" /> },
+  { id: 'camera', icon: <IconVideo className="size-5" /> },
+  { id: 'mask', icon: <IconBlur className="size-5" /> },
+  { id: 'captions', icon: <IconCaptions className="size-5" /> },
+  { id: 'music', icon: <IconMusic3 className="size-4.5" /> },
+  { id: 'text', icon: <IconText className="size-4" /> },
 ];
 
 const WIDGET_MAP: Record<WidgetTab, React.ReactNode> = {
@@ -109,25 +117,6 @@ export const WidgetLibrary = () => {
     openScreenshotEditor(capture);
   };
 
-  const RECORDINGS_ITEM = {
-    id: 'recordings' as WidgetTab,
-    icon: <IconFolder className="size-5" />,
-    label: t('recordings'),
-  };
-
-  const EFFECT_NAV_ITEMS: { id: WidgetTab; icon: React.ReactNode; label: string }[] = [
-    { id: 'frame', icon: <IconPhoto className="size-5" />, label: t('frame') },
-    { id: 'video', icon: <IconFilm className="size-5" />, label: t('video') },
-    { id: 'zoom', icon: <IconZoom className="size-5" />, label: t('zoom') },
-    { id: 'motion', icon: <IconMotion className="size-5" />, label: t('motion') },
-    { id: 'cursor', icon: <IconPointer className="size-5" />, label: t('cursor') },
-    { id: 'keyboard', icon: <IconKeyboard className="size-5" />, label: t('keyboard') },
-    { id: 'camera', icon: <IconVideo className="size-5" />, label: t('camera') },
-    { id: 'mask', icon: <IconBlur className="size-5" />, label: t('mask') },
-    { id: 'captions', icon: <IconCaptions className="size-5" />, label: t('captions') },
-    { id: 'music', icon: <IconMusic3 className="size-4.5" />, label: t('music') },
-    { id: 'text', icon: <IconText className="size-4" />, label: t('text') },
-  ];
   const setActive = useStore((s) => s.setActiveWidget);
   const selectedClip = useStore((s) => s.selectedClip);
   const { scenes, updateScene } = useStore(
@@ -200,218 +189,130 @@ export const WidgetLibrary = () => {
 
   return (
     <>
-      <aside className={`${WIDGET_NAV_WIDTH_CLASS} h-full border-r border-sf-border`}>
-        <div className="flex h-full flex-col justify-between pb-2 pt-2">
-          <div className="flex flex-col items-center gap-1">
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className={isExporting || isImporting ? 'cursor-not-allowed' : undefined}>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        size="icon-sm"
-                        aria-label={t('newRecording')}
-                        className={`mb-2 rounded-full${isExporting || isImporting ? ' pointer-events-none' : ''}`}
-                        disabled={isExporting || isImporting}
-                      >
-                        <IconPlus className="size-5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {isExporting
-                    ? 'Exporting in progress'
-                    : isImporting
-                      ? 'Importing…'
-                      : t('newRecording')}
-                </TooltipContent>
-              </Tooltip>
-              <DropdownMenuContent side="right" align="start" className="w-40 p-1">
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
-                  onClick={() => void openNewRecording()}
-                >
-                  <IconPlayerRecord
-                    size={11}
-                    color="var(--primary)"
-                    style={{ position: 'relative', top: '-0.5px' }}
-                  />
-                  <span className="text-primary">Record</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
-                  onClick={() => void importAsNewProject()}
-                >
-                  <IconUpload size={11} style={{ position: 'relative', top: '-0.5px' }} />
-                  <span>Import video</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
-                  onClick={() => void window.forture.takeScreenshot().catch(() => undefined)}
-                >
-                  <IconCamera size={11} style={{ position: 'relative', top: '-0.5px' }} />
-                  <span>{t('takeScreenshot')}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
-                  onClick={() => imageInputRef.current?.click()}
-                >
-                  <IconUpload size={11} style={{ position: 'relative', top: '-0.5px' }} />
-                  <span>{t('importImage')}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <input
-              ref={imageInputRef}
-              type="file"
-              accept={OPENABLE_IMAGE_TYPES.join(',')}
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) {
-                  void openImageFile(file);
-                }
-              }}
-            />
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    setActive(RECORDINGS_ITEM.id);
-                    trackEvent('widget_opened', { widget: RECORDINGS_ITEM.id });
-                  }}
-                  className={`relative flex items-center justify-center size-9 rounded-md transition-colors cursor-pointer ${
-                    active === RECORDINGS_ITEM.id
-                      ? 'bg-secondary text-primary'
-                      : 'text-sf-secondary '
-                  }`}
-                >
-                  {active === RECORDINGS_ITEM.id && (
-                    <motion.span
-                      layoutId="fw-nav-active"
-                      aria-hidden="true"
-                      className="absolute -left-2 h-5 w-[3px] rounded-r-full bg-primary"
-                    />
-                  )}
-                  {RECORDINGS_ITEM.icon}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{RECORDINGS_ITEM.label}</TooltipContent>
-            </Tooltip>
-
-            <div aria-hidden="true" className="my-1 h-px w-5 rounded-full bg-sf-border" />
-
-            {EFFECT_NAV_ITEMS.map(({ id, icon, label }) => (
-              <Tooltip key={id}>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      setActive(id);
-                      trackEvent('widget_opened', { widget: id });
-                    }}
-                    className={`relative flex items-center justify-center size-9 rounded-md transition-colors cursor-pointer ${
-                      active === id ? 'bg-secondary text-primary' : 'text-sf-secondary '
-                    }`}
-                  >
-                    {active === id && (
-                      <motion.span
-                        layoutId="fw-nav-active"
-                        aria-hidden="true"
-                        className="absolute -left-2 h-5 w-[3px] rounded-r-full bg-primary"
-                        transition={{ type: 'spring', stiffness: 500, damping: 36 }}
-                      />
-                    )}
-                    {icon}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{label}</TooltipContent>
-              </Tooltip>
-            ))}
-
-            {COMING_SOON_NAV_ITEMS.map(({ icon, label }) => (
-              <Tooltip key={label}>
-                <TooltipTrigger asChild>
-                  <span className="cursor-not-allowed">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`${label} (Coming soon)`}
-                      disabled
-                      className="pointer-events-none flex size-9 items-center justify-center rounded-md text-sf-secondary"
-                    >
-                      {icon}
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{t('comingSoon')}</TooltipContent>
-              </Tooltip>
-            ))}
+      <NavRail>
+        <DropdownMenu>
+          <div className="mb-2 flex shrink-0 items-center gap-3 px-2.5 [@media(max-height:760px)]:mb-1">
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon-sm"
+                aria-label={t('newRecording')}
+                className="rounded-full"
+                disabled={isExporting || isImporting}
+              >
+                <IconPlus className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <span className={`${RAIL_TEXT_CLASS} truncate text-sm text-sf-primary`}>
+              {isExporting
+                ? 'Exporting in progress'
+                : isImporting
+                  ? 'Importing…'
+                  : t('newRecording')}
+            </span>
           </div>
+          <DropdownMenuContent side="right" align="start" className="w-40 p-1">
+            <DropdownMenuItem
+              className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
+              onClick={() => void openNewRecording()}
+            >
+              <IconPlayerRecord
+                size={11}
+                color="var(--primary)"
+                style={{ position: 'relative', top: '-0.5px' }}
+              />
+              <span className="text-primary">Record</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
+              onClick={() => void importAsNewProject()}
+            >
+              <IconUpload size={11} style={{ position: 'relative', top: '-0.5px' }} />
+              <span>{t('importVideo')}</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
+              onClick={() => void window.forture.takeScreenshot().catch(() => undefined)}
+            >
+              <IconCamera size={11} style={{ position: 'relative', top: '-0.5px' }} />
+              <span>{t('takeScreenshot')}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="cursor-pointer gap-2 py-1.5 px-2 text-sm"
+              onClick={() => imageInputRef.current?.click()}
+            >
+              <IconUpload size={11} style={{ position: 'relative', top: '-0.5px' }} />
+              <span>{t('importImage')}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept={OPENABLE_IMAGE_TYPES.join(',')}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) {
+              void openImageFile(file);
+            }
+          }}
+        />
 
-          <div className="flex flex-col items-center gap-1">
-            <WhatsNewButton />
+        <nav
+          aria-label={t('tools')}
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto [scrollbar-width:none] [@media(max-height:760px)]:gap-0"
+        >
+          {NAV_ITEMS.map(({ id, icon }) => (
+            <Fragment key={id}>
+              <RailButton
+                icon={icon}
+                label={t(id)}
+                description={t(`desc_${id}`)}
+                active={active === id}
+                onClick={() => {
+                  setActive(id);
+                  trackEvent('widget_opened', { widget: id });
+                }}
+              />
+              {id === 'recordings' && (
+                <div
+                  aria-hidden="true"
+                  className="mx-4 my-1 h-px w-5 shrink-0 rounded-full bg-sf-border"
+                />
+              )}
+            </Fragment>
+          ))}
+        </nav>
 
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('keyboardShortcuts')}
-                  className="flex size-9 items-center justify-center rounded-md text-sf-secondary transition-colors hover:bg-secondary hover:text-sf-primary"
-                  onClick={() => setShortcutsOpen(true)}
-                >
-                  <IconCommand className="size-4.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t('keyboardShortcuts')}</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('feedbackSupport')}
-                  className="flex size-9 items-center justify-center rounded-md text-sf-secondary transition-colors hover:bg-secondary hover:text-sf-primary"
-                  onClick={() => setFeedbackOpen(true)}
-                >
-                  <IconChatFeedback className="size-4.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t('feedbackSupport')}</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Settings"
-                  className="flex size-9 items-center justify-center rounded-md text-sf-secondary transition-colors hover:bg-secondary hover:text-sf-primary"
-                  onClick={() => {
-                    setSettingsSection(undefined);
-                    setSettingsOpen(true);
-                  }}
-                >
-                  <IconSettings className="size-4.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Settings</TooltipContent>
-            </Tooltip>
-          </div>
+        <div className="flex shrink-0 flex-col gap-1 pt-1 [@media(max-height:760px)]:gap-0">
+          <WhatsNewButton />
+          <RailButton
+            icon={<IconCommand className="size-4.5" />}
+            label={t('keyboardShortcuts')}
+            onClick={() => setShortcutsOpen(true)}
+          />
+          <RailButton
+            icon={<IconChatFeedback className="size-4.5" />}
+            label={t('feedbackSupport')}
+            onClick={() => setFeedbackOpen(true)}
+          />
+          <RailButton
+            icon={<IconSettings className="size-4.5" />}
+            label={t('settings')}
+            onClick={() => {
+              setSettingsSection(undefined);
+              setSettingsOpen(true);
+            }}
+          />
         </div>
-      </aside>
+      </NavRail>
 
       <div
-        className={`${WIDGET_LIBRARY_WIDTH_CLASS} h-full border-r border-sf-border relative overflow-hidden`}
+        className={`${WIDGET_LIBRARY_WIDTH_CLASS} h-full shrink-0 border-r border-sf-border relative overflow-hidden`}
       >
         <AnimatePresence initial={false} mode="sync">
           <motion.div

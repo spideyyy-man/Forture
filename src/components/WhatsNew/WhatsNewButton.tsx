@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconMegaphone } from 'src/lib/icons';
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'src/lib/ui';
 import { selectLatestRelease, type ReleaseNotes } from 'src/lib/whatsNew/changelog';
 import { getBundledReleases } from 'src/lib/whatsNew/releaseNotes';
+import { RailButton } from '../WidgetLibrary/_components/NavRail';
 import { WhatsNewModal } from './WhatsNewModal';
 
 const releaseForVersion = (version: string | null): ReleaseNotes[] => {
@@ -33,20 +33,11 @@ export const WhatsNewButton = () => {
 
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('open')}
-            className="flex size-9 items-center justify-center rounded-md text-sf-secondary transition-colors hover:bg-secondary hover:text-sf-primary"
-            onClick={() => void handleOpen()}
-          >
-            <IconMegaphone className="size-4.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t('open')}</TooltipContent>
-      </Tooltip>
+      <RailButton
+        icon={<IconMegaphone className="size-4.5" />}
+        label={t('open')}
+        onClick={() => void handleOpen()}
+      />
       <WhatsNewModal open={open} releases={releases} onClose={() => setOpen(false)} />
     </>
   );

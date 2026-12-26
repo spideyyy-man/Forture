@@ -1,5 +1,5 @@
 import { createFortureFileUrl } from 'src/lib/forture-url';
-import { IconInfo, IconPlus, IconCamera } from 'src/lib/icons';
+import { IconInfo, IconCamera } from 'src/lib/icons';
 import { BrandMark } from 'src/components/BrandMark';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
@@ -19,7 +19,7 @@ import { CameraOverlayEditor } from './CameraOverlayEditor';
 import { MaskOverlayEditor } from './MaskOverlayEditor';
 import { TextOverlayEditor } from './TextOverlayEditor';
 import { ScribbleOverlayEditor } from './ScribbleOverlayEditor';
-import { YouTubeImport } from './YouTubeImport';
+import { StartActions } from './StartActions';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { playShutterSound } from 'src/lib/screenshot/shutter-sound';
 import { canvasToPng, createPngUrl } from 'src/lib/screenshot/png';
@@ -462,27 +462,14 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
           </div>
         </>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-          <BrandMark size={88} live />
+        <div className="flex max-h-full flex-1 flex-col items-center justify-center-safe gap-2 overflow-y-auto px-6 py-4 text-center">
+          <div className="[@media(max-height:760px)]:hidden">
+            <BrandMark size={88} live />
+          </div>
           <div className="fw-rise-2 mt-3 font-display text-lg font-medium text-sf-primary/90">
             {t('noRecording')}
           </div>
-          <Button
-            size="md"
-            className="fw-rise-3 mt-3 gap-1 flex items-center"
-            onClick={() => {
-              useStore.setState({ isAppendMode: false, appendStartTime: null });
-              void window.forture
-                .clearAppendMode()
-                .catch(() => undefined)
-                .then(() => {
-                  window.forture.showToolbar();
-                });
-            }}
-          >
-            <IconPlus /> {t('newRecording')}
-          </Button>
-          <YouTubeImport />
+          <StartActions />
         </div>
       )}
     </div>
