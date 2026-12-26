@@ -7,21 +7,37 @@ type SidebarProps = { closed: boolean; children: ReactNode };
 /** The editor's sidebar. While closed, hovering the left edge slides it over the editor. */
 export const Sidebar = ({ closed, children }: SidebarProps) => {
   const [peeking, setPeeking] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const peek = (next: boolean, delay: number) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      // Radix blocks the page while a menu or dialog is open: closing now would take it away.
-      if (!next && document.body.style.pointerEvents === 'none') {
-        peek(false, delay);
-        return;
+  useEffect(() => () => clearTimeout(openTimer.current), []);
+
+  // Watches moves rather than a leave event: closing a dialog under the pointer sends no leave.
+  useEffect(() => {
+    if (!closed || !peeking) {
+      return;
+    }
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
+    const handleMove = ({ target }: PointerEvent) => {
+      const inUse =
+        // Radix blocks the page while a menu or dialog is open: closing now would take it away.
+        document.body.style.pointerEvents === 'none' ||
+        (target instanceof Element &&
+          (panelRef.current?.contains(target) ||
+            target.closest('[data-radix-popper-content-wrapper]') !== null));
+      if (inUse) {
+        clearTimeout(closeTimer);
+        closeTimer = undefined;
+      } else {
+        closeTimer ??= setTimeout(() => setPeeking(false), 250);
       }
-      setPeeking(next);
-    }, delay);
-  };
-
-  useEffect(() => () => clearTimeout(timer.current), []);
+    };
+    document.addEventListener('pointermove', handleMove);
+    return () => {
+      document.removeEventListener('pointermove', handleMove);
+      clearTimeout(closeTimer);
+    };
+  }, [closed, peeking]);
 
   return (
     <>
@@ -30,8 +46,10 @@ export const Sidebar = ({ closed, children }: SidebarProps) => {
           aria-hidden="true"
           data-testid="sidebar-edge"
           className="group absolute inset-y-0 left-0 z-30 flex w-2 items-center"
-          onPointerEnter={() => peek(true, 120)}
-          onPointerLeave={() => peek(false, 250)}
+          onPointerEnter={() => {
+            openTimer.current = setTimeout(() => setPeeking(true), 120);
+          }}
+          onPointerLeave={() => clearTimeout(openTimer.current)}
         >
           <span className="h-12 w-1 rounded-r-full bg-sf-border-lt transition-colors group-hover:bg-primary" />
         </div>
@@ -40,6 +58,7 @@ export const Sidebar = ({ closed, children }: SidebarProps) => {
         {(!closed || peeking) && (
           <motion.div
             key="sidebar"
+            ref={panelRef}
             initial={{ width: 0 }}
             animate={{ width: 346 }}
             exit={{ width: 0 }}
@@ -48,8 +67,6 @@ export const Sidebar = ({ closed, children }: SidebarProps) => {
               'flex h-full shrink-0 overflow-hidden',
               closed && 'absolute inset-y-0 left-0 z-40 bg-sf-bg shadow-2xl',
             )}
-            onPointerEnter={() => closed && peek(true, 0)}
-            onPointerLeave={() => peek(false, 250)}
           >
             {children}
           </motion.div>

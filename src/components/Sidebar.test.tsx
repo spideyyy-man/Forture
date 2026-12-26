@@ -1,46 +1,45 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitForElementToBeRemoved,
+} from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Sidebar } from './Sidebar';
 
-const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('Sidebar', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
   afterEach(() => {
     cleanup();
     document.body.style.pointerEvents = '';
-    vi.useRealTimers();
   });
 
-  it('opens a closed sidebar when the left edge is hovered', () => {
+  it('opens when the left edge is hovered, and closes once the pointer moves away', async () => {
     render(<Sidebar closed>tools</Sidebar>);
     expect(screen.queryByText('tools')).toBeNull();
 
     fireEvent.pointerEnter(screen.getByTestId('sidebar-edge'));
-    wait(200);
-    expect(screen.getByText('tools')).toBeInTheDocument();
+    const panel = await screen.findByText('tools');
+    // Radix does this while a menu or dialog is open: the sidebar must wait for it.
+    document.body.style.pointerEvents = 'none';
+    fireEvent.pointerMove(document.body);
+    await wait(500);
+    expect(panel).toBeInTheDocument();
+
+    document.body.style.pointerEvents = '';
+    fireEvent.pointerMove(document.body);
+    await waitForElementToBeRemoved(panel, { timeout: 4000 });
   });
 
-  it('ignores a pointer that only crosses the edge', () => {
+  it('ignores a pointer that only crosses the edge', async () => {
     render(<Sidebar closed>tools</Sidebar>);
     const edge = screen.getByTestId('sidebar-edge');
     fireEvent.pointerEnter(edge);
-    wait(50);
     fireEvent.pointerLeave(edge);
-    wait(1000);
+    await wait(300);
     expect(screen.queryByText('tools')).toBeNull();
-  });
-
-  it('stays open while a menu or dialog opened from it is up', () => {
-    render(<Sidebar closed>tools</Sidebar>);
-    fireEvent.pointerEnter(screen.getByTestId('sidebar-edge'));
-    wait(200);
-    document.body.style.pointerEvents = 'none';
-    fireEvent.pointerLeave(screen.getByText('tools'));
-    wait(1000);
-    expect(screen.getByText('tools')).toBeInTheDocument();
   });
 
   it('has no hover edge while it is open', () => {
