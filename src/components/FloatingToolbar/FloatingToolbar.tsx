@@ -459,8 +459,12 @@ export const FloatingToolbar = () => {
   const [selectedArea, setSelectedArea] = useState<SelectedArea | null>(null);
   const [showHint] = useState(() => localStorage.getItem(HINT_DONE_KEY) === null);
 
+  // Again on focus: on Windows this page is loaded well before it is shown.
   useEffect(() => {
-    window.forture.getAppendMode().then(setIsAppendMode);
+    const refresh = () => void window.forture.getAppendMode().then(setIsAppendMode);
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
   }, []);
 
   useEffect(() => {
