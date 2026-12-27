@@ -362,7 +362,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
 
     if (args.badExcludeRegion) {
-        fprintf(stderr, "ScreenforgeCapture: --exclude-region must be x,y,width,height\n");
+        fprintf(stderr, "FortureCapture: --exclude-region must be x,y,width,height\n");
         return 1;
     }
 
