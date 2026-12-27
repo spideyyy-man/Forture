@@ -40,6 +40,8 @@ const BACKGROUND_TYPES: Exclude<BackgroundType, 'blur' | 'gradient'>[] = ['wallp
 type Props = {
   style: ScreenshotStyle;
   presets: StylePreset[];
+  /** False when the studio can't start here, or would squash a long page. */
+  canUseStudio: boolean;
   /** What the bar's text starts as: the captured window's title, or a placeholder. */
   windowBarText: string;
   /** The capture itself, for the window bar's hover previews. */
@@ -56,6 +58,7 @@ const nextGroup = (name: string) => `${name}-${++groupCounter}`;
 export const ScreenshotStylePanel = ({
   style,
   presets,
+  canUseStudio,
   onChange,
   windowBarText,
   captureImage,
@@ -339,6 +342,25 @@ export const ScreenshotStylePanel = ({
 
   return (
     <div className="flex flex-col gap-5">
+      {canUseStudio && (
+        <div className="flex items-center justify-between">
+          <div className={WIDGET_SECTION_HEADING_CLASS}>{t('studioWall')}</div>
+          <Switch
+            size="xs"
+            checked={studio.lookId !== null}
+            onCheckedChange={(on) =>
+              onChange({
+                ...style,
+                studio: on ? { ...FLAT_STUDIO, lookId: 'macro', studioWall: true } : FLAT_STUDIO,
+                aspectRatioId: on ? '16:9' : 'original',
+              })
+            }
+            aria-label={t('studioWall')}
+          >
+            <SwitchThumb />
+          </Switch>
+        </div>
+      )}
       {studio.lookId !== null && (
         <>
           {aspectRatio}
@@ -370,7 +392,7 @@ export const ScreenshotStylePanel = ({
         </>
       )}
 
-      {/* The flat frame's own controls: the fallback when the studio can't start. */}
+      {/* The flat screenshot's own controls. */}
       {studio.lookId === null && (
         <>
           <div className="flex items-center justify-between">

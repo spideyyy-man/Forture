@@ -11,19 +11,15 @@ describe('screenshot PNG helpers', () => {
     vi.restoreAllMocks();
   });
 
-  it('encodes a canvas to PNG bytes with toBlob', async () => {
+  it('encodes a canvas to PNG bytes', async () => {
     const canvas = document.createElement('canvas');
-    const toBlob = vi
-      .spyOn(canvas, 'toBlob')
-      .mockImplementation((cb) => cb(new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' })));
-
+    vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:image/png;base64,AQID');
     await expect(canvasToPng(canvas)).resolves.toEqual(new Uint8Array([1, 2, 3]));
-    expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png');
   });
 
   it('fails when the canvas cannot be encoded', async () => {
     const canvas = document.createElement('canvas');
-    vi.spyOn(canvas, 'toBlob').mockImplementation((cb) => cb(null));
+    vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,');
     await expect(canvasToPng(canvas)).rejects.toThrow();
   });
 

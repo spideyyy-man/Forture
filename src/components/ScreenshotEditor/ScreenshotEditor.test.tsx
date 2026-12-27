@@ -84,6 +84,7 @@ const capture: ScreenshotCapture = {
 };
 
 const OUTPUT = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+const OUTPUT_URL = 'data:image/png;base64,iVBORw==';
 
 const noopContext = () =>
   new Proxy(
@@ -133,16 +134,13 @@ class LoadingImage {
 const presets: StylePreset[] = [];
 
 beforeEach(() => {
-  // The tests outside 'studio' cover the flat frame: the editor's fallback without WebGL 2.
-  studio.fail = true;
+  studio.fail = false;
   studio.project = null;
   studio.instances.length = 0;
   vi.stubGlobal('Image', LoadingImage);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() =>
     noopContext()) as unknown as HTMLCanvasElement['getContext']);
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) =>
-    cb(new Blob([OUTPUT], { type: 'image/png' })),
-  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(OUTPUT_URL);
   window.forture = {
     saveScreenshot: vi.fn().mockResolvedValue('/Users/me/Pictures/Forture/shot.png'),
     copyScreenshotToClipboard: vi.fn().mockResolvedValue(undefined),
@@ -168,9 +166,12 @@ const renderEditor = async (onClose = vi.fn()) => {
 
 describe('ScreenshotEditor', () => {
   describe('studio', () => {
-    beforeEach(() => {
-      studio.fail = false;
-    });
+    const turnOnStudio = () => fireEvent.click(screen.getByRole('switch', { name: /^studio$/i }));
+    /** The only undo step is the one that turned the studio on. */
+    const expectNoOtherUndoStep = () => {
+      fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
+      expect(screen.getByRole('button', { name: /^undo$/i })).toBeDisabled();
+    };
 
     // jsdom lays nothing out: give every element (the stage too) a real size.
     const withLayout = () =>
@@ -212,11 +213,12 @@ describe('ScreenshotEditor', () => {
     };
     const opened = async () => {
       await renderEditor();
+      turnOnStudio();
       await waitFor(() => expect(studio.instances).toHaveLength(1));
       return studio.instances[0];
     };
 
-    it('opens every screenshot through the macro lens, 16:9 with square corners', async () => {
+    it('turns on the macro lens, 16:9 with square corners, and off again', async () => {
       studio.project = { x: 0.5, y: 0.5 };
       const renderer = await opened();
       // Straight-on to start: no lean, depth of field ready for when the camera turns.
@@ -231,6 +233,9 @@ describe('ScreenshotEditor', () => {
       // The handles introduce themselves.
       expect(screen.getByText('Focus')).toBeInTheDocument();
       expect(screen.getByText('Light')).toBeInTheDocument();
+      turnOnStudio();
+      expect(screen.queryByText(/click to focus/i)).not.toBeInTheDocument();
+      expect(document.querySelector('canvas')).toHaveProperty('width', 800);
     });
 
     it('opens a long page flat and at full size, which the studio would squash', async () => {
@@ -375,7 +380,7 @@ describe('ScreenshotEditor', () => {
       sun.setPointerCapture = vi.fn();
       press(sun, 10, 10);
       release(sun, 10, 10);
-      expect(screen.getByRole('button', { name: /^undo$/i })).toBeDisabled();
+      expectNoOtherUndoStep();
     });
 
     it('puts a window bar on top of the screenshot in the studio', async () => {
@@ -462,7 +467,7 @@ describe('ScreenshotEditor', () => {
       fireEvent.keyUp(window, { code: 'Space', key: ' ' });
       await user.click(screen.getByRole('button', { name: /^undo$/i }));
       await waitFor(() => expect(lastDepth()).toBe(0));
-      expect(screen.getByRole('button', { name: /^undo$/i })).toBeDisabled();
+      expectNoOtherUndoStep();
     });
 
     it('maps the pointer through the tilted screen in capture pixels, even past the size cap', async () => {
@@ -473,6 +478,7 @@ describe('ScreenshotEditor', () => {
       await act(async () => {
         await Promise.resolve();
       });
+      turnOnStudio();
       await waitFor(() => expect(studio.instances).toHaveLength(1));
       const renderer = studio.instances[0];
       renderer.pickImagePoint.mockReturnValue({ x: 4096, y: 2048 });
@@ -511,7 +517,10 @@ describe('ScreenshotEditor', () => {
         await Promise.resolve();
       });
       expect(container.querySelector('canvas')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /macro/i })).not.toBeInTheDocument();
+      turnOnStudio();
+      await waitFor(() =>
+        expect(screen.queryByRole('switch', { name: /^studio$/i })).not.toBeInTheDocument(),
+      );
       expect(screen.getByRole('switch', { name: /^frame$/i })).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: /^copy$/i }));
       await waitFor(() =>
@@ -553,6 +562,32 @@ describe('ScreenshotEditor', () => {
     await waitFor(() =>
       expect(window.forture.copyScreenshotToClipboard).toHaveBeenCalledWith(OUTPUT),
     );
+  });
+
+  it('opens as captured, with no frame or studio, and exports at 4K', async () => {
+    const sizes: number[][] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      sizes.push([this.width, this.height]);
+      return OUTPUT_URL;
+    });
+    const user = userEvent.setup();
+    await renderEditor();
+    expect(studio.instances).toHaveLength(0);
+    const canvas = document.querySelector('canvas');
+    expect([canvas?.width, canvas?.height]).toEqual([800, 600]);
+    await user.click(screen.getByRole('button', { name: /^copy$/i }));
+    await waitFor(() => expect(sizes).toEqual([[3840, 2880]]));
+  });
+
+  it('copies with Ctrl+C while the size menu still has the focus', async () => {
+    const user = userEvent.setup();
+    await renderEditor();
+    await user.selectOptions(screen.getByRole('combobox', { name: /export size/i }), '2');
+    screen.getByRole('combobox', { name: /export size/i }).focus();
+    await user.keyboard('{Control>}c{/Control}');
+    await waitFor(() => expect(window.forture.copyScreenshotToClipboard).toHaveBeenCalled());
   });
 
   it('does not export while a blur is still being drawn, only once it is placed', async () => {
@@ -609,13 +644,13 @@ describe('ScreenshotEditor', () => {
     const user = userEvent.setup();
     await renderEditor();
     const frame = screen.getByRole('switch', { name: /frame/i });
-    expect(frame).toHaveAttribute('aria-checked', 'true');
+    expect(frame).toHaveAttribute('aria-checked', 'false');
     await user.click(frame);
-    expect(frame).toHaveAttribute('aria-checked', 'false');
-    await user.keyboard('{Control>}z{/Control}');
     expect(frame).toHaveAttribute('aria-checked', 'true');
-    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    await user.keyboard('{Control>}z{/Control}');
     expect(frame).toHaveAttribute('aria-checked', 'false');
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    expect(frame).toHaveAttribute('aria-checked', 'true');
   });
 
   it('loads saved style presets', async () => {

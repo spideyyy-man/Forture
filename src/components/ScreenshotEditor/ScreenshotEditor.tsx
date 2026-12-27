@@ -46,6 +46,7 @@ import {
   getScreenshotGeometry,
   imagePointFromCanvas,
   renderScreenshot,
+  scaleGeometry,
   type ScreenshotStyle,
 } from 'src/lib/screenshot/compose';
 import {
@@ -65,7 +66,13 @@ import {
   type StudioPoint,
 } from 'src/lib/screenshot/studio';
 import { canvasToPng } from 'src/lib/screenshot/png';
-import { resizeCanvas, SCREENSHOT_FILTERS } from 'src/lib/screenshot/enhance';
+import {
+  SCREENSHOT_FILTERS,
+  clampScale,
+  enlargePixels,
+  resizeCanvas,
+  scaleTo4k,
+} from 'src/lib/screenshot/enhance';
 import type { WindowBarPage } from 'src/lib/window-bar';
 import {
   WINDOW_BAR_PLACEHOLDER_TEXT,
@@ -195,28 +202,19 @@ const MIN_STUDIO_ASPECT = 0.4;
 const MAX_TALL_DIMENSION = 16_000;
 const isTallCapture = ({ width, height }: ScreenshotCapture) => width / height < MIN_STUDIO_ASPECT;
 
-const initialStyle = (capture: ScreenshotCapture): ScreenshotStyle => {
-  // A long page from a scrolling screenshot starts as it is, to be read.
-  const isTall = isTallCapture(capture);
+/** Every screenshot starts exactly as captured: the frame, the studio and the window bar are opt-in. */
+const initialStyle = (): ScreenshotStyle => {
   const { recordingResult, frame } = useStore.getState();
   return {
-    // A preview frame already carries the project's frame; don't wrap it twice.
-    frameEnabled: capture.kind !== 'frame' && !isTall,
-    // Every other screenshot starts in the studio, through the macro lens, on its dark studio wall.
-    studio: isTall ? FLAT_STUDIO : { ...FLAT_STUDIO, lookId: 'macro', studioWall: true },
-    // 16:9 to start: ready for a slide, a post or a page header.
-    aspectRatioId: isTall ? 'original' : '16:9',
-    // The recorder's padding and wallpaper (for when the studio can't start), with square corners.
+    frameEnabled: false,
+    studio: FLAT_STUDIO,
+    aspectRatioId: 'original',
+    // For when the frame is turned on: the recorder's padding and wallpaper, with square corners.
     background: {
       ...(recordingResult ? frame.background : DEFAULT_BACKGROUND),
       type: 'wallpaper',
       cornerRadius: 0,
     },
-    // The project's window bar to start with; a preview frame already has it
-    // drawn in, so it starts without one (any capture can still pick a bar).
-    ...(recordingResult &&
-      frame.windowBar &&
-      capture.kind !== 'frame' && { windowBar: { ...frame.windowBar } }),
   };
 };
 
@@ -234,8 +232,8 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
 
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [presets, setPresets] = useState<StylePreset[]>([]);
-  const [annotations, dispatch] = useReducer(editorReducer, capture, (initial) =>
-    createInitialAnnotationsState(initialStyle(initial)),
+  const [annotations, dispatch] = useReducer(editorReducer, null, () =>
+    createInitialAnnotationsState(initialStyle()),
   );
   const { style } = annotations;
   const setStyle = (next: ScreenshotStyle, group?: string) =>
@@ -252,7 +250,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [wallpapersReady, setWallpapersReady] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [exportScale, setExportScale] = useState(1);
+  const [exportScale, setExportScale] = useState<number | '4k'>('4k');
   const [studioFailed, setStudioFailed] = useState(false);
   const [studioReady, setStudioReady] = useState(0);
   // The size of the screen the renderer has (null until it has one): points on it can be placed
@@ -328,6 +326,14 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
     () => getStudioOutputSize(capture.width, capture.height, style),
     [capture.height, capture.width, style],
   );
+  const outputSize = studioOn
+    ? studioSize
+    : { width: geometry.canvasWidth, height: geometry.canvasHeight };
+  const fourKScale = scaleTo4k(outputSize.width, outputSize.height);
+  const outputScale =
+    exportScale === '4k'
+      ? fourKScale
+      : clampScale(outputSize.width, outputSize.height, exportScale);
   // The flat frame is never shown larger than one canvas pixel per device pixel (a small
   // capture stretched to fill the stage looks blurry); the studio renders at the stage's size.
   const display = studioOn
@@ -1111,28 +1117,33 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
       paintStudioScreen(shapes, null);
       const still = renderer.renderStill(studioSize.width, studioSize.height);
       paintStudioScreen(visibleShapes, selectedId);
-      return canvasToPng(resizeCanvas(still, exportScale));
+      return canvasToPng(resizeCanvas(still, outputScale));
     }
     if (style.frameEnabled && style.background.type === 'wallpaper') {
       await Promise.all([preloadWallpapersAsync(), preloadCustomWallpaperAsync()]);
     }
+    const output = scaleGeometry(geometry, outputScale);
     const canvas = document.createElement('canvas');
-    canvas.width = geometry.canvasWidth;
-    canvas.height = geometry.canvasHeight;
+    canvas.width = output.canvasWidth;
+    canvas.height = output.canvasHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       return null;
     }
+    ctx.imageSmoothingQuality = 'high';
+    const imageScale = Math.max(1, Math.ceil(output.scale));
     renderScreenshot(ctx, {
-      image,
+      image:
+        imageScale > 1 ? enlargePixels(image, capture.width, capture.height, imageScale) : image,
+      imageScale,
       imageWidth: capture.width,
       imageHeight: capture.height,
       style,
-      geometry,
+      geometry: output,
       shapes,
       windowBarPage: capturePage(capture),
     });
-    return canvasToPng(resizeCanvas(canvas, exportScale));
+    return canvasToPng(canvas);
   };
 
   const exportProps = () => ({
@@ -1204,8 +1215,18 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
     enabled: notTyping,
     preventDefault: true,
   });
-  useHotkeys('mod+c', () => void handleCopy(), { enabled: notTyping, preventDefault: true });
-  useHotkeys('mod+s', () => void handleSave(), { enabled: notTyping, preventDefault: true });
+  // Also right after picking a size, a colour or a slider value, which keep the keyboard focus.
+  const enableOnFormTags = ['select', 'radio', 'slider'] as const;
+  useHotkeys('mod+c', () => void handleCopy(), {
+    enabled: notTyping,
+    enableOnFormTags,
+    preventDefault: true,
+  });
+  useHotkeys('mod+s', () => void handleSave(), {
+    enabled: notTyping,
+    enableOnFormTags,
+    preventDefault: true,
+  });
   useHotkeys('escape', () => setSelectedId(null), { enabled: notTyping });
   useHotkeys(
     TOOLS.map((item) => item.hotkey).join(', '),
@@ -1510,8 +1531,12 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
           aria-label={t('exportSize')}
           className="h-7 rounded-md border border-sf-border bg-sf-panel px-1 text-xs text-sf-primary"
           value={exportScale}
-          onChange={(e) => setExportScale(Number(e.target.value))}
+          onChange={(e) => setExportScale(e.target.value === '4k' ? '4k' : Number(e.target.value))}
         >
+          <option value="4k">
+            4K ({Math.round(outputSize.width * fourKScale)} ×{' '}
+            {Math.round(outputSize.height * fourKScale)})
+          </option>
           <option value={1}>1×</option>
           <option value={2}>{t('upscale', { factor: 2 })}</option>
           <option value={4}>{t('upscale', { factor: 4 })}</option>
@@ -1722,6 +1747,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
             <ScreenshotStylePanel
               style={panelStyle}
               presets={presets}
+              canUseStudio={!studioFailed && !isTallCapture(capture)}
               onChange={setStyle}
               windowBarText={capturePage(capture)?.title || WINDOW_BAR_PLACEHOLDER_TEXT}
               captureImage={capture.imageUrl}
