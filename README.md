@@ -3,6 +3,20 @@
 A screen recording and editing studio for macOS, Windows and Linux: record, add automatic
 zoom and cursor smoothing, edit on a timeline and export.
 
+## Download
+
+From the [latest release](https://github.com/spideyyy-man/Forture/releases/latest):
+
+- **Windows 10/11 (64-bit):** [FortureSetup.exe](https://github.com/spideyyy-man/Forture/releases/latest/download/FortureSetup.exe)
+- **Mac with Apple Silicon (M1 or newer), macOS 13+:** [Forture-mac-arm64.dmg](https://github.com/spideyyy-man/Forture/releases/latest/download/Forture-mac-arm64.dmg).
+  Intel Macs are not supported.
+
+The apps are not signed with a paid certificate, so the system warns the first time:
+
+- **Windows:** choose **More info**, then **Run anyway**.
+- **Mac:** drag Forture to Applications and open it once, then go to **System Settings › Privacy &
+  Security** and choose **Open Anyway**. Allow Screen Recording when asked, then reopen Forture.
+
 ## Development
 
 ```bash

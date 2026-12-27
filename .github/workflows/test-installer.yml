@@ -87,26 +87,6 @@ jobs:
           node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));p.pnpm={...p.pnpm,onlyBuiltDependencies:[...new Set([...(p.pnpm?.onlyBuiltDependencies??[]),'electron','fs-xattr','macos-alias'])]};fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
           pnpm install --frozen-lockfile
       - run: pnpm build:native:macos
-      - name: One-off rename in the prebuilt binaries
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/bins"
-          for f in ffmpeg ffprobe; do
-            src="native/bin/ffmpeg/darwin-arm64/$f"
-            strings -a "$src" | grep -i -o ".\{0,40\}screenforge.\{0,40\}" | sort | uniq -c
-            perl -0pi -e 's/screenforge/forture-app/g; s/Screenforge/Forture-app/g; s/ScreenForge/Forture-App/g' "$src"
-            codesign --force --sign - "$src"
-            "$src" -version | tail -5
-            ! grep -a -i -q screenforge "$src"
-            cp "$src" "$RUNNER_TEMP/bins/"
-          done
-          ! grep -a -i -q screenforge native/bin/FortureCapture
-          cp native/bin/FortureCapture "$RUNNER_TEMP/bins/"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: bins
-          path: ${{ runner.temp }}/bins
-          retention-days: 1
       - run: node scripts/make-platform.mjs mac --arch arm64
       - name: Check that the app in the DMG is sealed and starts
         run: |
@@ -120,7 +100,8 @@ jobs:
           "$app/Contents/Resources/ffmpeg/darwin-arm64/ffmpeg" -version | head -1
           open "$app"
           sleep 40
-          cat "$HOME/Library/Application Support/Forture/logs/forture.log" || true
+          find "$HOME/Library" -name 'forture.log' -exec cat {} + 2>/dev/null | head -60 || true
+          screencapture -x mac-screen.png || true
           pgrep -f "Forture.app/Contents/MacOS/Forture" > /dev/null
           pgrep -f "Forture Helper" > /dev/null
           pkill -f "Forture.app/Contents/MacOS/Forture" || true
@@ -130,6 +111,11 @@ jobs:
           path: Forture-mac-arm64.dmg
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac-screen
+          path: mac-screen.png
+          retention-days: 3
 
   release:
     if: inputs.release
@@ -146,7 +132,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh run download "$GITHUB_RUN_ID" --dir files
+          gh run download "$GITHUB_RUN_ID" --dir files --pattern 'forture-*-installer'
           mkdir assets && mv files/*/* assets/
           (cd assets && sha256sum * > SHA256SUMS.txt)
           tag="v$(jq -r .version package.json)"
