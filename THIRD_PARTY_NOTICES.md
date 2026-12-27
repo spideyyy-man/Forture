@@ -43,6 +43,15 @@ the app as a native Node addon.
   GPLv3 §13, so combining this component with Forture's AGPL-3.0
   codebase does not introduce a licensing conflict.
 
+## Fonts
+
+Forture bundles [Geist](https://github.com/vercel/geist-font) and
+[Space Grotesk](https://github.com/floriankarsten/space-grotesk).
+
+- **License:** SIL Open Font License 1.1
+- **License text:** `src/assets/fonts/geist-OFL.txt` and
+  `src/assets/fonts/space-grotesk-OFL.txt`
+
 ## Local ML models (Whisper via `@huggingface/transformers`)
 
 Caption transcription downloads and runs

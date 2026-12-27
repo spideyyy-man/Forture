@@ -336,6 +336,9 @@ app.on('second-instance', (_event, argv) => {
 let splashWindow: BrowserWindow | null = null;
 let mainWindow: BrowserWindow | null = null;
 let toolbarWindow: BrowserWindow | null = null;
+/** A toolbar loaded ahead of time and kept hidden, so the record shortcut only has to show it. */
+let spareToolbar: BrowserWindow | null = null;
+let spareToolbarReady = false;
 let harnessKeepAliveWindow: BrowserWindow | null = null;
 let startupCompleted = false;
 let resolveStartupCompletion: (() => void) | null = null;
@@ -431,7 +434,44 @@ function currentWorkArea(): Electron.Rectangle {
   return screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
 }
 
+function showToolbar(win: BrowserWindow): void {
+  win.show();
+  win.focus();
+  log.info('[toolbar] ready to show');
+}
+
+/** Opens the toolbar: the spare one if there is one, else a new one that shows once it has loaded. */
 function createToolbarWindow(): BrowserWindow {
+  const win = spareToolbar;
+  if (!win) {
+    return buildToolbarWindow();
+  }
+  // From here its own ready-to-show handler shows it, if that is still to come.
+  spareToolbar = null;
+  win.setBounds(currentWorkArea());
+  resetToolbarMousePassthrough(win);
+  if (spareToolbarReady) {
+    showToolbar(win);
+  }
+  return win;
+}
+
+/** Windows only: the platform where the shortcut is expected to feel like a system one. */
+function prepareSpareToolbar(): void {
+  if (process.platform !== 'win32' || toolbarWindow || spareToolbar || isQuittingForUpdate()) {
+    return;
+  }
+  spareToolbarReady = false;
+  const win = buildToolbarWindow({ spare: true });
+  spareToolbar = win;
+  win.webContents.once('render-process-gone', () => {
+    if (spareToolbar === win) {
+      win.destroy();
+    }
+  });
+}
+
+function buildToolbarWindow({ spare = false } = {}): BrowserWindow {
   const overlay = toolbarLayout === 'overlay';
   const workArea = currentWorkArea();
   const { width, height } = getToolbarWindowSize(toolbarLayout, workArea);
@@ -476,13 +516,21 @@ function createToolbarWindow(): BrowserWindow {
   win.setAlwaysOnTop(true, 'floating');
   if (overlay) {
     resetToolbarShapeState();
-    resetToolbarMousePassthrough(win);
+    // Not while hidden: click-through forwards every mouse move to the page.
+    if (!spare) {
+      resetToolbarMousePassthrough(win);
+    }
   }
   // Give the toolbar a stable title so the native SCK helper can exclude it by name.
   win.setTitle('FortureToolbar');
 
   // A toolbar closed mid-countdown can't report going idle itself.
   win.on('closed', () => {
+    if (spareToolbar === win) {
+      spareToolbar = null;
+      return;
+    }
+    setTimeout(prepareSpareToolbar, 2000);
     setToolbarRecording(false);
     if (toolbarWindow === win) {
       toolbarWindow = null;
@@ -500,9 +548,11 @@ function createToolbarWindow(): BrowserWindow {
     // setContentProtection before the window is ready can conflict with transparent
     // window DWM composition, causing the toolbar to be invisible.
     win.setContentProtection(true);
-    win.show();
-    win.focus();
-    log.info('[toolbar] ready to show');
+    if (spareToolbar === win) {
+      spareToolbarReady = true;
+      return;
+    }
+    showToolbar(win);
   });
 
   loadURL(win, 'toolbar');
@@ -592,7 +642,11 @@ app.on('ready', async () => {
     startWindowsRecordHotkey(() => onRecordHotkey()),
   );
 
-  splashWindow = createSplashWindow();
+  // Started with Windows: only the shortcut and the tray icon, no windows.
+  const startHidden = process.argv.includes('--hidden');
+  if (!startHidden) {
+    splashWindow = createSplashWindow();
+  }
   mainWindow = createMainWindow();
   setMainWindowForCapture(mainWindow.webContents);
 
@@ -695,16 +749,19 @@ app.on('ready', async () => {
   });
   onExportActivityChanged(() => notifyUpdaterActivityChanged());
 
-  await new Promise<void>((resolve) => {
-    splashWindow?.webContents.once('did-finish-load', resolve);
-  });
-  splashWindow.show();
+  if (splashWindow) {
+    const splash = splashWindow;
+    await new Promise<void>((resolve) => {
+      splash.webContents.once('did-finish-load', () => resolve());
+    });
+    splash.show();
+  }
 
   await runPreloadTasks((progress) => {
     splashWindow?.webContents.send(CH.preload.PROGRESS, progress);
   });
 
-  splashWindow.close();
+  splashWindow?.close();
   splashWindow = null;
 
   trackEvent('app_launched', { is_packaged: app.isPackaged });
@@ -734,7 +791,7 @@ app.on('ready', async () => {
   await waitForStartupCompletion();
 
   // "Start recording" goes straight to the toolbar, which hides the editor anyway.
-  if (onboardingOutcome === 'editor') {
+  if (onboardingOutcome === 'editor' || (!onboardingOutcome && !startHidden && !pressedEarly)) {
     mainWindow.show();
     mainWindow.focus();
   }
@@ -854,6 +911,7 @@ app.on('ready', async () => {
     },
     accelerators: captureShortcuts,
   });
+  prepareSpareToolbar();
 
   setToolbarWindowTitle('FortureToolbar');
 
