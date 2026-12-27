@@ -1,20 +1,19 @@
 /**
  * Screenshot pixels move between processes as PNG bytes and are shown through
- * blob: URLs, never base64 data: URLs (a third larger, and built and parsed in
- * one blocking pass on both ends).
+ * blob: URLs, never base64 data: URLs (a third larger, and parsed in one
+ * blocking pass).
  */
 
-/** Encodes a canvas as PNG bytes; toBlob encodes without blocking the UI like toDataURL does. */
-export function canvasToPng(canvas: HTMLCanvasElement): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error('Could not encode the screenshot'));
-        return;
-      }
-      blob.arrayBuffer().then((buffer) => resolve(new Uint8Array(buffer)), reject);
-    }, 'image/png');
-  });
+/**
+ * Encodes a canvas as PNG bytes. Not with toBlob: Chromium runs that when the page is idle, and on a
+ * busy PC a copy waited up to 7 s for it. toDataURL blocks for about 0.2 s at 4K, but starts at once.
+ */
+export async function canvasToPng(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+  const url = canvas.toDataURL('image/png');
+  if (!url.startsWith('data:image/png')) {
+    throw new Error('Could not encode the screenshot');
+  }
+  return new Uint8Array(await (await fetch(url)).arrayBuffer());
 }
 
 /** A blob: URL for PNG bytes. Release it with releaseImageUrl once nothing shows it. */

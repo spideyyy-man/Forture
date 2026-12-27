@@ -156,7 +156,7 @@ export const CanvasPreview = ({ videoRef, canvasRef }: Props) => {
       setTimeout(() => setIsFlashing(false), 180);
 
       const { width, height } = canvas;
-      // toBlob snapshots the canvas now and encodes without blocking the UI.
+      // Reads the canvas before returning, so the draws below can't change the picture.
       const pngPromise = canvasToPng(canvas);
 
       const thumb = document.createElement('canvas');

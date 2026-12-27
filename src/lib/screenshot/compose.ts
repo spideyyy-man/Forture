@@ -125,6 +125,27 @@ export interface ScreenshotGeometry {
   shadowOpacity: number;
 }
 
+/** The same layout, `k` times larger, so everything but the screenshot is drawn sharp at that size. */
+export function scaleGeometry(g: ScreenshotGeometry, k: number): ScreenshotGeometry {
+  const rect = (r: Rect): Rect => ({
+    x: r.x * k,
+    y: r.y * k,
+    width: r.width * k,
+    height: r.height * k,
+  });
+  return {
+    ...g,
+    canvasWidth: Math.round(g.canvasWidth * k),
+    canvasHeight: Math.round(g.canvasHeight * k),
+    mediaRect: rect(g.mediaRect),
+    windowRect: rect(g.windowRect),
+    barHeight: g.barHeight * k,
+    scale: g.scale * k,
+    cornerRadius: g.cornerRadius * k,
+    shadowBlur: g.shadowBlur * k,
+  };
+}
+
 function clampRadius(rect: Rect, radius: number): number {
   return Math.max(0, Math.min(radius, rect.width / 2, rect.height / 2));
 }
@@ -399,6 +420,8 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: AnnotationShape, n: num
 
 export interface RenderScreenshotOptions {
   image: CanvasImageSource;
+  /** Pixels of `image` per screenshot pixel, when it is an enlarged copy (1). */
+  imageScale?: number;
   imageWidth: number;
   imageHeight: number;
   style: ScreenshotStyle;
@@ -420,6 +443,7 @@ export function renderScreenshot(
   options: RenderScreenshotOptions,
 ): void {
   const { image, imageWidth, imageHeight, style, geometry, shapes, selectedId } = options;
+  const imageScale = options.imageScale ?? 1;
   const { canvasWidth, canvasHeight, mediaRect, windowRect, scale, cornerRadius, shadowBlur } =
     geometry;
 
@@ -427,7 +451,12 @@ export function renderScreenshot(
 
   if (style.frameEnabled) {
     drawBackground(ctx, canvasWidth, canvasHeight, style.background, {
-      videoSource: { source: image, width: imageWidth, height: imageHeight, ready: true },
+      videoSource: {
+        source: image,
+        width: imageWidth * imageScale,
+        height: imageHeight * imageScale,
+        ready: true,
+      },
     });
 
     if (shadowBlur > 0) {
@@ -485,10 +514,10 @@ export function renderScreenshot(
     ctx.filter = `blur(${Math.max(1, radius * scale)}px) ${style.filter ?? ''}`;
     ctx.drawImage(
       image,
-      sample.x,
-      sample.y,
-      sample.width,
-      sample.height,
+      sample.x * imageScale,
+      sample.y * imageScale,
+      sample.width * imageScale,
+      sample.height * imageScale,
       sample.x,
       sample.y,
       sample.width,
