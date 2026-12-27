@@ -132,6 +132,8 @@ if (started) {
 // errors and can prevent the GPU process from starting correctly.
 if (process.platform === 'win32') {
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+  // Hidden pages get idle priority: on a busy PC the spare toolbar then takes 10 s and more to load.
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
 }
 
 // Linux: enable Chromium's PipeWire capturer so screen recording works on
