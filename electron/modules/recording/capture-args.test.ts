@@ -547,8 +547,7 @@ describe('buildNativeCaptureArgs', () => {
       '2779098405',
       '--display-bounds',
       '-1920,0,1920,1080',
-      '--exclude-window-title',
-      'Forture Toolbar',
+      // No toolbar title: the helper would black out the toolbar window, which covers the screen.
     ]);
     expect(dipToScreenRect).toHaveBeenCalledWith(left.bounds);
   });

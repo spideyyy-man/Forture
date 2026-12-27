@@ -523,6 +523,8 @@ function buildToolbarWindow({ spare = false } = {}): BrowserWindow {
   }
   // Give the toolbar a stable title so the native SCK helper can exclude it by name.
   win.setTitle('FortureToolbar');
+  // The page's own <title> would replace it.
+  win.on('page-title-updated', (event) => event.preventDefault());
 
   // A toolbar closed mid-countdown can't report going idle itself.
   win.on('closed', () => {

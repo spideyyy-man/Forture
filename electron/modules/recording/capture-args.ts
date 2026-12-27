@@ -358,6 +358,7 @@ export function buildNativeCaptureArgs(options: {
   displayIndex: number;
   displayId: number | null;
   windowId: number | null;
+  /** Forture's own toolbar window. Ignored on Windows, see below. */
   excludeWindowTitle?: string | null;
   excludeWindowTitles?: string[];
   /** Display-local logical-pixel rectangles to black out before persistence (Windows native path). */
@@ -422,8 +423,10 @@ export function buildNativeCaptureArgs(options: {
   }
 
   if (windowId === null) {
+    // Not the toolbar on Windows: content protection already keeps it out of the picture, and the
+    // helper would black out its bounds, which are the whole screen.
     const titles = [
-      ...(options.excludeWindowTitle ? [options.excludeWindowTitle] : []),
+      ...(options.excludeWindowTitle && platform !== 'win32' ? [options.excludeWindowTitle] : []),
       ...(options.excludeWindowTitles ?? []),
     ]
       .map((title) => title.trim())

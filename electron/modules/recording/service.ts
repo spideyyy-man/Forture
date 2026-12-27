@@ -1033,10 +1033,8 @@ async function startNativeCapture(
     displayIndex,
     displayId,
     windowId: sourceWindowId,
-    excludeWindowTitles: [
-      ...(toolbarWindowTitleForCapture ? [toolbarWindowTitleForCapture] : []),
-      ...excludeWindowTitles,
-    ],
+    excludeWindowTitle: toolbarWindowTitleForCapture,
+    excludeWindowTitles,
     dipToScreenRect:
       process.platform === 'win32' ? (rect) => screen.dipToScreenRect(null, rect) : undefined,
   });
