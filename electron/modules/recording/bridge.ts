@@ -6,6 +6,7 @@ import {
   createVoidSubscription,
 } from '../../lib/ipc-renderer';
 import type {
+  AfterRecording,
   AreaCrop,
   AudioTrackPart,
   CaptureBackend,
@@ -67,14 +68,16 @@ export const recordingBridge = {
   abortRecordingStream: createInvokeBridge<[string], void>(CH.recording.STREAM_ABORT),
   mergeAudio: createInvokeBridge<[string, string], string>(CH.recording.MERGE_AUDIO),
   extractAudioTrack: createInvokeBridge<[string], string | null>(CH.recording.EXTRACT_AUDIO),
-  recordingFinished: createSendBridge<[RecordingResult]>(CH.recording.FINISHED),
+  recordingFinished: createSendBridge<[RecordingResult, AfterRecording]>(CH.recording.FINISHED),
   recordingFailed: createSendBridge<[string]>(CH.recording.FAILED),
-  recordingProcessing: createSendBridge<[]>(CH.recording.PROCESSING),
+  recordingProcessing: createSendBridge<[boolean]>(CH.recording.PROCESSING),
   onRecordingProcessing: createVoidSubscription(CH.recording.PROCESSING),
 
   /** Linux only: hides the toolbar window so it doesn't appear in the recording. No-op on other platforms. */
   hideToolbar: createSendBridge<[]>(CH.recording.HIDE_TOOLBAR),
-  onRecordingLoad: createSubscription<RecordingResult>(CH.recording.LOAD),
+  onRecordingLoad: createSubscription<{ result: RecordingResult; after: AfterRecording }>(
+    CH.recording.LOAD,
+  ),
   onRecordingFailed: createSubscription<string>(CH.recording.FAILED),
   onStopRequested: createVoidSubscription(CH.recording.STOP_REQUESTED),
   /** The recorded display went away mid-recording; the toolbar stops and explains why. */

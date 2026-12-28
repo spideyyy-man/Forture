@@ -32,6 +32,23 @@ afterEach(() => {
   cleanup();
 });
 
+describe('FrameWidget background', () => {
+  it('offers a solid colour and no wallpaper, also on a project that has one', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useStore.getState().setFrame({
+        ...DEFAULT_FRAME,
+        background: { ...DEFAULT_FRAME.background, type: 'wallpaper' },
+      });
+    });
+    render(<FrameWidget />);
+
+    expect(screen.queryByText('Wallpaper')).not.toBeInTheDocument();
+    await user.click(screen.getByTitle('Pick color'));
+    expect(useStore.getState().frame.background.type).toBe('solid');
+  });
+});
+
 describe('FrameWidget crop mode', () => {
   it('does not reopen crop mode after switching widgets before pause-seek completes', async () => {
     const user = userEvent.setup();

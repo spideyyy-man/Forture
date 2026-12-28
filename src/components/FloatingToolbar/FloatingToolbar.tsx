@@ -22,6 +22,9 @@ import {
   IconVideo,
   IconVideoOff,
   IconTrash,
+  IconCopy,
+  IconDeviceFloppy,
+  IconZoom,
   IconMoreVertical,
   IconScript,
   IconCrop,
@@ -54,6 +57,7 @@ import {
   TooltipTrigger,
 } from '../../lib/ui';
 import type {
+  AfterRecording,
   DesktopSource,
   DisplayPickerPurpose,
   CursorEvent,
@@ -75,13 +79,11 @@ import { FloatingToolbarMenuEmptyState } from './_components/FloatingToolbarMenu
 type SourceTab = 'display' | 'window' | 'area';
 type RecordState = 'idle' | 'countdown' | 'recording' | 'paused';
 
-const VIDEO_STOP_TIMEOUT_MS = 15000;
-// Wayland finalization uploads the webm and transcodes it to H.264, which
-// scales with recording length — allow far longer than the native path.
-const WAYLAND_VIDEO_STOP_TIMEOUT_MS = 10 * 60 * 1000;
+// Finishing the file takes longer the longer the recording is, and giving up loses it.
+const VIDEO_STOP_TIMEOUT_MS = 10 * 60 * 1000;
 const MIC_STOP_TIMEOUT_MS = 5000;
 const CAMERA_STOP_TIMEOUT_MS = 7000;
-const AUDIO_MERGE_TIMEOUT_MS = 15000;
+const AUDIO_MERGE_TIMEOUT_MS = 5 * 60 * 1000;
 const CAMERA_CAPTURE_BITRATE = 4_000_000;
 
 // Linux: setIgnoreMouseEvents' `forward` option is unsupported, so a
@@ -204,6 +206,7 @@ const MODE_FADE = { duration: 0.18, ease: [0.32, 0.72, 0, 1] } as const;
 const INSTANT = { duration: 0 } as const;
 /** Set once a recording has started: the keyboard hint has done its job. */
 const HINT_DONE_KEY = 'sf:toolbar-hint-done';
+const CLICK_ZOOM_KEY = 'sf:click-zoom';
 
 function formatTime(secs: number): string {
   const m = String(Math.floor(secs / 60)).padStart(2, '0');
@@ -449,6 +452,11 @@ export const FloatingToolbar = () => {
   const [micMenuOpen, setMicMenuOpen] = useState(false);
   const [cameraMenuOpen, setCameraMenuOpen] = useState(false);
   const [discardConfirming, setDiscardConfirming] = useState(false);
+  // Stop was pressed: the bar offers what to do with the recording. Pause alone does not.
+  const [stopChoices, setStopChoices] = useState(false);
+  const [clickZoom, setClickZoom] = useState(() => localStorage.getItem(CLICK_ZOOM_KEY) !== 'off');
+  // "Start + open app": the editor opens when this recording stops.
+  const openAfterRef = useRef(false);
   const [teleprompterOpen, setTeleprompterOpen] = useState(false);
   const [teleprompterLoading, setTeleprompterLoading] = useState(false);
   const teleprompterLoadingRef = useRef(false);
@@ -519,7 +527,7 @@ export const FloatingToolbar = () => {
   const micStreamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioCaptureQueueRef = useRef<RecorderChunkQueue | null>(null);
-  const analyserRafRef = useRef<number | null>(null);
+  const analyserTimerRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const recordStateRef = useRef<RecordState>('idle');
   // The recorded display went away while startRecording was still in flight.
@@ -531,7 +539,6 @@ export const FloatingToolbar = () => {
   const stopInProgressRef = useRef(false);
   const shareEndedDuringStartRef = useRef(false);
   const micLevelRef = useRef(0);
-  const micUiUpdateTsRef = useRef(0);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const cameraRecorderRef = useRef<MediaRecorder | null>(null);
   const cameraCaptureQueueRef = useRef<RecorderChunkQueue | null>(null);
@@ -646,16 +653,29 @@ export const FloatingToolbar = () => {
     [windowSources],
   );
 
-  /** The record shortcut, pressed with the toolbar already open: start, or stop. */
+  /** Stop pauses and offers what to do next. On Linux the toolbar is hidden by then: it just stops. */
+  const requestStop = () => {
+    if (stopChoices || IS_LINUX) {
+      void handleStop();
+      return;
+    }
+    if (recordState === 'recording') {
+      handlePause();
+    }
+    setStopChoices(true);
+  };
+
+  /** The record shortcut, pressed with the toolbar already open: start, then stop, then save. */
   const handleRecordShortcut = useEffectEvent(() => {
     if (recordState === 'recording' || recordState === 'paused') {
-      void handleStop();
+      requestStop();
       return;
     }
     if (recordState !== 'idle' || preparingRecordings > 0 || isSavingRecording) {
       return;
     }
     setCaptureMode('video');
+    openAfterRef.current = false;
     if (tab === 'window' && !selectedSource && !portalCapture) {
       window.forture.systemWarning(t('chooseWindow'));
       return;
@@ -762,16 +782,15 @@ export const FloatingToolbar = () => {
   }, [micEnabled, recordState]);
 
   const stopAnalyserLoop = useCallback(() => {
-    if (analyserRafRef.current !== null) {
-      cancelAnimationFrame(analyserRafRef.current);
-      analyserRafRef.current = null;
+    if (analyserTimerRef.current !== null) {
+      window.clearInterval(analyserTimerRef.current);
+      analyserTimerRef.current = null;
     }
     audioCtxRef.current?.close().catch(() => {
       /* swallow close errors */
     });
     audioCtxRef.current = null;
     micLevelRef.current = 0;
-    micUiUpdateTsRef.current = 0;
     setMicLevel(0);
   }, []);
 
@@ -790,23 +809,18 @@ export const FloatingToolbar = () => {
       const data = new Uint8Array(analyser.frequencyBinCount);
 
       const tick = () => {
+        // The meter is only on the bar before recording.
+        if (recordStateRef.current !== 'idle') {
+          return;
+        }
         analyser.getByteFrequencyData(data);
         const avg = data.reduce((a, b) => a + b, 0) / data.length;
         const nextLevel = Math.min(1, avg / 80);
         micLevelRef.current = nextLevel;
-
-        const now = performance.now();
-        const canUpdateUi =
-          recordStateRef.current === 'idle' && now - micUiUpdateTsRef.current >= 50;
-        if (canUpdateUi) {
-          micUiUpdateTsRef.current = now;
-          setMicLevel((prev) => (Math.abs(prev - nextLevel) < 0.02 ? prev : nextLevel));
-        }
-
-        analyserRafRef.current = requestAnimationFrame(tick);
+        setMicLevel((prev) => (Math.abs(prev - nextLevel) < 0.02 ? prev : nextLevel));
       };
 
-      analyserRafRef.current = requestAnimationFrame(tick);
+      analyserTimerRef.current = window.setInterval(tick, 50);
     },
     [stopAnalyserLoop],
   );
@@ -1637,6 +1651,7 @@ export const FloatingToolbar = () => {
   }
 
   function handlePause() {
+    setStopChoices(false);
     if (recordState === 'recording') {
       window.forture.pauseRecording();
       pauseMediaRecorder(mediaRecorderRef.current, 'audio');
@@ -1657,6 +1672,7 @@ export const FloatingToolbar = () => {
 
   async function handleDiscard() {
     setDiscardConfirming(false);
+    setStopChoices(false);
     setRecordState('idle');
 
     // Stop mic recorder without saving and remove its partial file.
@@ -1709,11 +1725,14 @@ export const FloatingToolbar = () => {
     trackEvent('recording_discarded', { elapsed_seconds: elapsed });
   }
 
-  async function handleStop() {
+  async function handleStop({ copy = false, open = false } = {}) {
     if (stopInProgressRef.current) {
       return;
     }
     stopInProgressRef.current = true;
+    // "Record more" was started from the editor, so it goes back there.
+    const after: AfterRecording = { copy, open: open || openAfterRef.current || isAppendMode };
+    openAfterRef.current = false;
 
     // What this recording captured, taken now: a next recording may start
     // (and set its own) before this one has finished saving.
@@ -1725,6 +1744,7 @@ export const FloatingToolbar = () => {
       cameraEnabled,
     });
     setDiscardConfirming(false);
+    setStopChoices(false);
     setRecordState('idle');
     setIsSavingRecording(true);
 
@@ -1733,7 +1753,7 @@ export const FloatingToolbar = () => {
     }
 
     window.forture.closeSceneOverlay();
-    window.forture.recordingProcessing();
+    window.forture.recordingProcessing(after.open);
     window.forture.closeCameraPreview();
     logToolbarDiagnostic('toolbar.recording.processing-emitted');
 
@@ -1743,13 +1763,7 @@ export const FloatingToolbar = () => {
       const [micResult, cameraResult, videoResult] = await Promise.allSettled([
         withTimeout(stopMicRecording(), 'Microphone finalization', MIC_STOP_TIMEOUT_MS),
         withTimeout(stopCameraRecording(), 'Camera finalization', CAMERA_STOP_TIMEOUT_MS),
-        withTimeout(
-          stopVideoRecording(),
-          'Video finalization',
-          captureBackendRef.current === 'wayland-portal'
-            ? WAYLAND_VIDEO_STOP_TIMEOUT_MS
-            : VIDEO_STOP_TIMEOUT_MS,
-        ),
+        withTimeout(stopVideoRecording(), 'Video finalization', VIDEO_STOP_TIMEOUT_MS),
       ]);
 
       if (videoResult.status === 'rejected') {
@@ -1826,21 +1840,25 @@ export const FloatingToolbar = () => {
         has_camera: Boolean(cameraPath),
         is_append: isAppendMode,
       });
-      window.forture.recordingFinished({
-        filePath: finalPath,
-        mouseData: mouseData as CursorEvent[],
-        duration,
-        startTime,
-        recordingArea,
-        captureBoundsTimeline,
-        areaCrop,
-        hasEmbeddedAudio: sourceHasEmbeddedAudio,
-        microphonePath: audioPath ?? undefined,
-        microphoneStartOffsetSeconds,
-        systemAudioPath: systemAudioPath ?? undefined,
-        cameraPath: cameraPath ?? undefined,
-        ...(captureSource && { captureSource }),
-      });
+      window.forture.recordingFinished(
+        {
+          filePath: finalPath,
+          mouseData: mouseData as CursorEvent[],
+          duration,
+          startTime,
+          recordingArea,
+          captureBoundsTimeline,
+          areaCrop,
+          hasEmbeddedAudio: sourceHasEmbeddedAudio,
+          microphonePath: audioPath ?? undefined,
+          microphoneStartOffsetSeconds,
+          systemAudioPath: systemAudioPath ?? undefined,
+          cameraPath: cameraPath ?? undefined,
+          ...(captureSource && { captureSource }),
+          ...(!clickZoom && { clickZoom: false }),
+        },
+        after,
+      );
     } catch (err) {
       console.error('[recording] stop pipeline failed:', err);
       const message = getErrorMessage(err);
@@ -2263,6 +2281,8 @@ export const FloatingToolbar = () => {
   const overlayActive =
     isDragging || windowMenuOpen || micMenuOpen || cameraMenuOpen || moreMenuOpen;
   const isPaused = recordState === 'paused';
+  const recordDisabled =
+    (tab === 'window' && !selectedSource && !portalCapture) || (tab === 'area' && !selectedArea);
 
   // The menus go with the idle controls and cannot say they closed, which would leave the whole
   // screen catching clicks.
@@ -2333,17 +2353,29 @@ export const FloatingToolbar = () => {
     };
   }, [windowMenuOpen, micMenuOpen, cameraMenuOpen, overlayActive, setToolbarMouseInteractivity]);
 
+  // Windows: only the bar itself is a window while recording, so other apps keep their full speed.
+  // The dimming around a chosen area needs the whole screen.
+  const shapedWindow = IS_LINUX || (capturing && !IS_MAC && !selectedArea);
+  const wasShapedRef = useRef(false);
   useEffect(() => {
-    if (!IS_LINUX || layout !== 'overlay') {
+    if (layout !== 'overlay') {
       return;
     }
+    if (!shapedWindow) {
+      if (wasShapedRef.current) {
+        wasShapedRef.current = false;
+        window.forture.setToolbarShape([]);
+      }
+      return;
+    }
+    wasShapedRef.current = true;
 
     let lastSent = '';
 
     const measure = () => {
       const rects: ToolbarShapeRect[] = [];
 
-      if (recordState !== 'idle') {
+      if (IS_LINUX && recordState !== 'idle') {
         // Countdown draws the full-screen area dim overlay, and shape clips
         // drawing as well as input. During actual recording the window is
         // hidden anyway (tray mode), so the full shape is inert.
@@ -2381,7 +2413,7 @@ export const FloatingToolbar = () => {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [layout, recordState]);
+  }, [layout, recordState, shapedWindow]);
 
   // 'window' layout: keep the window just big enough for the pill and whatever menu or tooltip
   // is open below it. Measured every frame (cheap: a few rects) so a menu never shows clipped.
@@ -2520,7 +2552,10 @@ export const FloatingToolbar = () => {
           role="toolbar"
           aria-label={t('toolbarLabel')}
           onKeyDown={handleArrowKeys}
-          className="toolbar-enter relative h-[66px] overflow-hidden rounded-[20px] border border-sf-border-lt bg-[#0f121b]/95 shadow-2xl"
+          className={cn(
+            'toolbar-enter relative h-[58px] overflow-hidden rounded-[18px] border border-sf-border-lt bg-[#0f121b]/95 shadow-2xl',
+            recordState === 'recording' && 'border-sf-red',
+          )}
         >
           <div className="flex h-full w-max items-center px-2">
             <AnimatePresence mode="wait">
@@ -2578,83 +2613,6 @@ export const FloatingToolbar = () => {
                   >
                     <ItemLabel icon={<IconX size={16} />}>{t('minimizeToDock')}</ItemLabel>
                   </Button>
-
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      if (sceneOverlayOpen) {
-                        localStorage.setItem('sf:open-scene-modal', Date.now().toString());
-                      }
-                      window.forture.showMain();
-                    }}
-                    aria-label={t('home')}
-                    className={itemCls()}
-                  >
-                    <ItemLabel icon={<IconHome size={16} />}>{t('home')}</ItemLabel>
-                  </Button>
-
-                  <div className="mx-2">
-                    <Divider />
-                  </div>
-
-                  {/* Video | Screenshot */}
-                  <div
-                    role="group"
-                    aria-label={t('captureMode')}
-                    className="flex items-center gap-0.5 rounded-[14px] bg-sf-bg p-1"
-                  >
-                    {(['video', 'photo'] as const).map((mode) => (
-                      <Tooltip key={mode}>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            aria-pressed={captureMode === mode}
-                            aria-label={
-                              mode === 'video' ? t('captureModeVideo') : t('captureModeScreenshot')
-                            }
-                            onClick={() => setCaptureMode(mode)}
-                            className={cn(itemCls(captureMode === mode), 'bg-transparent ring-0')}
-                          >
-                            {/* One pill that slides between the two. */}
-                            {captureMode === mode && (
-                              <motion.span
-                                layoutId="capture-mode-pill"
-                                transition={modeSpring}
-                                className="absolute inset-0 rounded-[10px] bg-secondary ring-1 ring-sf-border-lt"
-                              />
-                            )}
-                            <ItemLabel
-                              icon={
-                                mode === 'video' ? (
-                                  <IconVideo size={18} />
-                                ) : (
-                                  <IconCamera size={18} />
-                                )
-                              }
-                            >
-                              {mode === 'video'
-                                ? t('captureModeVideo')
-                                : t('captureModeScreenshot')}
-                            </ItemLabel>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                          {mode === 'video' ? t('captureModeVideo') : t('captureModeScreenshot')}
-                          <ShortcutHint
-                            accelerator={
-                              mode === 'video'
-                                ? captureShortcuts.record
-                                : captureShortcuts.screenshot
-                            }
-                          />
-                        </TooltipContent>
-                      </Tooltip>
-                    ))}
-                  </div>
-
-                  <div className="mx-2">
-                    <Divider />
-                  </div>
 
                   {/* Source tabs */}
                   <div
@@ -2841,6 +2799,26 @@ export const FloatingToolbar = () => {
                       </Tooltip>
                     )}
                   </div>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        aria-label={t('captureModeScreenshot')}
+                        aria-pressed={captureMode === 'photo'}
+                        onClick={() => setCaptureMode(captureMode === 'photo' ? 'video' : 'photo')}
+                        className={cn(itemCls(captureMode === 'photo'), 'ml-1')}
+                      >
+                        <ItemLabel icon={<IconCamera size={18} />}>
+                          {t('captureModeScreenshot')}
+                        </ItemLabel>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side={popSide} avoidCollisions={!asWindow}>
+                      {t('captureModeScreenshot')}
+                      <ShortcutHint accelerator={captureShortcuts.screenshot} />
+                    </TooltipContent>
+                  </Tooltip>
 
                   <motion.div
                     className="overflow-hidden"
@@ -3084,6 +3062,35 @@ export const FloatingToolbar = () => {
                             >
                               <DropdownMenuItem
                                 className="gap-2.5"
+                                onSelect={(event) => {
+                                  event.preventDefault();
+                                  localStorage.setItem(CLICK_ZOOM_KEY, clickZoom ? 'off' : 'on');
+                                  setClickZoom(!clickZoom);
+                                }}
+                              >
+                                <IconZoom size={15} className="shrink-0 text-sf-secondary" />
+                                <span className="flex-1">{t('clickZoom')}</span>
+                                {clickZoom && (
+                                  <IconCheck size={12} className="shrink-0 text-primary" />
+                                )}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="gap-2.5"
+                                onSelect={() => {
+                                  if (sceneOverlayOpen) {
+                                    localStorage.setItem(
+                                      'sf:open-scene-modal',
+                                      Date.now().toString(),
+                                    );
+                                  }
+                                  window.forture.showMain();
+                                }}
+                              >
+                                <IconHome size={15} className="shrink-0 text-sf-secondary" />
+                                <span className="flex-1">{t('openApp')}</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="gap-2.5"
                                 onSelect={() => {
                                   const opening = !teleprompterOpen;
                                   window.forture.toggleTeleprompter();
@@ -3150,25 +3157,37 @@ export const FloatingToolbar = () => {
 
                   <div className="mx-2"></div>
 
+                  {captureMode === 'video' && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        openAfterRef.current = true;
+                        void handleRecordClick();
+                      }}
+                      disabled={recordDisabled}
+                      className="mr-1 h-[42px] rounded-[12px] px-3 text-sm"
+                    >
+                      {t('startOpen')}
+                    </Button>
+                  )}
+
                   {/* Record */}
                   <Button
                     variant="ghost"
                     // Enter starts at once: the shortcut leaves the keyboard here.
                     autoFocus
                     onClick={() => {
+                      openAfterRef.current = false;
                       void (captureMode === 'photo' ? handleShutterClick() : handleRecordClick());
                     }}
                     aria-label={captureMode === 'photo' ? t('takeScreenshot') : t('record')}
-                    disabled={
-                      (tab === 'window' && !selectedSource && !portalCapture) ||
-                      (tab === 'area' && !selectedArea)
-                    }
-                    className="relative h-[50px] rounded-[14px] px-5 text-md font-semibold text-[#0f121b] hover:bg-transparent hover:text-[#0f121b]"
+                    disabled={recordDisabled}
+                    className="relative h-[42px] rounded-[12px] px-4 text-md font-semibold text-[#0f121b] hover:bg-transparent hover:text-[#0f121b]"
                   >
                     {/* The fill morphs red ↔ white on the same spring as the switch. */}
                     <motion.span
                       aria-hidden
-                      className="absolute inset-0 rounded-[14px]"
+                      className="absolute inset-0 rounded-[12px]"
                       initial={false}
                       animate={{ backgroundColor: captureMode === 'photo' ? '#f5f5f7' : '#ff6a55' }}
                       transition={modeSpring}
@@ -3193,9 +3212,10 @@ export const FloatingToolbar = () => {
                   className="flex items-center"
                 >
                   <div className="relative ml-2 flex h-7 w-7 items-center justify-center">
+                    {/* Not animated: a pulse redraws the screen, and the video, 60 times a second. */}
                     {!isPaused && (
                       <div
-                        className={`absolute h-5 w-5 animate-ping rounded-full opacity-25 ${
+                        className={`absolute h-5 w-5 rounded-full opacity-25 ${
                           isAppendMode ? 'bg-primary' : 'bg-sf-red'
                         }`}
                       />
@@ -3217,7 +3237,7 @@ export const FloatingToolbar = () => {
                     </span>
                     <span className="flex items-center gap-1 text-2xs leading-none text-sf-secondary">
                       {micEnabled ? <IconMicrophone size={11} /> : <IconMicrophoneOff size={11} />}
-                      {isPaused ? t('paused') : micEnabled ? t('micOn') : t('micOff')}
+                      <span role="status">{isPaused ? t('paused') : t('recordingNow')}</span>
                     </span>
                   </div>
 
@@ -3256,29 +3276,41 @@ export const FloatingToolbar = () => {
                           {t('cancel')}
                         </Button>
                       </motion.div>
-                    ) : (
+                    ) : stopChoices ? (
                       <motion.div
-                        key="discard-idle"
+                        key="stop-options"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.15 }}
-                        className="mx-2 flex items-center gap-0.5"
+                        className="ml-2 flex items-center gap-0.5"
                       >
-                        <Button
-                          variant="ghost"
-                          onClick={() => setDiscardConfirming(true)}
-                          aria-label={t('discardRecording')}
-                          className={itemCls()}
-                        >
-                          <ItemLabel icon={<IconTrash size={18} />}>{t('discard')}</ItemLabel>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          onClick={handlePause}
-                          aria-label={isPaused ? t('resumeRecording') : t('pauseRecording')}
-                          className={itemCls()}
-                        >
+                        {(
+                          [
+                            ['resume', IconPlayerPlayFilled, handlePause],
+                            ['stopSave', IconDeviceFloppy, () => void handleStop()],
+                            ['stopCopy', IconCopy, () => void handleStop({ copy: true })],
+                            ['stopOpen', IconHome, () => void handleStop({ open: true })],
+                            ['discard', IconTrash, () => setDiscardConfirming(true)],
+                          ] as const
+                        ).map(([key, Icon, onClick]) => (
+                          <Button
+                            key={key}
+                            variant="ghost"
+                            onClick={onClick}
+                            className={cn(
+                              itemCls(),
+                              key === 'stopSave' &&
+                                'bg-sf-red text-[#0f121b] hover:bg-sf-red/90 hover:text-[#0f121b]',
+                            )}
+                          >
+                            <ItemLabel icon={<Icon size={18} />}>{t(key)}</ItemLabel>
+                          </Button>
+                        ))}
+                      </motion.div>
+                    ) : (
+                      <motion.div key="stop" className="ml-2 flex items-center gap-1.5">
+                        <Button variant="ghost" onClick={handlePause} className={itemCls(isPaused)}>
                           <ItemLabel
                             icon={
                               isPaused ? (
@@ -3288,30 +3320,29 @@ export const FloatingToolbar = () => {
                               )
                             }
                           >
-                            {isPaused ? t('resume') : t('pause')}
+                            {t(isPaused ? 'resume' : 'pause')}
                           </ItemLabel>
                         </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              onClick={requestStop}
+                              aria-label={t('stopRecording')}
+                              className="h-[42px] rounded-[12px] bg-sf-red px-4 text-md font-semibold text-[#0f121b] hover:bg-sf-red/90 hover:text-[#0f121b]"
+                            >
+                              <span aria-hidden className="size-3 rounded-[3px] bg-[#0f121b]" />
+                              {t('stop')}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side={popSide} avoidCollisions={!asWindow}>
+                            {t('stopRecording')}
+                            <ShortcutHint accelerator={captureShortcuts.record} />
+                          </TooltipContent>
+                        </Tooltip>
                       </motion.div>
                     )}
                   </AnimatePresence>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        onClick={handleStop}
-                        aria-label={t('stopRecording')}
-                        className="h-[50px] rounded-[14px] bg-sf-red px-5 text-md font-semibold text-[#0f121b] hover:bg-sf-red/90 hover:text-[#0f121b]"
-                      >
-                        <span aria-hidden className="size-3 rounded-[3px] bg-[#0f121b]" />
-                        {t('stop')}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side={popSide} avoidCollisions={!asWindow}>
-                      {t('stopRecording')}
-                      <ShortcutHint accelerator={captureShortcuts.record} />
-                    </TooltipContent>
-                  </Tooltip>
                 </motion.div>
               )}
             </AnimatePresence>

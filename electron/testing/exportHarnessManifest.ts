@@ -14,7 +14,7 @@ import type { DrawStroke, MediaSegment, ZoomClip } from '../../src/types/timelin
 import type { MotionClip } from '../../src/lib/animation/motionClips';
 import { normalizeMotionClips } from '../../src/lib/animation/motionClips';
 import type { FrameSettings } from '../../src/lib/effects/frame';
-import { cloneFrameSettings, DEFAULT_FRAME } from '../../src/lib/effects/frame';
+import { cloneFrameSettings, DEFAULT_FRAME, FRAMED_BACKGROUND } from '../../src/lib/effects/frame';
 import {
   DEFAULT_CAMERA_SETTINGS,
   DEFAULT_CURSOR_SETTINGS,
@@ -125,7 +125,7 @@ function resolveRecordingPaths(manifestPath: string, recording: RecordingResult)
 }
 
 function mergeFrameSettings(override?: PartialFrameSettings): FrameSettings {
-  const base = cloneFrameSettings(DEFAULT_FRAME);
+  const base = cloneFrameSettings({ ...DEFAULT_FRAME, background: FRAMED_BACKGROUND });
   if (!override) {
     return base;
   }

@@ -188,7 +188,6 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     canRedo,
     pendingSeekTime,
     pendingPauseSeekTime,
-    pendingPlayFromStartToken,
     setSelectedClip,
     setActiveWidget,
     commitEdit,
@@ -198,7 +197,6 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
     setCurrentTime,
     clearPendingSeek,
     clearPendingPauseSeek,
-    clearPendingPlayFromStart,
     setLayerHidden,
     focusMode,
     setIsAppendMode,
@@ -226,7 +224,6 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       // time when they run, and PlaybackTimeLabel shows it.
       pendingSeekTime: s.pendingSeekTime,
       pendingPauseSeekTime: s.pendingPauseSeekTime,
-      pendingPlayFromStartToken: s.pendingPlayFromStartToken,
       setSelectedClip: s.setSelectedClip,
       setActiveWidget: s.setActiveWidget,
       commitEdit: s.commitEdit,
@@ -236,7 +233,6 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
       setCurrentTime: s.setCurrentTime,
       clearPendingSeek: s.clearPendingSeek,
       clearPendingPauseSeek: s.clearPendingPauseSeek,
-      clearPendingPlayFromStart: s.clearPendingPlayFromStart,
       setLayerHidden: s.setLayerHidden,
       focusMode: s.focusMode,
       setIsAppendMode: s.setIsAppendMode,
@@ -2873,20 +2869,6 @@ export const CanvasTimeline = ({ videoRef, availableHeight }: CanvasTimelineProp
 
     handlePendingPauseSeek(pendingPauseSeekTime);
   }, [pendingPauseSeekTime]);
-
-  const handlePendingPlayFromStart = useEffectEvent(() => {
-    stopRaf();
-    playFrom(0);
-    clearPendingPlayFromStart();
-  });
-
-  useEffect(() => {
-    if (pendingPlayFromStartToken === null) {
-      return;
-    }
-
-    handlePendingPlayFromStart();
-  }, [pendingPlayFromStartToken]);
 
   useEffect(() => {
     if (pendingSeekTime === null) {

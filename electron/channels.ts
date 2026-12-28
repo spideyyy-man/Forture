@@ -66,6 +66,7 @@ export const CH = {
     PROBE_SOURCE: 'export:probe-source',
     GET_STATS: 'export:get-stats',
     FILE_EXISTS: 'export:file-exists',
+    COPY_FILE: 'export:copy-file',
     // ── Hidden-window capture channels ────────────────────────────────────
     // Main window → main process: "run capture in a hidden worker window"
     RUN_CAPTURE: 'export:run-capture',

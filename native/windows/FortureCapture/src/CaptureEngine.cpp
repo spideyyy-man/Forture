@@ -1055,7 +1055,7 @@ void CaptureEngine::Stop(std::function<void()> completion) {
         m_framePool.FrameArrived(m_frameToken);
     }
 
-    // Run Finalize on a background thread with an 8-second watchdog.
+    // Run Finalize on a background thread with a watchdog.
     //
     // MF_SINK_WRITER_DISABLE_THROTTLING lets WriteSample accept frames without
     // back-pressure, so the hardware encoder can accumulate a large internal
@@ -1102,7 +1102,9 @@ void CaptureEngine::Stop(std::function<void()> completion) {
             }
         });
 
-        constexpr DWORD kTimeoutMs = 8000;
+        // A long recording can have many seconds of frames still to encode: giving up
+        // early cuts its end off. FortureCapture's parent waits a little longer than this.
+        constexpr DWORD kTimeoutMs = 300000;
         constexpr DWORD kPollMs    = 100;
         for (DWORD elapsed = 0; elapsed < kTimeoutMs; elapsed += kPollMs) {
             if (state.load(std::memory_order_acquire) != 0) break;

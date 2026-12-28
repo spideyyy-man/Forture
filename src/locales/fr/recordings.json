@@ -2,7 +2,6 @@
   "header": "Enregistrements",
   "deleteAll": "Tout supprimer",
   "noSaved": "Aucun enregistrement sauvegardé",
-  "addTitleFirst": "Ajoutez un titre avant de changer d'enregistrement",
   "active": "Actif",
   "deleteTitle": "Supprimer l'enregistrement",
   "deleteDesc": "Voulez-vous vraiment supprimer « {{name}} » ? Cette action est irréversible.",

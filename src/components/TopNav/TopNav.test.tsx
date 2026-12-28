@@ -8,7 +8,6 @@ import { TopNav } from './TopNav';
 let updaterState: UpdaterState | null = null;
 let recordingResult: { filePath: string } | null = { filePath: '/tmp/recording.mp4' };
 let isSaving = true;
-let isTitleRequired = false;
 let checkForUpdatesNow: ReturnType<typeof vi.fn>;
 
 vi.mock('sonner', () => ({
@@ -70,7 +69,6 @@ vi.mock('../ProjectPersistenceProvider', () => ({
     closeTitleEditor: vi.fn(),
     flushPendingSave: vi.fn().mockResolvedValue(true),
     isSaving,
-    isTitleRequired,
     openTitleEditor: vi.fn(),
     submitTitle: vi.fn().mockResolvedValue(true),
     titlePopoverOpen: false,
@@ -90,7 +88,6 @@ beforeEach(() => {
   updaterState = null;
   recordingResult = { filePath: '/tmp/recording.mp4' };
   isSaving = true;
-  isTitleRequired = false;
   checkForUpdatesNow = vi.fn();
 
   Object.defineProperty(window, 'forture', {

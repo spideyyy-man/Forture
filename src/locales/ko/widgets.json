@@ -23,16 +23,5 @@
   "importVideo": "동영상 가져오기",
   "settings": "설정",
   "tools": "도구",
-  "desc_recordings": "지난 프로젝트 열기, YouTube 영상 자르기",
-  "desc_frame": "배경, 자르기, 창 스타일",
-  "desc_video": "클립 속도와 전환 효과",
-  "desc_zoom": "중요한 부분 확대",
-  "desc_motion": "인트로, 아웃트로, 3D 움직임",
-  "desc_cursor": "포인터 스타일, 크기, 클릭 효과",
-  "desc_keyboard": "누른 단축키 표시",
-  "desc_camera": "웹캠 배치와 배경 흐림",
-  "desc_mask": "이메일, 비밀번호 등 가리기",
-  "desc_captions": "말을 자막으로 변환",
-  "desc_music": "음악 추가, 목소리 잡음 제거",
-  "desc_text": "제목과 라벨 추가"
+  "moreTools": "도구 더보기"
 }

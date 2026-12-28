@@ -197,7 +197,6 @@ export interface AppStore extends EditorSessionState {
   processingSegment: { timelineStart: number; timelineEnd: number } | null;
   pendingSeekTime: number | null;
   pendingPauseSeekTime: number | null;
-  pendingPlayFromStartToken: number | null;
   savedProjects: SavedProject[];
   activeWidget: WidgetTab;
   hiddenLayers: Record<TimelineLayerId, boolean>;
@@ -237,8 +236,6 @@ export interface AppStore extends EditorSessionState {
   clearPendingSeek: () => void;
   requestPauseAndSeekTo: (t: number) => void;
   clearPendingPauseSeek: () => void;
-  requestPlayFromStart: () => void;
-  clearPendingPlayFromStart: () => void;
   setCursorStyle: (style: CursorStyle) => void;
   setCursorClickEffect: (effect: CursorClickEffect) => void;
   setCursorSize: (size: number) => void;

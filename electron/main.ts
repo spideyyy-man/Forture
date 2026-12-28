@@ -515,7 +515,9 @@ function buildToolbarWindow({ spare = false } = {}): BrowserWindow {
   // setVisibleOnAllWorkspaces can switch the app into accessory activation policy
   // on macOS 14+, hiding the Dock icon. Re-show it explicitly.
   app.dock?.show();
-  win.setAlwaysOnTop(true, 'floating');
+  // On Windows 'floating' sits behind the taskbar, and can drop behind other apps along with it:
+  // the Stop button must never be covered.
+  win.setAlwaysOnTop(true, process.platform === 'win32' ? 'screen-saver' : 'floating');
   if (overlay) {
     resetToolbarShapeState();
     // Not while hidden: click-through forwards every mouse move to the page.

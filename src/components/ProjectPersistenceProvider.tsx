@@ -16,14 +16,13 @@ const SAVE_STATUS_LINGER_MS = 3000;
 type ProjectPersistenceContextValue = {
   isSaving: boolean;
   hasUnsavedChanges: boolean;
-  isTitleRequired: boolean;
   titlePopoverOpen: boolean;
   openTitleEditor: () => void;
   closeTitleEditor: () => void;
   submitTitle: (name: string) => Promise<boolean>;
   flushPendingSave: () => Promise<boolean>;
   discardPendingSave: () => void;
-  beginNewRecording: () => void;
+  beginNewRecording: () => Promise<boolean>;
   setLoadedProject: (project: SavedProject) => void;
 };
 
@@ -85,6 +84,21 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Save failed';
 }
 
+/** A date name, numbered if need be: project names must be unique. */
+function untitledName(projects: SavedProject[]) {
+  const when = new Date().toLocaleString(i18n.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  const base = `${i18n.t('toolbar:untitledRecording')} ${when}`;
+  const taken = new Set(projects.map((project) => project.name));
+  let name = base;
+  for (let n = 2; taken.has(name); n++) {
+    name = `${base} (${n})`;
+  }
+  return name;
+}
+
 const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistenceProviderProps) => {
   // Subscribe only to the fields needed to drive save logic. Unsaved-change
   // detection uses editVersion (O(1) counter) instead of JSON.stringify on 22
@@ -105,13 +119,14 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
   );
 
   const [isSaving, setIsSaving] = React.useState(false);
-  const [isTitleRequired, setIsTitleRequired] = React.useState(false);
   const [titlePopoverOpen, setTitlePopoverOpen] = React.useState(false);
   // Tracks the editVersion at the time of the last successful save. null means
-  // this session has never been saved (new recording, no persisted baseline).
+  // there is nothing to save yet; -1 is a new recording that was never saved.
   const [lastPersistedEditVersion, setLastPersistedEditVersion] = React.useState<number | null>(
     null,
   );
+  // Autosave leaves a failed save alone until the next edit, not to retry in a loop.
+  const [failedEditVersion, setFailedEditVersion] = React.useState<number | null>(null);
 
   const saveTimerRef = React.useRef<number | null>(null);
   const saveStatusTimerRef = React.useRef<number | null>(null);
@@ -119,6 +134,7 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
   /** The editVersion the save in flight covers. */
   const savingEditVersionRef = React.useRef(0);
   const sessionRef = React.useRef(0);
+  const thumbnailTimerRef = React.useRef<number | undefined>(undefined);
 
   // O(1) unsaved-change detection via editVersion counter — avoids the previous
   // JSON.stringify on up to 22 store fields that ran synchronously on every edit.
@@ -182,11 +198,10 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
       }
       setCurrentProjectId(saved.id);
       setLastPersistedEditVersion(editVersionAtSave);
-      setIsTitleRequired(false);
-      setTitlePopoverOpen(false);
       return true;
     } catch (error) {
       if (sessionRef.current === sessionAtStart) {
+        setFailedEditVersion(editVersionAtSave);
         toast.error(getErrorMessage(error));
       }
       return false;
@@ -222,17 +237,11 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
   }, []);
 
   const closeTitleEditor = React.useCallback(() => {
-    if (!isTitleRequired) {
-      setTitlePopoverOpen(false);
-    }
-  }, [isTitleRequired]);
+    setTitlePopoverOpen(false);
+  }, []);
 
   const flushPendingSave = React.useCallback(async () => {
     clearPendingTimer();
-
-    if (isTitleRequired) {
-      return false;
-    }
 
     if (inFlightSaveRef.current) {
       const saved = await inFlightSaveRef.current;
@@ -247,95 +256,67 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
     }
 
     return queueSave();
-  }, [clearPendingTimer, hasUnsavedChanges, isTitleRequired, queueSave]);
+  }, [clearPendingTimer, hasUnsavedChanges, queueSave]);
 
   React.useEffect(
     () =>
       window.forture.onFlushBeforeQuit?.((forNewRecording) => {
-        const save = () => {
-          if (!forNewRecording) {
-            return flushPendingSave();
-          }
+        if (forNewRecording) {
           // A "record more" the user backed out of must not join the next recording to this one.
           useStore.getState().setIsAppendMode(false);
           useStore.getState().setAppendStartTime(null);
-          if (!isTitleRequired) {
-            return flushPendingSave();
-          }
-          const when = new Date().toLocaleString(i18n.language, {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          });
-          setRecordingName(`${i18n.t('toolbar:untitledRecording')} ${when}`);
-          return queueSave();
-        };
-        void Promise.resolve()
-          .then(save)
+        }
+        void flushPendingSave()
           .catch(() => false)
           .then((saved) => window.forture.reportFlushed(saved));
       }),
-    [flushPendingSave, isTitleRequired, queueSave, setRecordingName],
+    [flushPendingSave],
   );
 
+  /** Drops whatever belongs to the project that was open: timers and the save in flight. */
   const discardPendingSave = React.useCallback(() => {
     sessionRef.current += 1;
     clearPendingTimer();
     clearSaveStatusTimer();
+    window.clearTimeout(thumbnailTimerRef.current);
     inFlightSaveRef.current = null;
     setIsSaving(false);
-    setIsTitleRequired(false);
     setTitlePopoverOpen(false);
+    setFailedEditVersion(null);
     setLastPersistedEditVersion(null);
   }, [clearPendingTimer, clearSaveStatusTimer]);
 
   const beginNewRecording = React.useCallback(() => {
-    sessionRef.current += 1;
-    clearPendingTimer();
-    clearSaveStatusTimer();
-    inFlightSaveRef.current = null;
-    setIsSaving(false);
-    setLastPersistedEditVersion(null);
-    setIsTitleRequired(true);
-    setTitlePopoverOpen(true);
-  }, [clearPendingTimer, clearSaveStatusTimer]);
+    discardPendingSave();
+    setLastPersistedEditVersion(-1);
+    setRecordingName(untitledName(useStore.getState().savedProjects));
+    // The preview has no frame to picture yet: save once more when it does.
+    thumbnailTimerRef.current = window.setTimeout(queueSave, AUTOSAVE_DELAY_MS);
+    return queueSave();
+  }, [discardPendingSave, queueSave, setRecordingName]);
 
   const setLoadedProject = React.useCallback(
     (_project: SavedProject) => {
-      sessionRef.current += 1;
-      clearPendingTimer();
-      clearSaveStatusTimer();
-      inFlightSaveRef.current = null;
-      setIsSaving(false);
-      setIsTitleRequired(false);
-      setTitlePopoverOpen(false);
+      discardPendingSave();
       // Mark the current editVersion as the persisted baseline so the loaded
       // project starts with hasUnsavedChanges === false.
       setLastPersistedEditVersion(useStore.getState().editVersion);
     },
-    [clearPendingTimer, clearSaveStatusTimer],
+    [discardPendingSave],
   );
 
   const submitTitle = React.useCallback(
-    async (name: string) => {
-      const shouldAutoplayAfterSave = isTitleRequired;
+    (name: string) => {
       setRecordingName(name);
-      const didSave = await queueSave();
-      if (didSave && shouldAutoplayAfterSave) {
-        useStore.getState().requestPlayFromStart();
-      }
-      return didSave;
+      return queueSave();
     },
-    [isTitleRequired, queueSave, setRecordingName],
+    [queueSave, setRecordingName],
   );
 
+  const canAutosave = hasUnsavedChanges && editVersion !== failedEditVersion;
+
   React.useEffect(() => {
-    if (
-      !recordingResult ||
-      lastPersistedEditVersion === null ||
-      !hasUnsavedChanges ||
-      isTitleRequired ||
-      isSaving
-    ) {
+    if (!canAutosave || isSaving) {
       clearPendingTimer();
       return;
     }
@@ -345,20 +326,13 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
     }, AUTOSAVE_DELAY_MS);
 
     return clearPendingTimer;
-  }, [
-    clearPendingTimer,
-    hasUnsavedChanges,
-    isSaving,
-    isTitleRequired,
-    lastPersistedEditVersion,
-    queueSave,
-    recordingResult,
-  ]);
+  }, [canAutosave, clearPendingTimer, isSaving, queueSave]);
 
   React.useEffect(
     () => () => {
       clearPendingTimer();
       clearSaveStatusTimer();
+      window.clearTimeout(thumbnailTimerRef.current);
     },
     [clearPendingTimer, clearSaveStatusTimer],
   );
@@ -368,7 +342,6 @@ const ProjectPersistenceProvider = ({ children, videoRef }: ProjectPersistencePr
       value={{
         isSaving,
         hasUnsavedChanges,
-        isTitleRequired,
         titlePopoverOpen,
         openTitleEditor,
         closeTitleEditor,

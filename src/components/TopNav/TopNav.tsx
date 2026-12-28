@@ -34,7 +34,6 @@ import { StylesDropdown } from './_components/StylesDropdown';
 type TitlePopoverBodyProps = {
   initialValue: string;
   isSaving: boolean;
-  isTitleRequired: boolean;
   existingNames: string[];
   onClose: () => void;
   onSubmit: (value: string) => Promise<boolean>;
@@ -43,7 +42,6 @@ type TitlePopoverBodyProps = {
 const TitlePopoverBody = ({
   initialValue,
   isSaving,
-  isTitleRequired,
   existingNames,
   onClose,
   onSubmit,
@@ -71,19 +69,12 @@ const TitlePopoverBody = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {isTitleRequired && (
-        <div className="space-y-1">
-          <div className="text-sm font-medium text-sf-primary">{t('namingRequired_title')}</div>
-          <p className="text-xs leading-5 text-sf-secondary">{t('namingRequired_desc')}</p>
-        </div>
-      )}
-
       <div className="flex gap-2">
         <div className="w-full">
           <Input
             autoFocus
             value={draftTitle}
-            placeholder={isTitleRequired ? t('placeholder_name') : t('placeholder_rename')}
+            placeholder={t('placeholder_rename')}
             onChange={(event) => {
               setDraftTitle(event.target.value);
               setTitleError('');
@@ -94,7 +85,7 @@ const TitlePopoverBody = ({
                 void handleSubmit();
               }
 
-              if (event.key === 'Escape' && !isTitleRequired) {
+              if (event.key === 'Escape') {
                 event.preventDefault();
                 onClose();
               }
@@ -114,7 +105,7 @@ const TitlePopoverBody = ({
           onClick={() => void handleSubmit()}
           disabled={!draftTitle.trim() || isSaving}
         >
-          {isSaving ? t('saving') : isTitleRequired ? t('save') : t('update')}
+          {isSaving ? t('saving') : t('update')}
         </Button>
       </div>
     </div>
@@ -143,7 +134,6 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
     closeTitleEditor,
     flushPendingSave,
     isSaving,
-    isTitleRequired,
     openTitleEditor,
     submitTitle,
     titlePopoverOpen,
@@ -204,12 +194,7 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
     try {
       const didFlush = await flushPendingSave();
       if (!didFlush) {
-        if (isTitleRequired) {
-          openTitleEditor();
-          toast.error(t('toast_nameBeforeUpdate'));
-        } else {
-          toast.error(t('toast_saveFailed'));
-        }
+        toast.error(t('toast_saveFailed'));
         return false;
       }
 
@@ -263,13 +248,8 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
                   <PopoverTrigger asChild>
                     <button
                       type="button"
-                      className={cn(
-                        'app-no-drag group flex min-w-0 max-w-full items-center justify-self-center gap-1.5 rounded-full border px-2 py-1 transition-[border-color,background-color,box-shadow,color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
-                        isTitleRequired
-                          ? 'border-sf-border-lt bg-sf-panel pr-1.5 text-sf-primary shadow-[0_1px_1px_rgba(0,0,0,0.16),0_10px_26px_rgba(0,0,0,0.26)]'
-                          : 'border-transparent text-sf-primary hover:border-sf-border-lt hover:bg-sf-panel/80',
-                      )}
-                      aria-label={isTitleRequired ? t('ariaNameNew') : t('ariaEditTitle')}
+                      className="app-no-drag group flex min-w-0 max-w-full items-center justify-self-center gap-1.5 rounded-full border border-transparent px-2 py-1 text-sf-primary transition-[border-color,background-color,box-shadow,color] duration-200 hover:border-sf-border-lt hover:bg-sf-panel/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                      aria-label={t('ariaEditTitle')}
                     >
                       <span
                         className={cn(
@@ -282,12 +262,7 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
                       </span>
 
                       <span
-                        className={cn(
-                          'flex size-6 shrink-0 items-center justify-center rounded-full transition-colors',
-                          isTitleRequired
-                            ? 'bg-secondary text-sf-primary shadow-sm'
-                            : 'text-sf-muted group-hover:text-sf-primary',
-                        )}
+                        className="flex size-6 shrink-0 items-center justify-center rounded-full text-sf-muted transition-colors group-hover:text-sf-primary"
                         aria-hidden="true"
                       >
                         <IconPencil size={13} />
@@ -307,38 +282,12 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
                 side="bottom"
                 align="center"
                 sideOffset={10}
-                className={cn(
-                  'w-70 p-3 text-sf-primary shadow-2xl',
-                  isTitleRequired
-                    ? 'border-sf-border-lt bg-sf-panel shadow-[0_1px_1px_rgba(0,0,0,0.2),0_18px_48px_rgba(0,0,0,0.34)]'
-                    : 'border-sf-border bg-sf-panel',
-                )}
-                onEscapeKeyDown={(event) => {
-                  if (isTitleRequired) {
-                    event.preventDefault();
-                  }
-                }}
-                onPointerDownOutside={(event) => {
-                  if (isTitleRequired) {
-                    event.preventDefault();
-                  }
-                }}
-                onFocusOutside={(event) => {
-                  if (isTitleRequired) {
-                    event.preventDefault();
-                  }
-                }}
-                onInteractOutside={(event) => {
-                  if (isTitleRequired) {
-                    event.preventDefault();
-                  }
-                }}
+                className="w-70 border-sf-border bg-sf-panel p-3 text-sf-primary shadow-2xl"
               >
                 <TitlePopoverBody
                   key={`${currentProjectId ?? 'new'}:${recordingName}:${titlePopoverOpen ? 'open' : 'closed'}`}
                   initialValue={recordingName}
                   isSaving={isSaving}
-                  isTitleRequired={isTitleRequired}
                   existingNames={existingNames}
                   onClose={closeTitleEditor}
                   onSubmit={submitTitle}
@@ -350,9 +299,7 @@ export const TopNav = ({ onOpenFFmpegSetup }: { onOpenFFmpegSetup: () => void })
 
         <div className="app-drag ml-auto flex min-w-0 items-center justify-end">
           <div className="app-no-drag flex items-center gap-2">
-            {recordingResult && !isTitleRequired && (
-              <ActivityIndicator label={t('autosaving')} visible={isSaving} />
-            )}
+            {recordingResult && <ActivityIndicator label={t('autosaving')} visible={isSaving} />}
             {showUpdaterActivity && (
               <ActivityIndicator
                 label={updaterActivityLabel ?? ''}

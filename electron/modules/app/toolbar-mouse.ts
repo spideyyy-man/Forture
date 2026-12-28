@@ -19,6 +19,9 @@ import type { ToolbarShapeRect } from '../../../src/types';
 // is never changed mid-pointer-gesture — an X11 input-region change during an
 // active implicit grab can swallow the pointer-up and wedge pointer capture.
 // This works on both X11 and Wayland (via XWayland's input-region translation).
+//
+// Windows, while recording: shaped like Linux. `forward` hooks every mouse move on the PC, and a
+// see-through window over the whole screen costs every frame other apps draw.
 
 const isLinux = process.platform === 'linux';
 
@@ -27,6 +30,7 @@ const PASSTHROUGH_SHAPE: Rectangle[] = [{ x: 0, y: 0, width: 1, height: 1 }];
 
 let lastShapeRects: Rectangle[] = PASSTHROUGH_SHAPE;
 let toolbarInteractive = false;
+let shaped = isLinux;
 
 function fullWindowShape(window: BrowserWindow): Rectangle[] {
   const { width, height } = window.getBounds();
@@ -52,22 +56,17 @@ function sanitizeRects(rects: ToolbarShapeRect[]): Rectangle[] {
 export function resetToolbarShapeState(): void {
   lastShapeRects = PASSTHROUGH_SHAPE;
   toolbarInteractive = false;
+  shaped = isLinux;
 }
 
 /** Initial state for a newly created or re-shown toolbar window: click-through. */
 export function resetToolbarMousePassthrough(window: BrowserWindow): void {
-  if (isLinux) {
-    toolbarInteractive = false;
-    window.setShape(lastShapeRects);
-    return;
-  }
-
-  window.setIgnoreMouseEvents(true, { forward: true });
+  setToolbarMouseInteractivity(window, false);
 }
 
 export function setToolbarMouseInteractivity(window: BrowserWindow, interactive: boolean): void {
-  if (isLinux) {
-    toolbarInteractive = interactive;
+  toolbarInteractive = interactive;
+  if (shaped) {
     window.setShape(interactive ? fullWindowShape(window) : lastShapeRects);
     return;
   }
@@ -76,17 +75,29 @@ export function setToolbarMouseInteractivity(window: BrowserWindow, interactive:
 }
 
 /**
- * Linux only: record the toolbar region reported by the renderer. Applied
- * immediately when the window is in its shrunken (non-interactive) state;
- * while interactive (hovered/dragging/menus open) the full-window shape stays
- * in place and the new rects take effect on the next hover-out.
+ * Linux and Windows: record the toolbar region reported by the renderer (on
+ * Windows, none means back to a click-through window). Applied immediately when
+ * the window is in its shrunken (non-interactive) state; while interactive
+ * (hovered/dragging/menus open) the full-window shape stays in place and the
+ * new rects take effect on the next hover-out.
  */
 export function setToolbarShape(window: BrowserWindow, rects: ToolbarShapeRect[]): void {
-  if (!isLinux) {
+  if (process.platform === 'darwin') {
     return;
   }
 
   const sanitized = sanitizeRects(rects);
+  if (!isLinux && shaped !== sanitized.length > 0) {
+    shaped = !shaped;
+    if (!shaped) {
+      window.setShape([]);
+    } else {
+      window.setIgnoreMouseEvents(false);
+    }
+    lastShapeRects = sanitized;
+    setToolbarMouseInteractivity(window, toolbarInteractive);
+    return;
+  }
   lastShapeRects = sanitized.length > 0 ? sanitized : PASSTHROUGH_SHAPE;
 
   if (!toolbarInteractive) {

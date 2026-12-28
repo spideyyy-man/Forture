@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { toast } from 'sonner';
 import {
-  DEFAULT_BACKGROUND,
+  FRAMED_BACKGROUND,
   GRADIENT_PRESETS,
   getContainRect,
   resolveWallpaperPreset,
@@ -102,7 +102,6 @@ import {
 } from 'src/lib/icons';
 import { Button, PreviewCardProvider, Tooltip, TooltipContent, TooltipTrigger } from 'src/lib/ui';
 import { cn } from 'src/lib/utils';
-import { useStore } from 'src/store';
 import type { ScreenshotCapture, StylePreset } from 'src/types';
 import { ScreenshotStylePanel } from './_components/ScreenshotStylePanel';
 import { StudioGooFilter, StudioPuck, type PuckAction } from './_components/StudioPuck';
@@ -204,14 +203,13 @@ const isTallCapture = ({ width, height }: ScreenshotCapture) => width / height <
 
 /** Every screenshot starts exactly as captured: the frame, the studio and the window bar are opt-in. */
 const initialStyle = (): ScreenshotStyle => {
-  const { recordingResult, frame } = useStore.getState();
   return {
     frameEnabled: false,
     studio: FLAT_STUDIO,
     aspectRatioId: 'original',
-    // For when the frame is turned on: the recorder's padding and wallpaper, with square corners.
+    // For when the frame is turned on: padding and wallpaper, with square corners.
     background: {
-      ...(recordingResult ? frame.background : DEFAULT_BACKGROUND),
+      ...FRAMED_BACKGROUND,
       type: 'wallpaper',
       cornerRadius: 0,
     },
@@ -293,7 +291,7 @@ export const ScreenshotEditor = ({ capture, onClose }: Props) => {
     () => ({
       frameEnabled: false,
       aspectRatioId: 'original',
-      background: DEFAULT_BACKGROUND,
+      background: FRAMED_BACKGROUND,
       windowBar: style.windowBar,
       filter: style.filter,
     }),

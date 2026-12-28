@@ -359,7 +359,6 @@ export const useStore = create<AppStore>((set, get) => {
     processingSegment: null,
     pendingSeekTime: null,
     pendingPauseSeekTime: null,
-    pendingPlayFromStartToken: null,
     savedProjects: [],
     activeWidget: 'recordings',
     hiddenLayers: {
@@ -425,11 +424,6 @@ export const useStore = create<AppStore>((set, get) => {
     clearPendingSeek: () => set({ pendingSeekTime: null }),
     requestPauseAndSeekTo: (t) => set({ pendingPauseSeekTime: t }),
     clearPendingPauseSeek: () => set({ pendingPauseSeekTime: null }),
-    requestPlayFromStart: () =>
-      set((state) => ({
-        pendingPlayFromStartToken: (state.pendingPlayFromStartToken ?? 0) + 1,
-      })),
-    clearPendingPlayFromStart: () => set({ pendingPlayFromStartToken: null }),
     setCursorStyle: (style) => set({ cursorStyle: style }),
     setCursorClickEffect: (effect) => set({ cursorClickEffect: effect }),
     setCursorSize: (size) => set({ cursorSize: size }),

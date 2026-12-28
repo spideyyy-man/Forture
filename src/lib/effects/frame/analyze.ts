@@ -58,7 +58,11 @@ export function resolveAspectRatioValue(
   return preset.width / preset.height;
 }
 
-export const DEFAULT_BACKGROUND: BackgroundSettings = {
+/**
+ * The framed look (wallpaper, margin, shadow): what screenshots start from when
+ * the frame is turned on, and what fills fields a saved project never had.
+ */
+export const FRAMED_BACKGROUND: BackgroundSettings = {
   type: 'wallpaper',
   solidColor: '#0f0f14',
   gradientPresetId: 'ocean',
@@ -71,6 +75,16 @@ export const DEFAULT_BACKGROUND: BackgroundSettings = {
   shadowOpacity: 0.5,
   wallpaperSeed: 0,
   blurIntensity: 0.6,
+};
+
+/** A new recording looks exactly as captured. */
+export const DEFAULT_BACKGROUND: BackgroundSettings = {
+  ...FRAMED_BACKGROUND,
+  type: 'solid',
+  padding: 0,
+  cornerRadius: 0,
+  shadowBlur: 0,
+  shadowOpacity: 0,
 };
 
 export const DEFAULT_CROP_RECT: CropRect = {
@@ -425,7 +439,7 @@ export function normalizeFrameSettings(
 ): FrameSettings {
   const aspectRatioId = frame?.aspectRatioId ?? DEFAULT_FRAME.aspectRatioId;
   const background = {
-    ...DEFAULT_FRAME.background,
+    ...FRAMED_BACKGROUND,
     ...(legacyBackground ?? {}),
     ...(frame?.background ?? {}),
   };

@@ -29,6 +29,10 @@ const COMFORTABLE_TYPING_SCALE = 1.55;
 const TIGHT_TYPING_SCALE = 1.8;
 const POST_NORMALIZE_MERGE_GAP = 1.2;
 const POST_NORMALIZE_STITCH_GAP = 2.0;
+/** How close two clicks are when someone is working on one spot, not browsing. */
+const STAY_RADIUS = 0.06;
+/** How soon after a click typing starts when the click was into a field. */
+const STAY_TYPING_DELAY = 2;
 
 type Point = {
   nx: number;
@@ -789,13 +793,29 @@ function normalizeZoomCandidates(
   });
 }
 
+/** Two clicks on one spot, or typing right after a click. A lone click is just passing through. */
+function stayedThere(
+  { clicks }: ZoomCandidate,
+  typingWindows: TypingWindow[],
+  metric: SpatialMetric,
+): boolean {
+  return clicks.some(
+    (click, i) =>
+      clicks.slice(i + 1).some((other) => distance(click, other, metric) <= STAY_RADIUS) ||
+      typingWindows.some(
+        (typing) => typing.start >= click.t && typing.start - click.t <= STAY_TYPING_DELAY,
+      ),
+  );
+}
+
 function buildZoomCandidates(recording: RecordingResult): {
   moveEvents: MoveEvent[];
+  typingWindows: TypingWindow[];
   candidates: ZoomCandidate[];
 } {
   const normalized = normalizeRecording(recording);
   if (!normalized || normalized.clickEvents.length === 0) {
-    return { moveEvents: normalized?.moveEvents ?? [], candidates: [] };
+    return { moveEvents: normalized?.moveEvents ?? [], typingWindows: [], candidates: [] };
   }
 
   const initialCandidates = clusterClicks(normalized.clickEvents, normalized.metric)
@@ -807,7 +827,7 @@ function buildZoomCandidates(recording: RecordingResult): {
     );
 
   if (initialCandidates.length === 0) {
-    return { moveEvents: normalized.moveEvents, candidates: [] };
+    return { moveEvents: normalized.moveEvents, typingWindows: [], candidates: [] };
   }
 
   const merged: ZoomCandidate[] = [initialCandidates[0]];
@@ -828,6 +848,7 @@ function buildZoomCandidates(recording: RecordingResult): {
 
   return {
     moveEvents: normalized.moveEvents,
+    typingWindows: normalized.typingWindows,
     candidates: normalizeZoomCandidates(
       merged,
       normalized.moveEvents,
@@ -911,8 +932,13 @@ export function inferZoomDefaultsAtTime(recording: RecordingResult, time: number
 }
 
 export function detectZoomClips(recording: RecordingResult): ZoomClip[] {
-  const { candidates } = buildZoomCandidates(recording);
-  return candidates.map((candidate, index) => ({
+  if (recording.clickZoom === false) {
+    return [];
+  }
+  const { typingWindows, candidates } = buildZoomCandidates(recording);
+  const metric = createSpatialMetric(recording);
+  const stayed = candidates.filter((c) => stayedThere(c, typingWindows, metric));
+  return stayed.map((candidate, index) => ({
     ...defaultZoomClip(
       `zoom-auto-${index}`,
       candidate.start,

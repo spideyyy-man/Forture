@@ -210,13 +210,13 @@ function releaseUiohookLock(): void {
 }
 
 const CAPTURE_READY_TIMEOUT_MS = process.platform === 'darwin' ? 8000 : 4000;
-// On Windows, the binary runs a Finalize() with an 8-second internal timeout and
-// exits itself. These delays are backstops for older binaries or edge cases.
-const STOP_SIGINT_DELAY_MS = process.platform === 'win32' ? 12000 : 2000;
+// On Windows, the binary runs a Finalize() with a 5-minute internal timeout and exits
+// itself. Any signal ends it at once and cuts the video short, so these must stay longer.
+const STOP_SIGINT_DELAY_MS = process.platform === 'win32' ? 310_000 : 2000;
 // Every FFmpeg capture path grabs at 60fps (buildCaptureArgs).
 const FFMPEG_CAPTURE_FRAME_MS = 1000 / 60;
-const STOP_SIGTERM_DELAY_MS = process.platform === 'win32' ? 18000 : 8000;
-const STOP_SIGKILL_DELAY_MS = process.platform === 'win32' ? 25000 : 12000;
+const STOP_SIGTERM_DELAY_MS = process.platform === 'win32' ? 315_000 : 8000;
+const STOP_SIGKILL_DELAY_MS = process.platform === 'win32' ? 320_000 : 12000;
 const NOTHING_CAPTURED_MESSAGE =
   "Nothing was captured. Make sure what you're recording stays visible on screen, then try again.";
 
@@ -470,6 +470,27 @@ function ensureRecordingBoundsSample(sample: RecordingBoundsSample): void {
   }
 
   recordingBoundsTimeline.push(sample);
+  recordedBoundsListener?.(sample);
+}
+
+/** Called when a window being recorded moves or is resized. */
+let recordedBoundsListener: ((bounds: RecordingArea) => void) | null = null;
+
+export function setRecordedBoundsListener(listener: (bounds: RecordingArea) => void): void {
+  recordedBoundsListener = listener;
+}
+
+/** What the running recording shows, in screen coordinates. */
+export function getRecordedBounds(): RecordingArea | null {
+  if (!activeCropArea || !activeCropDisplay) {
+    return recordingArea;
+  }
+  return {
+    x: activeCropDisplay.bounds.x + activeCropArea.x,
+    y: activeCropDisplay.bounds.y + activeCropArea.y,
+    width: activeCropArea.width,
+    height: activeCropArea.height,
+  };
 }
 
 // ── FFmpeg capture args ───────────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+import { toFileName } from '../../lib/file-name';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { app, dialog, utilityProcess } from 'electron';
@@ -39,7 +40,8 @@ export async function getWhisperModelStatus(model: WhisperModel): Promise<{ cach
   }
 }
 
-export async function exportSrtFile(content: string, defaultName: string): Promise<string | null> {
+export async function exportSrtFile(content: string, name: string): Promise<string | null> {
+  const defaultName = toFileName(name);
   const { filePath, canceled } = await dialog.showSaveDialog({
     defaultPath: defaultName.endsWith('.srt') ? defaultName : `${defaultName}.srt`,
     filters: [{ name: 'SubRip Subtitle', extensions: ['srt'] }],

@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cinttypes>
+#include <future>
 
 // ── Static instance ───────────────────────────────────────────────────────────
 
@@ -49,6 +50,8 @@ static int64_t NowMs() {
     // FILETIME epoch is 1601-01-01; Unix epoch offset is 116444736000000000 hns.
     return (int64_t)((uli.QuadPart - 116444736000000000ULL) / 10000ULL);
 }
+
+constexpr std::chrono::milliseconds kMinMoveGap{ 8 };
 
 // Converts the low-level hook message timestamp to a Unix epoch millisecond timestamp.
 //
@@ -182,8 +185,39 @@ static void JsonEscapeAppend(char* buf, size_t& pos, size_t cap, const char* s) 
 }
 
 void EventMonitor::EmitEvent(const char* json) {
-    printf("%s\n", json);
-    fflush(stdout);
+    {
+        std::lock_guard<std::mutex> lock(m_queueMutex);
+        m_queue.append(json).push_back('\n');
+    }
+    m_queueReady.notify_one();
+}
+
+void EventMonitor::EmitMove(double x, double y, int64_t ts) {
+    m_movePending = false;
+    char buf[256];
+    snprintf(buf, sizeof(buf),
+        "{\"type\":\"move\",\"x\":%.1f,\"y\":%.1f,"
+        "\"timestamp\":%" PRId64 ",\"cursorType\":\"%s\"}",
+        x, y, ts, m_lastCursorType);
+    EmitEvent(buf);
+}
+
+void EventMonitor::FlushMove() {
+    if (m_movePending) EmitMove(m_pendingX, m_pendingY, m_pendingTs);
+}
+
+void EventMonitor::WriteLoop() {
+    std::unique_lock<std::mutex> lock(m_queueMutex);
+    while (true) {
+        m_queueReady.wait(lock, [this] { return m_closing || !m_queue.empty(); });
+        if (m_queue.empty()) return;
+        std::string batch;
+        batch.swap(m_queue);
+        lock.unlock();
+        fwrite(batch.data(), 1, batch.size(), stdout);
+        fflush(stdout);
+        lock.lock();
+    }
 }
 
 // ── Hook callbacks ────────────────────────────────────────────────────────────
@@ -205,7 +239,10 @@ LRESULT CALLBACK EventMonitor::KeyboardProc(int nCode, WPARAM wParam, LPARAM lPa
 }
 
 VOID CALLBACK EventMonitor::CursorTimerProc(HWND, UINT, UINT_PTR, DWORD) {
-    if (s_instance && !s_instance->m_isPaused) {
+    if (!s_instance) return;
+    if (s_instance->m_isPaused) {
+        s_instance->m_movePending = false;
+    } else {
         s_instance->PollCursor();
     }
 }
@@ -216,16 +253,25 @@ void EventMonitor::HandleMouse(WPARAM wParam, MSLLHOOKSTRUCT* ms) {
     double  y    = ms->pt.y;
     const char* ct = m_lastCursorType;
 
+    if (wParam != WM_MOUSEMOVE) FlushMove(); // events stay in time order
+
     char buf[256];
     switch (wParam) {
-        case WM_MOUSEMOVE:
+        case WM_MOUSEMOVE: {
             m_moveCount++;
-            snprintf(buf, sizeof(buf),
-                "{\"type\":\"move\",\"x\":%.1f,\"y\":%.1f,"
-                "\"timestamp\":%" PRId64 ",\"cursorType\":\"%s\"}",
-                x, y, ts, ct);
-            EmitEvent(buf);
+            // A gaming mouse reports 1000 times a second; the video has 60 frames.
+            const auto now = std::chrono::steady_clock::now();
+            if (now - m_lastMoveAt < kMinMoveGap) {
+                m_movePending = true;
+                m_pendingX = x;
+                m_pendingY = y;
+                m_pendingTs = ts;
+                break;
+            }
+            m_lastMoveAt = now;
+            EmitMove(x, y, ts);
             break;
+        }
 
         case WM_LBUTTONDOWN:
             m_downCount++;
@@ -313,6 +359,7 @@ void EventMonitor::HandleKeyboard(WPARAM wParam, KBDLLHOOKSTRUCT* kb) {
     int64_t ts = HookMessageTimeToUnixMs(kb->time);
 
     if (isDown) m_keyDownCount++; else m_keyUpCount++;
+    FlushMove();
 
     char buf[512];
     if (label) {
@@ -349,6 +396,8 @@ void EventMonitor::HandleKeyboard(WPARAM wParam, KBDLLHOOKSTRUCT* kb) {
 }
 
 void EventMonitor::PollCursor() {
+    FlushMove(); // where the pointer came to rest
+
     CURSORINFO ci{};
     ci.cbSize = sizeof(ci);
     if (!GetCursorInfo(&ci)) return;
@@ -362,12 +411,7 @@ void EventMonitor::PollCursor() {
     // Emit a move event so the renderer knows the cursor type changed.
     POINT pt = ci.ptScreenPos;
     int64_t ts = NowMs();
-    char buf[256];
-    snprintf(buf, sizeof(buf),
-        "{\"type\":\"move\",\"x\":%.1f,\"y\":%.1f,"
-        "\"timestamp\":%" PRId64 ",\"cursorType\":\"%s\"}",
-        (double)pt.x, (double)pt.y, ts, m_lastCursorType);
-    EmitEvent(buf);
+    EmitMove(pt.x, pt.y, ts);
 }
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
@@ -378,13 +422,14 @@ EventMonitor::~EventMonitor() {
     Stop();
 }
 
-void EventMonitor::Start() {
-    s_instance = this;
+void EventMonitor::HookLoop() {
+    // Ahead of a busy PC's other work, or the pointer stutters while it waits for this thread.
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
 
-    m_mouseHook    = SetWindowsHookEx(WH_MOUSE_LL,    MouseProc,    nullptr, 0);
-    m_keyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardProc, nullptr, 0);
+    HHOOK mouseHook    = SetWindowsHookEx(WH_MOUSE_LL,    MouseProc,    nullptr, 0);
+    HHOOK keyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardProc, nullptr, 0);
 
-    if (!m_mouseHook || !m_keyboardHook) {
+    if (!mouseHook || !keyboardHook) {
         fprintf(stderr, "[EventMonitor] hook install failed (error=%lu); "
                 "cursor/click events may be missing\n", GetLastError());
     } else {
@@ -392,22 +437,44 @@ void EventMonitor::Start() {
     }
 
     // Cursor polling at ~30 Hz.
-    m_cursorTimer = SetTimer(nullptr, 0, 33, CursorTimerProc);
+    const UINT_PTR cursorTimer = SetTimer(nullptr, 0, 33, CursorTimerProc);
+
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        DispatchMessageW(&msg);
+    }
+
+    if (cursorTimer) KillTimer(nullptr, cursorTimer);
+    if (mouseHook) UnhookWindowsHookEx(mouseHook);
+    if (keyboardHook) UnhookWindowsHookEx(keyboardHook);
+}
+
+void EventMonitor::Start() {
+    s_instance = this;
+    m_writeThread = std::thread(&EventMonitor::WriteLoop, this);
+
+    std::promise<void> ready;
+    m_hookThread = std::thread([this, &ready] {
+        // Creates the message queue that Stop() posts WM_QUIT to.
+        MSG msg;
+        PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
+        m_hookThreadId = GetCurrentThreadId();
+        ready.set_value();
+        HookLoop();
+    });
+    ready.get_future().wait();
 }
 
 void EventMonitor::Stop() {
-    if (m_cursorTimer) {
-        KillTimer(nullptr, m_cursorTimer);
-        m_cursorTimer = 0;
+    if (!m_hookThread.joinable()) return;
+    PostThreadMessageW(m_hookThreadId, WM_QUIT, 0, 0);
+    m_hookThread.join();
+    {
+        std::lock_guard<std::mutex> lock(m_queueMutex);
+        m_closing = true;
     }
-    if (m_mouseHook) {
-        UnhookWindowsHookEx(m_mouseHook);
-        m_mouseHook = nullptr;
-    }
-    if (m_keyboardHook) {
-        UnhookWindowsHookEx(m_keyboardHook);
-        m_keyboardHook = nullptr;
-    }
+    m_queueReady.notify_one();
+    m_writeThread.join();
 
     fprintf(stderr,
         "[EventMonitor] summary: move=%" PRIu64 " down=%" PRIu64
