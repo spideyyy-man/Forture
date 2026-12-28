@@ -1,25 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { VIDEO_FILTERS, type VideoFilter } from '../../../lib/effects/frame';
 import { trackEvent } from 'src/lib/analytics';
 import { useShallow } from 'zustand/react/shallow';
-import {
-  preloadWallpapers,
-  GRADIENT_PRESETS,
-  WALLPAPER_PRESETS,
-  CUSTOM_WALLPAPER_SEED,
-  setCustomWallpaperUrl,
-} from 'src/lib/effects/frame';
+import { GRADIENT_PRESETS } from 'src/lib/effects/frame';
 import { getInitialPlaybackTime } from 'src/lib/helpers/segments';
 import { useStore } from '../../../store';
-import type { BackgroundSettings, BackgroundType } from '../../../store';
+import type { BackgroundSettings } from '../../../store';
 import {
   Button,
   PreviewCardBody,
   PreviewCardProvider,
   Slider,
-  ToggleGroup,
-  ToggleGroupItem,
   usePreviewCard,
 } from '../../../lib/ui';
 import {
@@ -35,15 +27,13 @@ import { WindowBarPreviewStage } from 'src/components/WindowBarPreviewStage';
 import { RecordedBarCropSection } from './RecordedBarCropSection';
 import { useRecordingFrame } from './MotionWidget/useRecordingFrame';
 import { cn } from 'src/lib/utils';
-import { IconPhoto, IconPlus } from 'src/lib/icons';
+import { IconPhoto } from 'src/lib/icons';
 import {
   WIDGET_EMPTY_STATE_CLASS,
   WIDGET_EMPTY_TITLE_CLASS,
   WIDGET_PANEL_HEADER_CLASS,
   WIDGET_SECTION_HEADING_CLASS,
 } from 'src/components/layout';
-
-const BG_TAB_VALUES: BackgroundType[] = ['wallpaper', 'solid'];
 
 const ANGLE_PRESETS = [
   { label: '↓', value: 180 },
@@ -119,7 +109,6 @@ const FrameWidgetBody = () => {
   const {
     background: {
       type,
-      wallpaperSeed,
       gradientPresetId,
       gradientFrom,
       gradientTo,
@@ -132,35 +121,9 @@ const FrameWidgetBody = () => {
     },
   } = frame;
 
-  useEffect(() => {
-    preloadWallpapers();
-  }, []);
-
   const fromInputRef = useRef<HTMLInputElement>(null);
   const toInputRef = useRef<HTMLInputElement>(null);
   const solidInputRef = useRef<HTMLInputElement>(null);
-  const customWallpaperInputRef = useRef<HTMLInputElement>(null);
-  const [customWallpaperPreview, setCustomWallpaperPreview] = useState<string | null>(null);
-  const [isCustomSelected, setIsCustomSelected] = useState(false);
-
-  const handleCustomWallpaperPick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result as string;
-      // Both React state updates batch together — tile appears already selected.
-      setCustomWallpaperPreview(dataUrl);
-      setIsCustomSelected(true);
-      setCustomWallpaperUrl(dataUrl);
-      patchBackground('Change wallpaper', { wallpaperSeed: CUSTOM_WALLPAPER_SEED });
-      trackFrame('wallpaper_seed', CUSTOM_WALLPAPER_SEED);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
 
   const isCropApplied =
     frame.cropRect.x > 0 ||
@@ -371,107 +334,6 @@ const FrameWidgetBody = () => {
             <div className={WIDGET_SECTION_HEADING_CLASS}>{t('background')}</div>
           </div>
 
-          <ToggleGroup
-            type="single"
-            size="sm"
-            value={type}
-            onValueChange={(value) => {
-              if (value) {
-                patchBackground('Change background type', { type: value as BackgroundType });
-                trackFrame('background_type', value);
-              }
-            }}
-            className="w-full"
-          >
-            {BG_TAB_VALUES.map((tabValue) => (
-              <ToggleGroupItem key={tabValue} value={tabValue} className="flex-1 text-md">
-                {t(tabValue as 'wallpaper' | 'solid')}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-
-          {type === 'wallpaper' && (
-            <div className="grid w-full grid-cols-5 gap-1.5">
-              {WALLPAPER_PRESETS.map((preset, index) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  title={preset.label}
-                  className={cn(
-                    'group h-auto cursor-pointer overflow-hidden rounded-md border p-0 shadow-none transition-all active:scale-[0.95]',
-                    wallpaperSeed === index
-                      ? 'border-sf-border-lt bg-[#141826] ring-1 ring-sf-border-lt'
-                      : 'border-[#252a3b] bg-[#0c0e16] opacity-65 hover:border-sf-border-lt hover:opacity-85',
-                  )}
-                  style={{ aspectRatio: '1' }}
-                  onClick={() => {
-                    setIsCustomSelected(false);
-                    patchBackground('Change wallpaper', { wallpaperSeed: index });
-                    trackFrame('wallpaper_seed', index);
-                  }}
-                >
-                  <img
-                    src={preset.url}
-                    alt={preset.label}
-                    className="h-full w-full object-cover"
-                    draggable={false}
-                  />
-                </button>
-              ))}
-
-              {/* Custom image tile — only rendered after user picks an image */}
-              {customWallpaperPreview && (
-                <button
-                  type="button"
-                  title="Custom wallpaper"
-                  className={cn(
-                    'group h-auto cursor-pointer overflow-hidden rounded-md border p-0 shadow-none transition-all active:scale-[0.95]',
-                    isCustomSelected
-                      ? 'border-sf-border-lt bg-[#141826] ring-1 ring-sf-border-lt'
-                      : 'border-[#252a3b] bg-[#0c0e16] opacity-65 hover:border-sf-border-lt hover:opacity-85',
-                  )}
-                  style={{ aspectRatio: '1' }}
-                  onClick={() => {
-                    setIsCustomSelected(true);
-                    patchBackground('Change wallpaper', { wallpaperSeed: CUSTOM_WALLPAPER_SEED });
-                    trackFrame('wallpaper_seed', CUSTOM_WALLPAPER_SEED);
-                  }}
-                >
-                  <img
-                    src={customWallpaperPreview}
-                    alt="Custom"
-                    className="h-full w-full object-cover"
-                    draggable={false}
-                  />
-                </button>
-              )}
-
-              {/* "+" slot — always last, opens file picker */}
-              <button
-                type="button"
-                title="Upload custom wallpaper"
-                className="group relative h-auto cursor-pointer overflow-hidden rounded-md border border-dashed border-[#484850] bg-[#0c0e16] p-0 opacity-70 shadow-none transition-[border-color,opacity,transform] duration-150 hover:border-[#606068] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sf-border-lt active:scale-[0.95]"
-                style={{ aspectRatio: '1' }}
-                onClick={() => customWallpaperInputRef.current?.click()}
-              >
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <IconPlus
-                    size={18}
-                    className="text-[#606068] transition-colors duration-150 group-hover:text-sf-secondary"
-                  />
-                </div>
-              </button>
-
-              <input
-                ref={customWallpaperInputRef}
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={handleCustomWallpaperPick}
-              />
-            </div>
-          )}
-
           {type === 'gradient' && (
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-4 gap-1.5">
@@ -599,30 +461,35 @@ const FrameWidgetBody = () => {
             </div>
           )}
 
-          {type === 'solid' && (
-            <div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => solidInputRef.current?.click()}
-                className="h-12 w-12 rounded-md border border-sf-border p-0 shadow-none transition-colors hover:border-sf-border-lt hover:bg-transparent"
-                style={{ background: solidColor }}
-                title={t('pickColor')}
-              />
-              <input
-                ref={solidInputRef}
-                type="color"
-                value={solidColor}
-                onChange={(event) =>
-                  patchBackground('Change solid background color', {
-                    solidColor: event.target.value,
-                  })
+          <div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (type !== 'solid') {
+                  patchBackground('Change background type', { type: 'solid' });
+                  trackFrame('background_type', 'solid');
                 }
-                className="sr-only"
-              />
-            </div>
-          )}
+                solidInputRef.current?.click();
+              }}
+              className="h-12 w-12 rounded-md border border-sf-border p-0 shadow-none transition-colors hover:border-sf-border-lt hover:bg-transparent"
+              style={{ background: solidColor }}
+              title={t('pickColor')}
+            />
+            <input
+              ref={solidInputRef}
+              type="color"
+              value={solidColor}
+              onChange={(event) =>
+                patchBackground('Change solid background color', {
+                  type: 'solid',
+                  solidColor: event.target.value,
+                })
+              }
+              className="sr-only"
+            />
+          </div>
 
           <div className="flex flex-col gap-4 border-t border-[#131724] pt-4">
             <div className={WIDGET_SECTION_HEADING_CLASS}>{t('frame')}</div>

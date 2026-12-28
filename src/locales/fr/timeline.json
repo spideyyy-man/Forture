@@ -46,7 +46,7 @@
   "makeShort": "Créer un short",
   "makeShortHint": "Vertical 9:16, sans pauses, avec zooms et sous-titres animés",
   "aiStale": "La vidéo a changé pendant l’analyse. Relancez la demande.",
-  "saveFirst": "Nommez ou enregistrez d’abord le projet actuel, puis réimportez.",
+  "saveFirst": "Le projet actuel n’a pas pu être enregistré. Réessayez avant d’importer.",
   "shortFailed": "Impossible de créer le short : il ne resterait rien de la vidéo.",
   "cancelDownload": "Annuler",
   "framing": "Recherche de l’orateur…"

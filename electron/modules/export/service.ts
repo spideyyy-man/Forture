@@ -1,3 +1,4 @@
+import { toFileName } from '../../lib/file-name';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -471,7 +472,7 @@ async function buildSuggestedExportPath(
   preferredDir?: string,
 ): Promise<string> {
   const ext = resolveExtension(format);
-  const fallbackName = defaultName.trim() || `forture-export-${Date.now()}`;
+  const fallbackName = toFileName(defaultName) || `forture-export-${Date.now()}`;
   const fileName = fallbackName.endsWith(`.${ext}`) ? fallbackName : `${fallbackName}.${ext}`;
   const dir = await resolvePreferredDirectory(preferredDir);
   return path.join(dir, fileName);

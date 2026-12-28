@@ -2,7 +2,6 @@
   "header": "録画",
   "deleteAll": "すべて削除",
   "noSaved": "保存された録画はありません",
-  "addTitleFirst": "録画を切り替える前にタイトルを追加してください",
   "active": "アクティブ",
   "deleteTitle": "録画を削除",
   "deleteDesc": "「{{name}}」を削除してもよろしいですか？この操作は元に戻せません。",

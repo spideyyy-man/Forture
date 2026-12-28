@@ -2,7 +2,6 @@
   "header": "Recordings",
   "deleteAll": "Delete all",
   "noSaved": "No saved recordings",
-  "addTitleFirst": "Add a title before switching recordings",
   "active": "Active",
   "deleteTitle": "Delete recording",
   "deleteDesc": "Are you sure you want to delete \"{{name}}\"? This cannot be undone.",

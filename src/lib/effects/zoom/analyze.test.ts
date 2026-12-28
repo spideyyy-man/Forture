@@ -80,6 +80,7 @@ describe('detectZoomClips', () => {
     const recording = makeRecording([
       move(0.4, 0.22, 0.2),
       click(0.8, 0.22, 0.2),
+      click(0.95, 0.23, 0.21),
       move(1.1, 0.3, 0.26),
       click(1.5, 0.34, 0.31),
       move(1.9, 0.4, 0.38),
@@ -99,6 +100,7 @@ describe('detectZoomClips', () => {
       move(0.4, 0.27, 0.41),
       move(0.75, 0.285, 0.42),
       click(1.0, 0.29, 0.42),
+      click(1.1, 0.292, 0.421),
       move(1.25, 0.3, 0.425),
       move(1.55, 0.48, 0.43),
       move(1.75, 0.54, 0.44),
@@ -117,6 +119,7 @@ describe('detectZoomClips', () => {
     const recording = makeRecording([
       move(0.45, 0.2, 0.28),
       click(0.8, 0.22, 0.3),
+      click(0.95, 0.222, 0.301),
       move(1.1, 0.48, 0.4),
       move(1.35, 0.68, 0.54),
       click(1.6, 0.76, 0.58),
@@ -137,6 +140,7 @@ describe('detectZoomClips', () => {
       move(1.55, 0.56, 0.42),
       move(1.8, 0.59, 0.445),
       click(1.95, 0.6, 0.45),
+      click(2.05, 0.602, 0.451),
       move(2.25, 0.61, 0.46),
       move(2.7, 0.79, 0.58),
       click(3.08, 0.82, 0.6),
@@ -147,6 +151,44 @@ describe('detectZoomClips', () => {
     expect(clips).toHaveLength(1);
     expect(clips[0].start).toBeLessThan(2.0);
     expect(clips[0].end).toBeGreaterThan(3.0);
+  });
+
+  it('does not zoom on clicks that only pass through, such as along a nav bar', () => {
+    const recording = makeRecording([
+      click(1.0, 0.2, 0.05),
+      click(1.8, 0.4, 0.05),
+      click(2.6, 0.6, 0.05),
+      move(3.5, 0.7, 0.3),
+    ]);
+
+    expect(detectZoomClips(recording)).toHaveLength(0);
+  });
+
+  it('zooms on a single click that typing follows', () => {
+    const events = [
+      move(0.4, 0.5, 0.5),
+      move(0.8, 0.5, 0.5),
+      click(1.0, 0.5, 0.5),
+      move(1.4, 0.5, 0.5),
+      move(1.8, 0.5, 0.5),
+      move(2.2, 0.5, 0.5),
+    ];
+    const typing = [keydown(2.4), keydown(2.7), keydown(3.0), keydown(3.3)];
+
+    expect(detectZoomClips(makeRecording(events))).toHaveLength(0);
+    expect(detectZoomClips(makeRecording([...events, ...typing]))).toHaveLength(1);
+  });
+
+  it('adds no zoom when click zoom is off for the recording', () => {
+    const recording = makeRecording([
+      move(0.75, 0.5, 0.5),
+      click(1.0, 0.5, 0.5),
+      click(1.28, 0.503, 0.5),
+      move(1.7, 0.5, 0.5),
+    ]);
+
+    expect(detectZoomClips(recording)).toHaveLength(1);
+    expect(detectZoomClips({ ...recording, clickZoom: false })).toHaveLength(0);
   });
 
   it('does not create zoom clips from typing alone', () => {

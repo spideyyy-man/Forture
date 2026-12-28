@@ -118,12 +118,6 @@ export function getWallpaperImage(url: string): HTMLImageElement {
   return image;
 }
 
-export function preloadWallpapers(): void {
-  for (const preset of WALLPAPER_PRESETS) {
-    getWallpaperImage(preset.url);
-  }
-}
-
 /** Ensures all wallpaper HTMLImageElements have finished loading. */
 export function preloadWallpapersAsync(): Promise<void> {
   const waits = WALLPAPER_PRESETS.map((preset) => {

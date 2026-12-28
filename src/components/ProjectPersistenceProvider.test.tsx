@@ -44,17 +44,29 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it('saves an untitled recording under a name of its own before a new one replaces it', async () => {
+it('saves a new recording at once, under a date name no other project has', async () => {
+  await act(() => hook.current.beginNewRecording());
+  const first = saveProject.mock.calls[0][0].name;
+  expect(first).toMatch(/^Recording .*\d/);
+  expect(hook.current.titlePopoverOpen).toBe(false);
+  expect(hook.current.hasUnsavedChanges).toBe(false);
+
+  useStore.setState({ currentProjectId: null });
+  await act(() => hook.current.beginNewRecording());
+  expect(saveProject.mock.calls[1][0].name).toBe(`${first} (2)`);
+});
+
+it('counts a new recording as unsaved while its save fails, and retries on quit', async () => {
+  saveProject.mockRejectedValue(new Error('disk full'));
   useStore.setState({ isAppendMode: true, appendStartTime: 5 });
-  act(() => hook.current.beginNewRecording());
 
-  act(() => flush(false));
-  await waitFor(() => expect(reportFlushed).toHaveBeenLastCalledWith(false));
-  expect(saveProject).not.toHaveBeenCalled();
+  await act(async () => expect(await hook.current.beginNewRecording()).toBe(false));
+  expect(hook.current.hasUnsavedChanges).toBe(true);
 
+  saveProject.mockImplementation((project: SavedProject) => Promise.resolve(project));
   act(() => flush(true));
   await waitFor(() => expect(reportFlushed).toHaveBeenLastCalledWith(true));
-  expect(saveProject.mock.calls[0][0].name).toMatch(/^Recording .*\d/);
+  expect(saveProject).toHaveBeenCalledTimes(2);
   expect(useStore.getState()).toMatchObject({ isAppendMode: false, appendStartTime: null });
 });
 

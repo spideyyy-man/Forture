@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import type { BrowserWindow } from 'electron';
 import type {
+  AfterRecording,
   RecordingResult,
   ToolbarLayout,
   ToolbarShapeRect,
@@ -136,16 +137,18 @@ export function registerWindowChannels({
     });
   });
 
-  listenChannel(CH.recording.PROCESSING, () => {
+  listenChannel<[boolean]>(CH.recording.PROCESSING, (open) => {
     log.info('[recording-ui] processing transition');
     closeCameraPreview();
     getToolbarWindow()?.hide();
     getMainWindow()?.webContents.send(CH.recording.PROCESSING);
-    getMainWindow()?.show();
-    getMainWindow()?.focus();
+    if (open) {
+      getMainWindow()?.show();
+      getMainWindow()?.focus();
+    }
   });
 
-  listenChannel<[RecordingResult]>(CH.recording.FINISHED, (data) => {
+  listenChannel<[RecordingResult, AfterRecording]>(CH.recording.FINISHED, (data, after) => {
     log.info('[recording-ui] finished transition', {
       filePath: data.filePath,
       duration: data.duration,
@@ -154,8 +157,10 @@ export function registerWindowChannels({
     closeCameraPreview();
     getToolbarWindow()?.close();
     setToolbarWindow(null);
-    getMainWindow()?.webContents.send(CH.recording.LOAD, data);
-    getMainWindow()?.show();
+    getMainWindow()?.webContents.send(CH.recording.LOAD, { result: data, after });
+    if (after.open) {
+      getMainWindow()?.show();
+    }
   });
 
   listenChannel<[string]>(CH.recording.FAILED, (message) => {

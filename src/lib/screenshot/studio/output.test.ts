@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BACKGROUND } from 'src/lib/effects/frame';
+import { FRAMED_BACKGROUND } from 'src/lib/effects/frame';
 import { MAX_STUDIO_DIMENSION, getStudioOutputSize } from './output';
 
 const style = (aspectRatioId: string) => ({
   frameEnabled: false,
   aspectRatioId,
-  background: { ...DEFAULT_BACKGROUND },
+  background: { ...FRAMED_BACKGROUND },
 });
 
 describe('getStudioOutputSize', () => {

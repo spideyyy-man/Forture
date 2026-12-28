@@ -18,6 +18,7 @@ import { createPngUrl } from './lib/screenshot/png';
 import { ScreenshotEditor } from './components/ScreenshotEditor';
 import { trackEvent } from './lib/analytics';
 import { getAppendPlacement } from './lib/recording/appendPlacement';
+import { useCopyRecording } from './hooks/useCopyRecording';
 import { appendAudioTracks } from './lib/recording/appendAudioTracks';
 import i18n from './i18n';
 
@@ -34,8 +35,21 @@ function getErrorMessage(error: unknown): string {
   return 'Unknown error';
 }
 
+/** A system notification, as the editor may be hidden. Clicking it opens the editor. */
+function notify(body: string): void {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+    return;
+  }
+  const notification = new Notification('Forture', { body });
+  notification.onclick = () => {
+    window.forture.showMain();
+    notification.close();
+  };
+}
+
 const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   const { beginNewRecording, flushPendingSave } = useProjectPersistence();
+  const copyRecording = useCopyRecording();
   const {
     setIsProcessing,
     setSavedProjects,
@@ -111,7 +125,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
   }, [setIsProcessing]);
 
   useEffect(() => {
-    return window.forture.onRecordingLoad(async (result) => {
+    return window.forture.onRecordingLoad(async ({ result, after }) => {
       window.forture.writeDiagnosticLog('app.recording-load.received', {
         duration: result.duration,
       });
@@ -276,22 +290,25 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
           setIsProcessing(false);
           loadRecordingSession(result);
           incrementRecordingCount();
-          setActiveWidget('frame');
-          beginNewRecording();
-          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          setActiveWidget('video');
+          const saved = await beginNewRecording();
+          window.forture.writeDiagnosticLog('app.recording-load.saved', { saved });
+          if (!saved) {
+            // Never lose it quietly: show the editor, where it is still open.
+            window.forture.showMain();
+          } else if (after.copy) {
+            notify(i18n.t('toolbar:copying'));
             try {
-              const notification = new Notification('Recording ready', {
-                body: 'Your recording is ready to edit in Forture.',
-              });
-              notification.onclick = () => {
-                window.forture.showMain();
-                notification.close();
-              };
+              await copyRecording();
+              notify(i18n.t('toolbar:copied'));
             } catch (error) {
-              window.forture.writeDiagnosticLog('app.recording-notification.failed', {
+              window.forture.writeDiagnosticLog('app.recording-copy.failed', {
                 message: getErrorMessage(error),
               });
+              notify(i18n.t('toolbar:copyFailed'));
             }
+          } else if (!after.open) {
+            notify(i18n.t('toolbar:saved'));
           }
           window.forture.writeDiagnosticLog('app.recording-load.applied');
         }
@@ -311,6 +328,7 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
     appendRecordingSession,
     appendStartTime,
     beginNewRecording,
+    copyRecording,
     incrementRecordingCount,
     isAppendMode,
     loadRecordingSession,
@@ -333,15 +351,13 @@ const AppShell = ({ videoRef, previewCanvasRef }: AppShellProps) => {
       // Save what is open before the imported video replaces it.
       void flushPendingSave().then((saved) => {
         if (!saved) {
-          window.forture.systemWarning(
-            'Name or save the current project first, then import again.',
-          );
+          window.forture.systemWarning(i18n.t('timeline:saveFirst'));
           return;
         }
         loadRecordingSession(result);
         incrementRecordingCount();
-        setActiveWidget('frame');
-        beginNewRecording();
+        setActiveWidget('video');
+        void beginNewRecording();
         trackEvent('video_imported', { source: 'tray' });
       });
     });

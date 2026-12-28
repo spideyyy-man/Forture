@@ -2,7 +2,6 @@
   "header": "Aufnahmen",
   "deleteAll": "Alle löschen",
   "noSaved": "Keine gespeicherten Aufnahmen",
-  "addTitleFirst": "Titel hinzufügen, bevor Sie die Aufnahme wechseln",
   "active": "Aktiv",
   "deleteTitle": "Aufnahme löschen",
   "deleteDesc": "Möchten Sie \"{{name}}\" wirklich löschen? Dies kann nicht rückgängig gemacht werden.",

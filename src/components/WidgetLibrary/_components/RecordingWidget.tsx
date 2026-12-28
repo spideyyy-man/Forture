@@ -44,15 +44,8 @@ const RECORDING_LAYOUT_TRANSITION = {
 
 export const RecordingWidget = () => {
   const { t } = useTranslation('recordings');
-  const {
-    discardPendingSave,
-    flushPendingSave,
-    hasUnsavedChanges,
-    isSaving,
-    isTitleRequired,
-    openTitleEditor,
-    setLoadedProject,
-  } = useProjectPersistence();
+  const { discardPendingSave, flushPendingSave, hasUnsavedChanges, isSaving, setLoadedProject } =
+    useProjectPersistence();
   const { showUnsavedWarning, setShowUnsavedWarning, discardAndOpenNewRecording } =
     useNewRecordingFlow();
 
@@ -93,12 +86,6 @@ export const RecordingWidget = () => {
 
   const handleLoad = async (project: (typeof savedProjects)[number]) => {
     if (project.id === currentProjectId) {
-      return;
-    }
-
-    if (isTitleRequired) {
-      openTitleEditor();
-      toast(t('addTitleFirst'));
       return;
     }
 

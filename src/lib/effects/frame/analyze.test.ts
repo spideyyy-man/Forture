@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { StoredProjectLike } from '../../../types';
 import { DEFAULT_KEYBOARD_SETTINGS } from '../../../store/defaults';
-import { normalizeSavedProject } from './analyze';
+import { DEFAULT_FRAME, getFrameGeometry, normalizeSavedProject } from './analyze';
+
+describe('DEFAULT_FRAME', () => {
+  it('shows a new recording exactly as captured, edge to edge', () => {
+    expect(DEFAULT_FRAME.background).toMatchObject({
+      type: 'solid',
+      padding: 0,
+      cornerRadius: 0,
+      shadowOpacity: 0,
+    });
+    const geometry = getFrameGeometry(DEFAULT_FRAME, 1280, 800);
+    expect(geometry).toMatchObject({ canvasWidth: 1280, canvasHeight: 800 });
+    expect(geometry.mediaRect).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
+  });
+});
 
 describe('normalizeSavedProject', () => {
   it('adds default keyboard settings for older projects', () => {
@@ -21,5 +35,7 @@ describe('normalizeSavedProject', () => {
     } as StoredProjectLike);
 
     expect(project.keyboard).toEqual(DEFAULT_KEYBOARD_SETTINGS);
+    // Saved before recordings started plain: keeps the look it had.
+    expect(project.frame?.background).toMatchObject({ type: 'wallpaper', padding: 0.2 });
   });
 });

@@ -319,6 +319,14 @@ async function waitForRecordingState(): Promise<void> {
   await screen.findByRole('button', { name: 'Stop recording' }, { timeout: ASYNC_UI_TIMEOUT_MS });
 }
 
+const SAVE_QUIETLY = { copy: false, open: false };
+
+/** Stop pauses and offers what to do next; this picks one of those. */
+function clickStop(choice: string): void {
+  fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+  fireEvent.click(screen.getByRole('button', { name: choice }));
+}
+
 describe('FloatingToolbar recording widget', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -393,7 +401,7 @@ describe('FloatingToolbar recording widget', () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      clickStop('Stop & save');
       await waitFor(() => expect(forture.stopRecording).toHaveBeenCalled());
       expect(lastReportedBusy()).toBe(true);
 
@@ -406,14 +414,44 @@ describe('FloatingToolbar recording widget', () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      clickStop('Stop & save');
 
       await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
       expect(forture.stopRecording).toHaveBeenCalledWith();
       expect(forture.recordingFinished).toHaveBeenCalledWith(
         expect.objectContaining({ filePath: '/tmp/final.mp4', duration: 3 }),
+        SAVE_QUIETLY,
       );
       expect(forture.recordingFailed).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Stop & save', { copy: false, open: false }],
+      ['Stop & copy', { copy: true, open: false }],
+      ['Open in app', { copy: false, open: true }],
+    ])('%s keeps the recording and says what to do with it', async (choice, after) => {
+      await clickRecordAndFinishCountdown();
+      await waitForRecordingState();
+      clickStop(choice);
+      await waitFor(() =>
+        expect(forture.recordingFinished).toHaveBeenCalledWith(expect.anything(), after),
+      );
+      expect(forture.recordingProcessing).toHaveBeenCalledWith(after.open);
+    });
+
+    it('Start + open app opens the editor however the recording is stopped', async () => {
+      render(<FloatingToolbar />);
+      await waitFor(() => expect(forture.getCaptureBackend).toHaveBeenCalled());
+      fireEvent.click(screen.getByRole('button', { name: 'Start + open app' }));
+      await finishCountdown();
+      await waitForRecordingState();
+      clickStop('Stop & save');
+      await waitFor(() =>
+        expect(forture.recordingFinished).toHaveBeenCalledWith(expect.anything(), {
+          copy: false,
+          open: true,
+        }),
+      );
     });
 
     it('warns and keeps the footage when the camera is unplugged mid-recording', async () => {
@@ -447,11 +485,12 @@ describe('FloatingToolbar recording widget', () => {
         expect.stringContaining('Camera disconnected'),
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      clickStop('Stop & save');
       await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
       expect(forture.abortRecordingStream).not.toHaveBeenCalled();
       expect(forture.recordingFinished).toHaveBeenCalledWith(
         expect.objectContaining({ cameraPath: '/tmp/portal-capture.webm' }),
+        SAVE_QUIETLY,
       );
     });
 
@@ -468,7 +507,7 @@ describe('FloatingToolbar recording widget', () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      clickStop('Stop & save');
 
       await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
       expect(forture.extractAudioTrack).toHaveBeenCalledWith('/tmp/final.mp4');
@@ -478,6 +517,7 @@ describe('FloatingToolbar recording widget', () => {
           filePath: '/tmp/final.mp4',
           systemAudioPath: '/tmp/system-audio.flac',
         }),
+        SAVE_QUIETLY,
       );
     });
 
@@ -490,7 +530,7 @@ describe('FloatingToolbar recording widget', () => {
       await clickRecordAndFinishCountdown();
       await waitForRecordingState();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      clickStop('Stop & save');
 
       await waitFor(() => expect(forture.recordingFailed).toHaveBeenCalledWith(message));
       expect(forture.recordingFinished).not.toHaveBeenCalled();
@@ -599,7 +639,7 @@ describe('FloatingToolbar recording widget', () => {
         }),
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      clickStop('Stop & save');
 
       await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
       // MediaRecorder chunks are streamed to the main process and finalized there.
@@ -614,6 +654,7 @@ describe('FloatingToolbar recording widget', () => {
       expect(portalTrack.stop).toHaveBeenCalled();
       expect(forture.recordingFinished).toHaveBeenCalledWith(
         expect.objectContaining({ filePath: '/tmp/final.mp4', duration: 3 }),
+        SAVE_QUIETLY,
       );
       expect(forture.recordingFailed).not.toHaveBeenCalled();
     });
@@ -640,7 +681,7 @@ describe('FloatingToolbar recording widget', () => {
         expect(FakeMediaRecorder.instances).toHaveLength(0);
         expect(forture.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+        clickStop('Stop & save');
         await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());
         expect(forture.stopRecording).toHaveBeenCalledWith();
         // The share is let go only once the recording is finished.
@@ -733,7 +774,7 @@ describe('FloatingToolbar recording widget', () => {
         );
         await clickRecordAndFinishCountdown();
         await waitForRecordingState();
-        fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+        clickStop('Stop & save');
         await waitFor(() => expect(forture.stopRecording).toHaveBeenCalled());
 
         const picks = forture.pickScreen.mock.calls.length;
@@ -1142,11 +1183,11 @@ describe('FloatingToolbar recording widget', () => {
       await waitForRecordingState();
       const recorder = FakeMediaRecorder.instances[0];
 
-      fireEvent.click(screen.getByRole('button', { name: 'Pause recording' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
       expect(forture.pauseRecording).toHaveBeenCalled();
       expect(recorder.state).toBe('paused');
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Resume recording' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Resume' }));
       expect(forture.resumeRecording).toHaveBeenCalled();
       expect(recorder.state).toBe('recording');
     });
@@ -1172,7 +1213,7 @@ describe('FloatingToolbar recording widget', () => {
       await waitForRecordingState();
       const recorder = FakeMediaRecorder.instances[0];
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discard recording' }));
+      clickStop('Discard');
       fireEvent.click(await screen.findByRole('button', { name: 'Confirm discard' }));
 
       await waitFor(() => expect(forture.discardRecording).toHaveBeenCalled());
@@ -1458,12 +1499,17 @@ describe('FloatingToolbar recording widget', () => {
       act(() => calls[calls.length - 1][0]());
     };
 
-    it('starts a video with the record shortcut, and stops it with the next press', async () => {
+    it('starts a video with the record shortcut, stops it with the next press and saves with one more', async () => {
       await switchToScreenshot();
       pressRecordShortcut();
       await finishCountdown();
       await waitForRecordingState();
       expect(forture.startRecording).toHaveBeenCalledWith('screen:0', null, NO_EXCLUSIONS);
+
+      pressRecordShortcut();
+      expect(forture.pauseRecording).toHaveBeenCalledTimes(1);
+      expect(forture.stopRecording).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Stop & copy' })).toBeInTheDocument();
 
       pressRecordShortcut();
       await waitFor(() => expect(forture.recordingFinished).toHaveBeenCalled());

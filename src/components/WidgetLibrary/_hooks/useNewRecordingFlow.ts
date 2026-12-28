@@ -11,14 +11,7 @@ const clearAppendMode = async () => {
 
 export const useNewRecordingFlow = () => {
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
-  const { discardPendingSave, hasUnsavedChanges, isSaving, isTitleRequired } =
-    useProjectPersistence();
-
-  const { recordingResult } = useStore(
-    useShallow((s) => ({
-      recordingResult: s.recordingResult,
-    })),
-  );
+  const { discardPendingSave, flushPendingSave } = useProjectPersistence();
 
   const { resetEditorSession } = useStore(
     useShallow((s) => ({
@@ -26,10 +19,9 @@ export const useNewRecordingFlow = () => {
     })),
   );
 
-  const isUnsaved = recordingResult !== null && (hasUnsavedChanges || isSaving || isTitleRequired);
-
   const openNewRecording = async () => {
-    if (isUnsaved) {
+    // Saved by itself; only a save that fails is worth a question.
+    if (!(await flushPendingSave())) {
       setShowUnsavedWarning(true);
       return;
     }

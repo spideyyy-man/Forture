@@ -2,7 +2,6 @@
   "header": "녹화",
   "deleteAll": "모두 삭제",
   "noSaved": "저장된 녹화가 없습니다",
-  "addTitleFirst": "녹화를 전환하기 전에 제목을 추가하세요",
   "active": "활성",
   "deleteTitle": "녹화 삭제",
   "deleteDesc": "\"{{name}}\"을(를) 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",

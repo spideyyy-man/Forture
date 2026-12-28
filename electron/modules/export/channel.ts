@@ -1,3 +1,4 @@
+import { copyFileToClipboard } from './copy-file';
 import fs from 'node:fs/promises';
 import { CH } from '../../channels';
 import { handleChannel, handleChannelWithSender, listenChannel } from '../../lib/ipc-main';
@@ -65,6 +66,7 @@ export function registerExportChannels(preloadPath: string): void {
     CH.export.SUGGEST_PATH,
     (defaultName, format, preferredDir) => suggestExportPath(defaultName, format, preferredDir),
   );
+  handleChannel<[string], void>(CH.export.COPY_FILE, (filePath) => copyFileToClipboard(filePath));
   handleChannel<[string], void>(CH.export.REVEAL_IN_FOLDER, (filePath) =>
     revealExportInFolder(filePath),
   );

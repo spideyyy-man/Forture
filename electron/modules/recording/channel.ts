@@ -1,10 +1,11 @@
-import { app, type WebContents } from 'electron';
+import { app, screen, type WebContents } from 'electron';
 import { statfs } from 'node:fs/promises';
 import { CH } from '../../channels';
 import { handleChannel, handleChannelWithSender, listenChannel } from '../../lib/ipc-main';
 import type {
   AudioTrackPart,
   ConcatRecordingsOptions,
+  RecordingArea,
   SelectedArea,
 } from '../../../src/types/index';
 import {
@@ -31,11 +32,25 @@ import {
   reencodeRecording,
   getCaptureBackend,
   getSystemAudioSupportForCapture,
+  getRecordedBounds,
+  setRecordedBoundsListener,
 } from './service';
+import {
+  dimRecordingOutline,
+  hideRecordingOutline,
+  moveRecordingOutline,
+  outlineBounds,
+  showRecordingOutline,
+} from './outline';
 
 const streamCleanupSenders = new WeakSet<WebContents>();
 
+const outlineFor = (area: RecordingArea) =>
+  outlineBounds(area, screen.getDisplayMatching(area).bounds);
+
 export function registerRecordingChannels(): void {
+  setRecordedBoundsListener((area) => moveRecordingOutline(outlineFor(area)));
+
   handleChannel<
     [
       string,
@@ -50,13 +65,18 @@ export function registerRecordingChannels(): void {
       ),
     ],
     void
-  >(CH.recording.START, (sourceId, cropArea, options) =>
-    startRecording(sourceId, cropArea ?? null, options),
-  );
+  >(CH.recording.START, async (sourceId, cropArea, options) => {
+    await startRecording(sourceId, cropArea ?? null, options);
+    const area = getRecordedBounds();
+    if (area) {
+      showRecordingOutline(outlineFor(area));
+    }
+  });
 
   handleChannel(
     CH.recording.STOP,
     async (rendererCapture?: { webmPath: string; width?: number; height?: number }) => {
+      hideRecordingOutline();
       const {
         events,
         startTime,
@@ -82,10 +102,19 @@ export function registerRecordingChannels(): void {
     },
   );
 
-  handleChannel(CH.recording.DISCARD, () => discardRecording());
+  handleChannel(CH.recording.DISCARD, () => {
+    hideRecordingOutline();
+    return discardRecording();
+  });
 
-  listenChannel(CH.recording.PAUSE, () => pauseRecording());
-  listenChannel(CH.recording.RESUME, () => resumeRecording());
+  listenChannel(CH.recording.PAUSE, () => {
+    pauseRecording();
+    dimRecordingOutline(true);
+  });
+  listenChannel(CH.recording.RESUME, () => {
+    resumeRecording();
+    dimRecordingOutline(false);
+  });
 
   // Manual save triggered from TopNav — writes the final processed buffer to the
   // user's output folder after export encoding.

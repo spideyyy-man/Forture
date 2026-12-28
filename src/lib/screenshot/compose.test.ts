@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BACKGROUND } from 'src/lib/effects/frame';
+import { FRAMED_BACKGROUND } from 'src/lib/effects/frame';
 import type { BackgroundSettings } from 'src/lib/effects/frame';
 import {
   MAX_SCREENSHOT_DIMENSION,
@@ -21,7 +21,7 @@ const must = <T>(value: T | null | undefined): T => {
 };
 
 const background = (patch: Partial<BackgroundSettings> = {}): BackgroundSettings => ({
-  ...DEFAULT_BACKGROUND,
+  ...FRAMED_BACKGROUND,
   type: 'solid',
   solidColor: '#123456',
   ...patch,

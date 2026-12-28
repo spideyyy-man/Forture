@@ -314,6 +314,14 @@ export interface PrivateTextTrack {
 /** What a cancelled clean-up, blur or search fails with. */
 export const ENHANCE_CANCELLED = 'enhance-cancelled';
 
+/** What happens once a recording is saved. Neither: it is saved quietly in the background. */
+export interface AfterRecording {
+  /** Export it and put the video file on the clipboard. */
+  copy: boolean;
+  /** Show it in the editor. */
+  open: boolean;
+}
+
 export interface RecordingResult {
   filePath: string;
   mouseData: CursorEvent[];
@@ -350,6 +358,8 @@ export interface RecordingResult {
   isImported?: boolean; // true for user-imported videos (no native cursor data)
   /** Absent on recordings made before it was kept, and on imports. */
   captureSource?: RecordingCaptureSource;
+  /** False when the recorder's "Zoom on clicks" was off: no zooms are added by themselves. */
+  clickZoom?: boolean;
 }
 
 export interface ProjectCursorSettings {
@@ -994,11 +1004,13 @@ export interface FortureAPI {
   abortRecordingStream: (sessionId: string) => Promise<void>;
   mergeAudio: (videoPath: string, audioPath: string) => Promise<string>;
   extractAudioTrack: (videoPath: string) => Promise<string | null>;
-  recordingFinished: (data: RecordingResult) => void;
+  recordingFinished: (data: RecordingResult, after: AfterRecording) => void;
   recordingFailed: (message: string) => void;
-  recordingProcessing: () => void;
+  recordingProcessing: (open: boolean) => void;
   hideToolbar: () => void;
-  onRecordingLoad: (cb: (data: RecordingResult) => void) => () => void;
+  onRecordingLoad: (
+    cb: (load: { result: RecordingResult; after: AfterRecording }) => void,
+  ) => () => void;
   onRecordingProcessing: (cb: () => void) => () => void;
   onRecordingFailed: (cb: (message: string) => void) => () => void;
   onStopRequested: (cb: () => void) => () => void;
@@ -1098,6 +1110,8 @@ export interface FortureAPI {
     format: ExportFormat,
     preferredDir?: string,
   ) => Promise<string | null>;
+  /** Puts a video file on the clipboard, to paste into a chat or a folder. */
+  copyVideoFile: (filePath: string) => Promise<void>;
   suggestExportPath: (
     defaultName: string,
     format: ExportFormat,

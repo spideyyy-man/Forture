@@ -28,6 +28,7 @@ export const exportBridge = {
   pickExportPath: createInvokeBridge<[string, ExportFormat, string?], string | null>(
     CH.export.PICK_PATH,
   ),
+  copyVideoFile: createInvokeBridge<[string], void>(CH.export.COPY_FILE),
   suggestExportPath: createInvokeBridge<[string, ExportFormat, string?], string>(
     CH.export.SUGGEST_PATH,
   ),

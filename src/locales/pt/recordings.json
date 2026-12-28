@@ -2,7 +2,6 @@
   "header": "Gravações",
   "deleteAll": "Excluir tudo",
   "noSaved": "Nenhuma gravação salva",
-  "addTitleFirst": "Adicione um título antes de trocar de gravação",
   "active": "Ativa",
   "deleteTitle": "Excluir gravação",
   "deleteDesc": "Tem certeza que deseja excluir \"{{name}}\"? Isso não pode ser desfeito.",

@@ -17,6 +17,7 @@ import {
   IconCommand,
   IconFolder,
   IconKeyboard,
+  IconMoreHorizontal,
   IconFilm,
   IconMotion,
   IconMusic3,
@@ -38,6 +39,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '../../lib/ui';
 import { useImportVideo } from '../../hooks/useImportVideo';
 import type { WidgetTab } from '../../store';
@@ -47,7 +51,7 @@ import { WIDGET_LIBRARY_WIDTH_CLASS } from '../layout';
 import { CursorWidget } from './_components/CursorWidget';
 import { CameraWidget } from './_components/CameraWidget';
 import { MaskWidget } from './_components/MaskWidget';
-import { NavRail, RAIL_TEXT_CLASS, RailButton } from './_components/NavRail';
+import { NavRail, RailButton } from './_components/NavRail';
 import { FrameWidget } from './_components/FrameWidget';
 import { KeyboardWidget } from './_components/KeyboardWidget';
 import { RecordingWidget } from './_components/RecordingWidget';
@@ -65,20 +69,27 @@ import { OVERLAY_SCENES_KEY } from './_components/SceneOverlay';
 import { SettingsModal } from './_components/SettingsModal';
 import { WhatsNewButton } from '../WhatsNew/WhatsNewButton';
 
-const NAV_ITEMS: { id: WidgetTab; icon: React.ReactNode }[] = [
+type NavItem = { id: WidgetTab; icon: React.ReactNode };
+
+const NAV_ITEMS: NavItem[] = [
   { id: 'recordings', icon: <IconFolder className="size-5" /> },
-  { id: 'frame', icon: <IconPhoto className="size-5" /> },
   { id: 'video', icon: <IconFilm className="size-5" /> },
   { id: 'zoom', icon: <IconZoom className="size-5" /> },
-  { id: 'motion', icon: <IconMotion className="size-5" /> },
-  { id: 'cursor', icon: <IconPointer className="size-5" /> },
-  { id: 'keyboard', icon: <IconKeyboard className="size-5" /> },
-  { id: 'camera', icon: <IconVideo className="size-5" /> },
-  { id: 'mask', icon: <IconBlur className="size-5" /> },
-  { id: 'captions', icon: <IconCaptions className="size-5" /> },
-  { id: 'music', icon: <IconMusic3 className="size-4.5" /> },
+];
+
+const MORE_ITEMS: NavItem[] = [
+  { id: 'frame', icon: <IconPhoto className="size-4" /> },
+  { id: 'motion', icon: <IconMotion className="size-4" /> },
+  { id: 'cursor', icon: <IconPointer className="size-4" /> },
+  { id: 'keyboard', icon: <IconKeyboard className="size-4" /> },
+  { id: 'camera', icon: <IconVideo className="size-4" /> },
+  { id: 'mask', icon: <IconBlur className="size-4" /> },
+  { id: 'captions', icon: <IconCaptions className="size-4" /> },
+  { id: 'music', icon: <IconMusic3 className="size-4" /> },
   { id: 'text', icon: <IconText className="size-4" /> },
 ];
+
+const MENU_ITEM_CLASS = 'cursor-pointer gap-2 py-1.5 px-2 text-sm';
 
 const WIDGET_MAP: Record<WidgetTab, React.ReactNode> = {
   recordings: <RecordingWidget />,
@@ -161,6 +172,17 @@ export const WidgetLibrary = () => {
     return () => window.removeEventListener('storage', handler);
   }, []);
 
+  const openWidget = (id: WidgetTab) => {
+    setActive(id);
+    trackEvent('widget_opened', { widget: id });
+  };
+
+  const newLabel = isExporting
+    ? 'Exporting in progress'
+    : isImporting
+      ? 'Importing…'
+      : t('newRecording');
+
   useEffect(() => {
     if (selectedClip?.effectId === 'zoom') {
       setActive('zoom');
@@ -191,24 +213,22 @@ export const WidgetLibrary = () => {
     <>
       <NavRail>
         <DropdownMenu>
-          <div className="mb-2 flex shrink-0 items-center gap-3 px-2.5 [@media(max-height:760px)]:mb-1">
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon-sm"
-                aria-label={t('newRecording')}
-                className="rounded-full"
-                disabled={isExporting || isImporting}
-              >
-                <IconPlus className="size-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <span className={`${RAIL_TEXT_CLASS} truncate text-sm text-sf-primary`}>
-              {isExporting
-                ? 'Exporting in progress'
-                : isImporting
-                  ? 'Importing…'
-                  : t('newRecording')}
-            </span>
+          <div className="mb-2 flex shrink-0 justify-center [@media(max-height:760px)]:mb-1">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon-sm"
+                    aria-label={newLabel}
+                    className="rounded-full"
+                    disabled={isExporting || isImporting}
+                  >
+                    <IconPlus className="size-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{newLabel}</TooltipContent>
+            </Tooltip>
           </div>
           <DropdownMenuContent side="right" align="start" className="w-40 p-1">
             <DropdownMenuItem
@@ -271,35 +291,52 @@ export const WidgetLibrary = () => {
               <RailButton
                 icon={icon}
                 label={t(id)}
-                description={t(`desc_${id}`)}
                 active={active === id}
-                onClick={() => {
-                  setActive(id);
-                  trackEvent('widget_opened', { widget: id });
-                }}
+                onClick={() => openWidget(id)}
               />
               {id === 'recordings' && (
                 <div
                   aria-hidden="true"
-                  className="mx-4 my-1 h-px w-5 shrink-0 rounded-full bg-sf-border"
+                  className="mx-auto my-1 h-px w-5 shrink-0 rounded-full bg-sf-border"
                 />
               )}
             </Fragment>
           ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <RailButton
+                icon={<IconMoreHorizontal className="size-5" />}
+                label={t('moreTools')}
+                active={MORE_ITEMS.some((item) => item.id === active)}
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="right" align="start" className="w-52 p-1">
+              {MORE_ITEMS.map(({ id, icon }) => (
+                <DropdownMenuItem
+                  key={id}
+                  aria-current={active === id || undefined}
+                  className={`${MENU_ITEM_CLASS} ${active === id ? 'text-primary' : ''}`}
+                  onClick={() => openWidget(id)}
+                >
+                  {icon}
+                  <span>{t(id)}</span>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className={MENU_ITEM_CLASS} onClick={() => setShortcutsOpen(true)}>
+                <IconCommand className="size-4" />
+                <span>{t('keyboardShortcuts')}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem className={MENU_ITEM_CLASS} onClick={() => setFeedbackOpen(true)}>
+                <IconChatFeedback className="size-4" />
+                <span>{t('feedbackSupport')}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
 
         <div className="flex shrink-0 flex-col gap-1 pt-1 [@media(max-height:760px)]:gap-0">
           <WhatsNewButton />
-          <RailButton
-            icon={<IconCommand className="size-4.5" />}
-            label={t('keyboardShortcuts')}
-            onClick={() => setShortcutsOpen(true)}
-          />
-          <RailButton
-            icon={<IconChatFeedback className="size-4.5" />}
-            label={t('feedbackSupport')}
-            onClick={() => setFeedbackOpen(true)}
-          />
           <RailButton
             icon={<IconSettings className="size-4.5" />}
             label={t('settings')}
