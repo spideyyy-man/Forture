@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { outlineBounds } from './outline';
+import { outlineBounds, outlineShape } from './outline';
 
 vi.mock('electron', () => ({ BrowserWindow: vi.fn() }));
 
@@ -16,4 +16,13 @@ it('frames an area from just outside it, on whichever monitor it is', () => {
 
 it('stays on the monitor when all of it is recorded', () => {
   expect(outlineBounds(display, display)).toEqual(display);
+});
+
+it('is only a border, with nothing over what is recorded', () => {
+  const middle = { x: 200, y: 150 };
+  const covers = outlineShape({ x: 0, y: 0, width: 400, height: 300 }).some(
+    (r) =>
+      middle.x >= r.x && middle.x < r.x + r.width && middle.y >= r.y && middle.y < r.y + r.height,
+  );
+  expect(covers).toBe(false);
 });

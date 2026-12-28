@@ -19,6 +19,16 @@ export function outlineBounds(target: Bounds, display: Bounds): Bounds {
   return { x, y, width: Math.max(right - x, 1), height: Math.max(bottom - y, 1) };
 }
 
+/** Only the border itself is a window: a see-through one over the screen slows other apps down. */
+export function outlineShape({ width, height }: Bounds): Bounds[] {
+  return [
+    { x: 0, y: 0, width, height: BORDER },
+    { x: 0, y: height - BORDER, width, height: BORDER },
+    { x: 0, y: 0, width: BORDER, height },
+    { x: width - BORDER, y: 0, width: BORDER, height },
+  ];
+}
+
 /** Draws a red frame around what is being recorded, left out of the recording itself. */
 export function showRecordingOutline(bounds: Bounds): void {
   hideRecordingOutline();
@@ -48,7 +58,7 @@ export function showRecordingOutline(bounds: Bounds): void {
     if (outline === win) {
       // Before it is shown, so that no frame of the video has it.
       win.setContentProtection(true);
-      win.setBounds(bounds);
+      moveRecordingOutline(bounds);
       win.showInactive();
     }
   });
@@ -57,6 +67,7 @@ export function showRecordingOutline(bounds: Bounds): void {
 
 export function moveRecordingOutline(bounds: Bounds): void {
   outline?.setBounds(bounds);
+  outline?.setShape(outlineShape(bounds));
 }
 
 /** Faded while paused, so a paused recording never looks live. */

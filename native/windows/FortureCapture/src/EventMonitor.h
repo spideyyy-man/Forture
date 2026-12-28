@@ -3,7 +3,12 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
+#include <mutex>
+#include <string>
+#include <thread>
 
 class EventMonitor {
 public:
@@ -24,10 +29,27 @@ private:
     void HandleKeyboard(WPARAM wParam, KBDLLHOOKSTRUCT* kb);
     void PollCursor();
     void EmitEvent(const char* json);
+    void EmitMove(double x, double y, int64_t ts);
+    void FlushMove();
+    void HookLoop();
+    void WriteLoop();
 
-    HHOOK m_mouseHook    = nullptr;
-    HHOOK m_keyboardHook = nullptr;
-    UINT_PTR m_cursorTimer = 0;
+    // Every mouse move on the PC waits for the hook to return, so the hooks get a thread of
+    // their own and hand events to a writer: a slow reader must never slow the pointer down.
+    std::thread m_hookThread;
+    std::thread m_writeThread;
+    DWORD m_hookThreadId = 0;
+    std::mutex m_queueMutex;
+    std::condition_variable m_queueReady;
+    std::string m_queue;
+    bool m_closing = false;
+
+    // Hook thread only: moves are thinned out, and the last one is kept for the cursor timer.
+    std::chrono::steady_clock::time_point m_lastMoveAt{};
+    bool m_movePending = false;
+    double m_pendingX = 0;
+    double m_pendingY = 0;
+    int64_t m_pendingTs = 0;
 
     std::atomic<bool> m_isPaused{ false };
 

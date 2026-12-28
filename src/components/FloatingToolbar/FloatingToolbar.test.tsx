@@ -1516,6 +1516,40 @@ describe('FloatingToolbar recording widget', () => {
       expect(forture.startRecording).toHaveBeenCalledTimes(1);
     });
 
+    it('pauses and resumes in place, without asking what to do with the recording', async () => {
+      await clickRecordAndFinishCountdown();
+      await waitForRecordingState();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+      expect(forture.pauseRecording).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('button', { name: 'Stop & save' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+      expect(forture.resumeRecording).toHaveBeenCalledTimes(1);
+
+      // Stop while paused offers the choices without pausing or resuming again.
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+      expect(await screen.findByRole('button', { name: 'Stop & save' })).toBeInTheDocument();
+      expect(forture.pauseRecording).toHaveBeenCalledTimes(2);
+      expect(forture.stopRecording).not.toHaveBeenCalled();
+    });
+
+    it('Windows: is only as big as the bar while recording, and a full overlay again after', async () => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(100, 100, 300, 58),
+      );
+      await clickRecordAndFinishCountdown();
+      await waitForRecordingState();
+      expect(forture.setToolbarShape).toHaveBeenLastCalledWith(
+        expect.arrayContaining([{ x: 76, y: 76, width: 348, height: 106 }]),
+      );
+
+      clickStop('Discard');
+      fireEvent.click(await screen.findByRole('button', { name: 'Confirm discard' }));
+      await waitFor(() => expect(forture.setToolbarShape).toHaveBeenLastCalledWith([]));
+    });
+
     it('Esc cancels the countdown, and closes the toolbar when nothing runs', async () => {
       await clickRecord();
       await screen.findByText('Starting in', undefined, { timeout: ASYNC_UI_TIMEOUT_MS });

@@ -14,6 +14,7 @@ import { ChevronDown } from 'lucide-react';
 import {
   IconX,
   IconHome,
+  IconPlayerPauseFilled,
   IconPlayerPlayFilled,
   IconDeviceDesktop,
   IconAppWindow,
@@ -451,6 +452,8 @@ export const FloatingToolbar = () => {
   const [micMenuOpen, setMicMenuOpen] = useState(false);
   const [cameraMenuOpen, setCameraMenuOpen] = useState(false);
   const [discardConfirming, setDiscardConfirming] = useState(false);
+  // Stop was pressed: the bar offers what to do with the recording. Pause alone does not.
+  const [stopChoices, setStopChoices] = useState(false);
   const [clickZoom, setClickZoom] = useState(() => localStorage.getItem(CLICK_ZOOM_KEY) !== 'off');
   // "Start + open app": the editor opens when this recording stops.
   const openAfterRef = useRef(false);
@@ -524,7 +527,7 @@ export const FloatingToolbar = () => {
   const micStreamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioCaptureQueueRef = useRef<RecorderChunkQueue | null>(null);
-  const analyserRafRef = useRef<number | null>(null);
+  const analyserTimerRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const recordStateRef = useRef<RecordState>('idle');
   // The recorded display went away while startRecording was still in flight.
@@ -536,7 +539,6 @@ export const FloatingToolbar = () => {
   const stopInProgressRef = useRef(false);
   const shareEndedDuringStartRef = useRef(false);
   const micLevelRef = useRef(0);
-  const micUiUpdateTsRef = useRef(0);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const cameraRecorderRef = useRef<MediaRecorder | null>(null);
   const cameraCaptureQueueRef = useRef<RecorderChunkQueue | null>(null);
@@ -653,11 +655,14 @@ export const FloatingToolbar = () => {
 
   /** Stop pauses and offers what to do next. On Linux the toolbar is hidden by then: it just stops. */
   const requestStop = () => {
-    if (recordState === 'recording' && !IS_LINUX) {
-      handlePause();
-    } else {
+    if (stopChoices || IS_LINUX) {
       void handleStop();
+      return;
     }
+    if (recordState === 'recording') {
+      handlePause();
+    }
+    setStopChoices(true);
   };
 
   /** The record shortcut, pressed with the toolbar already open: start, then stop, then save. */
@@ -777,16 +782,15 @@ export const FloatingToolbar = () => {
   }, [micEnabled, recordState]);
 
   const stopAnalyserLoop = useCallback(() => {
-    if (analyserRafRef.current !== null) {
-      cancelAnimationFrame(analyserRafRef.current);
-      analyserRafRef.current = null;
+    if (analyserTimerRef.current !== null) {
+      window.clearInterval(analyserTimerRef.current);
+      analyserTimerRef.current = null;
     }
     audioCtxRef.current?.close().catch(() => {
       /* swallow close errors */
     });
     audioCtxRef.current = null;
     micLevelRef.current = 0;
-    micUiUpdateTsRef.current = 0;
     setMicLevel(0);
   }, []);
 
@@ -805,23 +809,18 @@ export const FloatingToolbar = () => {
       const data = new Uint8Array(analyser.frequencyBinCount);
 
       const tick = () => {
+        // The meter is only on the bar before recording.
+        if (recordStateRef.current !== 'idle') {
+          return;
+        }
         analyser.getByteFrequencyData(data);
         const avg = data.reduce((a, b) => a + b, 0) / data.length;
         const nextLevel = Math.min(1, avg / 80);
         micLevelRef.current = nextLevel;
-
-        const now = performance.now();
-        const canUpdateUi =
-          recordStateRef.current === 'idle' && now - micUiUpdateTsRef.current >= 50;
-        if (canUpdateUi) {
-          micUiUpdateTsRef.current = now;
-          setMicLevel((prev) => (Math.abs(prev - nextLevel) < 0.02 ? prev : nextLevel));
-        }
-
-        analyserRafRef.current = requestAnimationFrame(tick);
+        setMicLevel((prev) => (Math.abs(prev - nextLevel) < 0.02 ? prev : nextLevel));
       };
 
-      analyserRafRef.current = requestAnimationFrame(tick);
+      analyserTimerRef.current = window.setInterval(tick, 50);
     },
     [stopAnalyserLoop],
   );
@@ -1652,6 +1651,7 @@ export const FloatingToolbar = () => {
   }
 
   function handlePause() {
+    setStopChoices(false);
     if (recordState === 'recording') {
       window.forture.pauseRecording();
       pauseMediaRecorder(mediaRecorderRef.current, 'audio');
@@ -1672,6 +1672,7 @@ export const FloatingToolbar = () => {
 
   async function handleDiscard() {
     setDiscardConfirming(false);
+    setStopChoices(false);
     setRecordState('idle');
 
     // Stop mic recorder without saving and remove its partial file.
@@ -1743,6 +1744,7 @@ export const FloatingToolbar = () => {
       cameraEnabled,
     });
     setDiscardConfirming(false);
+    setStopChoices(false);
     setRecordState('idle');
     setIsSavingRecording(true);
 
@@ -2351,17 +2353,29 @@ export const FloatingToolbar = () => {
     };
   }, [windowMenuOpen, micMenuOpen, cameraMenuOpen, overlayActive, setToolbarMouseInteractivity]);
 
+  // Windows: only the bar itself is a window while recording, so other apps keep their full speed.
+  // The dimming around a chosen area needs the whole screen.
+  const shapedWindow = IS_LINUX || (capturing && !IS_MAC && !selectedArea);
+  const wasShapedRef = useRef(false);
   useEffect(() => {
-    if (!IS_LINUX || layout !== 'overlay') {
+    if (layout !== 'overlay') {
       return;
     }
+    if (!shapedWindow) {
+      if (wasShapedRef.current) {
+        wasShapedRef.current = false;
+        window.forture.setToolbarShape([]);
+      }
+      return;
+    }
+    wasShapedRef.current = true;
 
     let lastSent = '';
 
     const measure = () => {
       const rects: ToolbarShapeRect[] = [];
 
-      if (recordState !== 'idle') {
+      if (IS_LINUX && recordState !== 'idle') {
         // Countdown draws the full-screen area dim overlay, and shape clips
         // drawing as well as input. During actual recording the window is
         // hidden anyway (tray mode), so the full shape is inert.
@@ -2399,7 +2413,7 @@ export const FloatingToolbar = () => {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [layout, recordState]);
+  }, [layout, recordState, shapedWindow]);
 
   // 'window' layout: keep the window just big enough for the pill and whatever menu or tooltip
   // is open below it. Measured every frame (cheap: a few rects) so a menu never shows clipped.
@@ -3198,9 +3212,10 @@ export const FloatingToolbar = () => {
                   className="flex items-center"
                 >
                   <div className="relative ml-2 flex h-7 w-7 items-center justify-center">
+                    {/* Not animated: a pulse redraws the screen, and the video, 60 times a second. */}
                     {!isPaused && (
                       <div
-                        className={`absolute h-5 w-5 animate-ping rounded-full opacity-25 ${
+                        className={`absolute h-5 w-5 rounded-full opacity-25 ${
                           isAppendMode ? 'bg-primary' : 'bg-sf-red'
                         }`}
                       />
@@ -3261,7 +3276,7 @@ export const FloatingToolbar = () => {
                           {t('cancel')}
                         </Button>
                       </motion.div>
-                    ) : isPaused ? (
+                    ) : stopChoices ? (
                       <motion.div
                         key="stop-options"
                         initial={{ opacity: 0 }}
@@ -3272,11 +3287,11 @@ export const FloatingToolbar = () => {
                       >
                         {(
                           [
+                            ['resume', IconPlayerPlayFilled, handlePause],
                             ['stopSave', IconDeviceFloppy, () => void handleStop()],
                             ['stopCopy', IconCopy, () => void handleStop({ copy: true })],
                             ['stopOpen', IconHome, () => void handleStop({ open: true })],
                             ['discard', IconTrash, () => setDiscardConfirming(true)],
-                            ['resume', IconPlayerPlayFilled, handlePause],
                           ] as const
                         ).map(([key, Icon, onClick]) => (
                           <Button
@@ -3294,7 +3309,20 @@ export const FloatingToolbar = () => {
                         ))}
                       </motion.div>
                     ) : (
-                      <motion.div key="stop" className="ml-2">
+                      <motion.div key="stop" className="ml-2 flex items-center gap-1.5">
+                        <Button variant="ghost" onClick={handlePause} className={itemCls(isPaused)}>
+                          <ItemLabel
+                            icon={
+                              isPaused ? (
+                                <IconPlayerPlayFilled size={18} />
+                              ) : (
+                                <IconPlayerPauseFilled size={18} />
+                              )
+                            }
+                          >
+                            {t(isPaused ? 'resume' : 'pause')}
+                          </ItemLabel>
+                        </Button>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
